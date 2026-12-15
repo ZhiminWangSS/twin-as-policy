@@ -369,24 +369,25 @@
       background: #FCFBF8;
     }
 
-    /* Two-Stage Method Cards */
+    /* Three-Stage Method Cards */
     .stage-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.15rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
     }
 
     .stage-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 1.4rem 1.45rem;
+      padding: 1.25rem 1.3rem;
       box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: 0.7rem;
     }
 
+    .stage-card.boot { border-top: 3px solid var(--vlm); }
     .stage-card.r2s { border-top: 3px solid var(--twin); }
     .stage-card.s2r { border-top: 3px solid var(--real); }
 
@@ -394,13 +395,44 @@
       display: inline-block;
       align-self: flex-start;
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 600;
-      padding: 0.2rem 0.58rem;
+      padding: 0.18rem 0.54rem;
       border-radius: 999px;
     }
+    .boot .stage-pill { background: var(--vlm-soft); color: var(--vlm); border: 1px solid var(--vlm-border); }
     .r2s .stage-pill { background: var(--twin-soft); color: var(--twin); border: 1px solid var(--twin-border); }
     .s2r .stage-pill { background: var(--real-soft); color: var(--real); border: 1px solid var(--real-border); }
+
+    .critique-box {
+      margin: 1.35rem 0;
+      background: #FFFBF7;
+      border: 1px solid var(--real-border);
+      border-left: 3.5px solid var(--real);
+      border-radius: var(--radius-md);
+      padding: 1.2rem 1.45rem;
+    }
+
+    .critique-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--real);
+      margin-bottom: 0.55rem;
+    }
+
+    .critique-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      color: var(--ink-2);
+      font-size: 0.91rem;
+      line-height: 1.68;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
 
     .stage-card h3 {
       margin: 0;
@@ -683,21 +715,21 @@
   <!-- Hero -->
   <div class="hero" id="top">
     <div class="wrap">
-      <div class="kicker">RESEARCH NOTE · CODING-BASED REAL2SIM2REAL NAVIGATION</div>
+      <div class="kicker">RESEARCH NOTE · SELF-BOOTSTRAPPING &amp; AUTO-UPDATING TWIN NAVIGATION</div>
       <h1>Twin as Policy</h1>
       <p class="hero-sub">
-        <span class="zh-only">依托 GPT-6.3 Astra 的空间理解与 Coding 场景重建能力，由全景 RGB 视频与卫星地图构建空间一致的仿真孪生世界，以传统规划控制器直驱真机，并结合低频视觉重定位在线修正仿真世界。</span>
-        <span class="en-only">Leveraging GPT-6.3 Astra's spatial reasoning and code-based reconstruction to turn 360° RGB video and satellite maps into a geometry-consistent simulated world—planned with classical controllers and calibrated online via low-frequency RGB relocalization.</span>
+        <span class="zh-only">先由 <strong>GeoNav</strong> 等强零样本策略自主完成未知场景冷启动扫描，再依托 <strong>GPT-6.3 Astra</strong> 结合卫星地图进行 Coding 几何重建；在仿真孪生中以传统控制器高效规划执行，并依据每次真实运行反馈<strong>自动更新与持续精修地图精度</strong>。</span>
+        <span class="en-only">Bootstrapping unseen environments zero-shot via an exploratory navigation policy (e.g., <strong>GeoNav</strong>), lifting observations + satellite maps into a geometry-consistent coded Digital Twin with <strong>GPT-6.3 Astra</strong>, executing with classical planners, and <strong>auto-updating the map continuously</strong> from real-world execution feedback.</span>
       </p>
 
       <div class="meta-strip">
         <div>
-          <div class="meta-k"><span class="zh-only">核心引擎</span><span class="en-only">Core Engine</span></div>
-          <div class="meta-v">GPT-6.3 Astra</div>
+          <div class="meta-k"><span class="zh-only">冷启动策略</span><span class="en-only">Cold-Start Policy</span></div>
+          <div class="meta-v">GeoNav (Zero-Shot)</div>
         </div>
         <div>
-          <div class="meta-k"><span class="zh-only">重建范式</span><span class="en-only">Reconstruction</span></div>
-          <div class="meta-v"><span class="zh-only">Coding 重建（几何一致）</span><span class="en-only">Code-Based (Geometric)</span></div>
+          <div class="meta-k"><span class="zh-only">重建与自动修图</span><span class="en-only">Recon &amp; Auto-Patch</span></div>
+          <div class="meta-v">GPT-6.3 Astra · Coding</div>
         </div>
         <div>
           <div class="meta-k"><span class="zh-only">部署平台</span><span class="en-only">Platform</span></div>
@@ -760,11 +792,25 @@
         </div>
       </div>
 
+      <div class="critique-box">
+        <div class="critique-title">CRITICAL REFLECTION · 静态孪生框架的两大败笔</div>
+        <ol class="critique-list">
+          <li>
+            <span class="zh-only"><strong>冷启动仍需人工扫描，无法彻底 Zero-Shot：</strong>如果初次进入陌生场地必须由人手持全景相机先走一遍，那么机器人本质上仍依赖人工前置建图，无法在新环境中实现真正的零样本自主启动。</span>
+            <span class="en-only"><strong>Human pre-scan breaks true zero-shot:</strong> Requiring a human operator to walk a 360° camera through every new site before deployment prevents autonomous Day-0 zero-shot operation in unseen environments.</span>
+          </li>
+          <li>
+            <span class="zh-only"><strong>地图精度静态固化，无法根据后续运行结果实时演进：</strong>一次性离线重建难免存在门框尺度误差、局部室内细节失真或动态障碍变化；若缺乏随真实执行结果自动修正地图的机制，孪生体精度将停滞在首轮水平。</span>
+            <span class="en-only"><strong>Static map precision cannot self-improve:</strong> A one-off offline reconstruction freezes any doorway/indoor geometric errors or scene changes—subsequent robot runs never feed back to sharpen the Twin.</span>
+          </li>
+        </ol>
+      </div>
+
       <div class="insight-box">
-        <div class="insight-label">NEW PARADIGM · CODING RECONSTRUCTION AS POLICY</div>
+        <div class="insight-label">V2 PARADIGM · GEONAV-BOOTSTRAPPED &amp; AUTO-UPDATING TWIN AS POLICY</div>
         <p>
-          <span class="zh-only"><strong>基于 Coding 的轻量化场景重建提供了第三条路线：</strong>仅需输入 <strong>RGB 视频流与卫星地图</strong>，GPT-6.3 Astra 即可对大规模室内外区域进行<strong>连续、空间一致的场景重建</strong>，并基于 RGB 视频完成精准的空间重定位。在此基础上，我们直接在高保真几何仿真环境中完成路径规划并零样本部署到真实世界执行——整个执行过程中，GPT 仅需按<strong>固定低频间隔（无需高频实时推理）</strong>进行定位校准与状态同步即可维持全局闭环。</span>
-          <span class="en-only"><strong>Code-based scene reconstruction offers a cleaner alternative:</strong> combining <strong>RGB video streams with satellite maps</strong>, GPT-6.3 Astra synthesizes continuous, spatially consistent large-scale scenes and performs accurate RGB-based spatial relocalization. Path planning runs directly inside the simulated world and deploys zero-shot to the physical robot, while GPT only needs <strong>low-frequency periodic calibration</strong> to keep the closed loop grounded.</span>
+          <span class="zh-only"><strong>解法：用强零样本策略完成冷启动扫描 + 让代码化孪生在运行中自动进化。</strong>面对全新未知环境，系统首先调用成熟的零样本探索导航策略（如 <strong>GeoNav</strong>，基于多视角 RGB 与局部 BEV 路点规划及结构化执行回执）由机器人<strong>自主完成初始化扫描</strong>，彻底摆脱人工预扫；随后由 <strong>GPT-6.3 Astra</strong> 融合 RGB 视频流与卫星地图进行连续、空间一致的 <strong>Coding 场景重建</strong>，以传统规划控制器直驱真机。更重要的是，依托 Coding 表征天然可编辑的优势，系统附带<strong>自动更新地图模块（Auto-Updating Map）</strong>：每次真机运行产生的里程计残差、受阻/碰撞回执与低频 RGB 差异都会自动触发 GPT 对场景代码与可通行性网格做增量修正——实现<strong>「Day-0 真正 Zero-Shot，且越跑越准」</strong>的终身导航闭环。</span>
+          <span class="en-only"><strong>Our Solution: Policy-Bootstrapped Cold Start + Execution-Driven Auto-Updating Twin.</strong> In any unseen site, a strong zero-shot local policy (such as <strong>GeoNav</strong>, using RGB + local BEV waypoint control with execution receipts) autonomously explores and scans the environment—eliminating human pre-scanning. <strong>GPT-6.3 Astra</strong> lifts those observations and satellite imagery into a coded, geometry-consistent <strong>Simulated World</strong> planned with classical controllers. Crucially, because the twin is executable code rather than a frozen dense point cloud, an <strong>Auto-Updating Map module</strong> converts every run's odometry residuals, blockage receipts, and low-frequency RGB diffs into incremental code &amp; traversability patches—making the Twin sharper with every mission.</span>
         </p>
       </div>
     </div>
@@ -775,18 +821,18 @@
     <div class="wrap">
       <span class="sec-tag">02 / IMPLEMENTATION PIPELINE</span>
       <h2>
-        <span class="zh-only">实施方案：Real2Sim 与 Sim2Real 闭环</span>
-        <span class="en-only">Pipeline: Real2Sim &amp; Sim2Real Closed Loop</span>
+        <span class="zh-only">实施方案：GeoNav 冷启动 → Coding 重建 → 自动更新闭环</span>
+        <span class="en-only">Pipeline: GeoNav Bootstrap → Coding Recon → Auto-Updating Loop</span>
       </h2>
 
       <!-- Concise Publication-Grade Architecture SVG -->
       <div class="figure-frame">
         <div class="figure-head">
-          <span>FIG 1. TWIN AS POLICY ARCHITECTURE</span>
-          <span style="color: var(--ink-muted);">CODING RECON · CLASSICAL CONTROL · LOW-FREQ GPT CALIBRATION</span>
+          <span>FIG 1. SELF-BOOTSTRAPPING &amp; AUTO-UPDATING TWIN AS POLICY ARCHITECTURE</span>
+          <span style="color: var(--ink-muted);">GEONAV INIT · CODING RECON · EXECUTION-DRIVEN MAP AUTO-UPDATE</span>
         </div>
         <div class="figure-body">
-          <svg viewBox="0 0 760 250" width="100%" style="max-width: 760px; display: block; margin: 0 auto;" role="img" aria-label="Twin as Policy Real2Sim and Sim2Real Pipeline">
+          <svg viewBox="0 0 780 264" width="100%" style="max-width: 780px; display: block; margin: 0 auto;" role="img" aria-label="Twin as Policy v2: GeoNav Cold-Start Scan, GPT-6.3 Astra Coding Reconstruction, Classical Twin Planning, and Automatic Map Updating Loop">
             <defs>
               <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#3A3F4B"/>
@@ -797,101 +843,126 @@
               <marker id="arr-real" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#C2410C"/>
               </marker>
+              <marker id="arr-twin" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0E7490"/>
+              </marker>
             </defs>
 
             <!-- Phase Labels -->
-            <rect x="14" y="10" width="356" height="24" rx="6" fill="#ECFEFF" stroke="#A5F3FC"/>
-            <text x="192" y="26" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#0E7490">STAGE 1 · REAL2SIM (OFFLINE CODING RECON)</text>
+            <rect x="10" y="10" width="166" height="24" rx="6" fill="#EEF2FF" stroke="#C7D2FE"/>
+            <text x="93" y="26" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.8" font-weight="600" fill="#4338CA">00 · ZERO-SHOT INIT</text>
 
-            <rect x="390" y="10" width="356" height="24" rx="6" fill="#FFF7ED" stroke="#FED7AA"/>
-            <text x="568" y="26" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#C2410C">STAGE 2 · SIM2REAL (ONLINE CLOSED LOOP)</text>
+            <rect x="196" y="10" width="176" height="24" rx="6" fill="#ECFEFF" stroke="#A5F3FC"/>
+            <text x="284" y="26" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.8" font-weight="600" fill="#0E7490">01 · REAL2SIM CODING</text>
 
-            <!-- Node 1: Inputs -->
-            <rect x="14" y="54" width="146" height="90" rx="10" fill="#FAF9F6" stroke="#D1CDC0" stroke-width="1.5"/>
-            <text x="87" y="79" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#666C7A">MULTI-MODAL INPUT</text>
-            <text x="87" y="102" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12" font-weight="600" fill="#141518">全景 RGB 视频流</text>
-            <text x="87" y="122" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12" font-weight="600" fill="#141518">+ 卫星地图</text>
+            <rect x="392" y="10" width="378" height="24" rx="6" fill="#FFF7ED" stroke="#FED7AA"/>
+            <text x="581" y="26" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.8" font-weight="600" fill="#C2410C">02 · SIM2REAL &amp; AUTO-UPDATING TWIN</text>
+
+            <!-- Node 0: GeoNav Cold-Start -->
+            <rect x="10" y="52" width="166" height="92" rx="10" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.6"/>
+            <text x="93" y="74" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#4338CA">BOOTSTRAP POLICY</text>
+            <text x="93" y="96" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#141518">GeoNav 初始化扫描</text>
+            <text x="93" y="115" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10" fill="#4338CA">RGB + 局部 BEV 自主探索</text>
+            <text x="93" y="131" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#666C7A">+ 卫星地图 (免人工预扫)</text>
+
+            <!-- Arrow 0->1 -->
+            <line x1="178" y1="98" x2="194" y2="98" stroke="#3A3F4B" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+            <!-- Node 1: GPT-6.3 Astra Coding Recon -->
+            <rect x="196" y="52" width="176" height="92" rx="10" fill="#FAF9F6" stroke="#0E7490" stroke-width="1.8"/>
+            <text x="284" y="74" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#0E7490">GPT-6.3 ASTRA</text>
+            <text x="284" y="96" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#141518">Coding 场景重建</text>
+            <text x="284" y="115" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10" fill="#0E7490">空间 &amp; 几何一致 · 可编辑</text>
+            <text x="284" y="131" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#666C7A">Blender Code + Traversability</text>
 
             <!-- Arrow 1->2 -->
-            <line x1="162" y1="99" x2="196" y2="99" stroke="#3A3F4B" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+            <line x1="374" y1="98" x2="390" y2="98" stroke="#3A3F4B" stroke-width="1.8" marker-end="url(#arr-dark)"/>
 
-            <!-- Node 2: GPT-6.3 Astra Coding Recon -->
-            <rect x="200" y="54" width="170" height="90" rx="10" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.8"/>
-            <text x="285" y="77" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#4338CA">GPT-6.3 ASTRA</text>
-            <text x="285" y="100" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#141518">Coding 场景重建</text>
-            <text x="285" y="121" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10.5" fill="#4338CA">空间 &amp; 几何一致</text>
-            <text x="285" y="135" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#666C7A">(Appearance Agnostic)</text>
+            <!-- Node 2: Simulated World + Classical Planner -->
+            <rect x="392" y="52" width="176" height="92" rx="10" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.8"/>
+            <text x="480" y="74" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#0E7490">SIMULATED WORLD</text>
+            <text x="480" y="96" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#141518">传统控制器全局规划</text>
+            <text x="480" y="115" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10" fill="#0E7490">Any-Point 避障 + 实时跟踪</text>
+            <text x="480" y="131" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#666C7A">10–50 Hz Fast Inner Loop</text>
 
             <!-- Arrow 2->3 -->
-            <line x1="372" y1="99" x2="406" y2="99" stroke="#3A3F4B" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+            <line x1="570" y1="98" x2="594" y2="98" stroke="#C2410C" stroke-width="1.8" marker-end="url(#arr-real)"/>
 
-            <!-- Node 3: Simulated World + Classical Controller -->
-            <rect x="410" y="54" width="166" height="90" rx="10" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.8"/>
-            <text x="493" y="77" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#0E7490">SIMULATED WORLD</text>
-            <text x="493" y="100" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#141518">传统控制器规划</text>
-            <text x="493" y="122" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10.5" fill="#0E7490">全局路径规划 &amp; 跟踪</text>
+            <!-- Node 3: Real Go2 Execution -->
+            <rect x="598" y="52" width="172" height="92" rx="10" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.8"/>
+            <text x="684" y="74" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#C2410C">REAL WORLD · 5G</text>
+            <text x="684" y="96" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#141518">Unitree Go2 执行</text>
+            <text x="684" y="115" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10" fill="#C2410C">里程计 + 受阻回执 + RGB</text>
+            <text x="684" y="131" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#666C7A">CasADi MPC + LiDAR Safety</text>
 
-            <!-- Arrow 3->4 -->
-            <line x1="578" y1="99" x2="604" y2="99" stroke="#C2410C" stroke-width="1.8" marker-end="url(#arr-real)"/>
+            <!-- Inner Loop: Odom Sync -->
+            <path d="M 654 146 L 654 174 Q 654 182 646 182 L 518 182 Q 510 182 510 174 L 510 148" fill="none" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arr-real)"/>
+            <rect x="526" y="170" width="112" height="20" rx="10" fill="#FFF7ED" stroke="#FED7AA"/>
+            <text x="582" y="183" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.8" font-weight="600" fill="#C2410C">50Hz Odom + 5s 重定位</text>
 
-            <!-- Node 4: Real Go2 Execution -->
-            <rect x="608" y="54" width="138" height="90" rx="10" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.8"/>
-            <text x="677" y="77" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#C2410C">REAL WORLD · 5G</text>
-            <text x="677" y="100" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#141518">Unitree Go2 执行</text>
-            <text x="677" y="122" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10.5" fill="#C2410C">里程计 + RGB 回传</text>
-
-            <!-- Closed-Loop Feedback 1: Real Go2 -> GPT Calibration -> Simulated World -->
-            <path d="M 677 146 L 677 204 Q 677 216 665 216 L 505 216 Q 493 216 493 204 L 493 148" fill="none" stroke="#4338CA" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-vlm)"/>
-
-            <rect x="508" y="196" width="154" height="36" rx="8" fill="#EEF2FF" stroke="#C7D2FE"/>
-            <text x="585" y="211" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10.5" font-weight="600" fill="#4338CA">GPT 低频 RGB 重定位</text>
-            <text x="585" y="225" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="9.5" fill="#4338CA">&amp; 在线修正 Simulated World</text>
-
-            <!-- Odom Sync Tag -->
-            <path d="M 648 146 L 648 172 Q 648 180 640 180 L 530 180 Q 522 180 522 172 L 522 148" fill="none" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arr-real)"/>
-            <rect x="546" y="168" width="78" height="19" rx="9" fill="#FFF7ED" stroke="#FED7AA"/>
-            <text x="585" y="181" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" fill="#C2410C">Go2 Odom 实时</text>
+            <!-- Outer Lifelong Loop: Auto-Updating Map back to GPT Coding Recon -->
+            <path d="M 702 146 L 702 224 Q 702 236 690 236 L 296 236 Q 284 236 284 224 L 284 148" fill="none" stroke="#4338CA" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-vlm)"/>
+            <rect x="366" y="214" width="256" height="38" rx="9" fill="#EEF2FF" stroke="#C7D2FE"/>
+            <text x="494" y="230" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10.8" font-weight="600" fill="#4338CA">自动更新地图模块（Auto-Patch Twin）</text>
+            <text x="494" y="244" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="9.5" fill="#4338CA">依据受阻回执 / 轨迹残差 / 新 RGB 实时修补场景代码与可通行层</text>
           </svg>
         </div>
         <div class="figure-cap">
           <strong>Figure 1.</strong>
-          <span class="zh-only">离线阶段仅追求空间与几何一致的 Coding 重建；在线阶段由仿真内传统控制器驱动真机执行，Go2 实时里程计同步状态，GPT 按固定低频间隔基于 RGB 进行重定位校准并动态修正仿真世界。</span>
-          <span class="en-only">Offline Real2Sim builds a geometry- and space-consistent coded world; online Sim2Real runs classical planners directly on Go2 with real-time odometry feedback and periodic GPT RGB relocalization + world correction.</span>
+          <span class="zh-only">升级后的三阶段自举演进闭环：首次落地由 GeoNav 自主冷启动扫描（真正 Zero-Shot），GPT-6.3 Astra 生成可编辑的 Coding 数字孪生；后续每次真机运行既享受传统控制器的高效率，又将真实执行偏差与新观测持续回灌，自动更新并精修孪生地图精度。</span>
+          <span class="en-only">Three-stage self-bootstrapping &amp; lifelong-refining loop: GeoNav handles Day-0 zero-shot exploration without human scanning, GPT-6.3 Astra builds an editable coded Digital Twin, and every subsequent real-world run feeds odometry, blockage receipts, and RGB diffs back to auto-patch the map.</span>
         </div>
       </div>
 
       <div class="stage-grid">
-        <!-- Real2Sim -->
-        <div class="stage-card r2s">
-          <span class="stage-pill">STAGE 01 · REAL2SIM</span>
+        <!-- Stage 00: GeoNav Bootstrap -->
+        <div class="stage-card boot">
+          <span class="stage-pill">STAGE 00 · ZERO-SHOT INIT</span>
           <h3>
-            <span class="zh-only">大范围空间一致 Coding 重建</span>
-            <span class="en-only">Large-Scale Geometric Coding Reconstruction</span>
+            <span class="zh-only">GeoNav 策略冷启动扫描</span>
+            <span class="en-only">GeoNav Policy Cold-Start Scan</span>
           </h3>
           <p>
-            <span class="zh-only">融合<strong>全景相机 RGB 视频流</strong>与<strong>卫星地图</strong>，由 GPT-6.3 Astra 对大范围室内外场景（如清华信息港）进行连续、空间一致的 Coding 重建，直接生成可交互的 Simulated World。</span>
-            <span class="en-only">Fusing <strong>360° panoramic RGB video</strong> with <strong>satellite imagery</strong>, GPT-6.3 Astra reconstructs large-scale indoor–outdoor environments into a continuous, spatially consistent Simulated World via code generation.</span>
+            <span class="zh-only">面对全新陌生场地，无需人工手持相机预扫。直接以 <strong>GeoNav</strong> 等强零样本局部导航策略（RGB + 局部 BEV 选点 + 几何控制器与受阻回执）驱动 Go2 自主探索或执行首批任务，顺带采集连续 RGB 与里程计轨迹。</span>
+            <span class="en-only">Drop Go2 into an unseen site with zero human pre-scanning. Run a strong zero-shot local policy (e.g., <strong>GeoNav</strong> with RGB + local BEV waypoints and structured receipts) to autonomously explore while logging RGB &amp; odometry.</span>
           </p>
           <div class="key-note">
-            <span class="zh-only"><strong>核心原则：</strong>该阶段<strong>仅需保留空间一致性与几何一致性，视觉外观（纹理/渲染逼真度）并不重要</strong>——从而彻底摆脱高成本稠密 3D 重建的包袱。</span>
-            <span class="en-only"><strong>Key Principle:</strong> Only <strong>spatial and geometric consistency</strong> matter at this stage; photorealistic visual appearance is unnecessary—eliminating heavy dense 3D reconstruction overhead.</span>
+            <span class="zh-only"><strong>解决痛点 1：</strong>彻底消除人工前置建图，实现从 Day-0 开始的端到端真正 Zero-Shot。</span>
+            <span class="en-only"><strong>Solves Flaw 1:</strong> Eliminates human pre-scanning for true Day-0 end-to-end zero-shot autonomy.</span>
           </div>
         </div>
 
-        <!-- Sim2Real -->
-        <div class="stage-card s2r">
-          <span class="stage-pill">STAGE 02 · SIM2REAL</span>
+        <!-- Stage 01: Real2Sim -->
+        <div class="stage-card r2s">
+          <span class="stage-pill">STAGE 01 · REAL2SIM</span>
           <h3>
-            <span class="zh-only">仿真规划、低频校准与世界修正</span>
-            <span class="en-only">Twin Planning, Relocalization &amp; World Correction</span>
+            <span class="zh-only">空间一致 Coding 重建</span>
+            <span class="en-only">Editable Coding Reconstruction</span>
           </h3>
           <p>
-            <span class="zh-only">在重建的 <strong>Simulated World</strong> 中直接调用成熟稳定的<strong>传统规划与控制器</strong>生成可行轨迹并部署至 Unitree Go2 真机执行，同时回传 Go2 里程计与坐标至仿真环境。</span>
-            <span class="en-only">Run proven <strong>classical planners and controllers</strong> directly inside the reconstructed <strong>Simulated World</strong> to drive Unitree Go2 zero-shot in the real world, streaming onboard odometry back into simulation.</span>
+            <span class="zh-only">融合自主扫描得到的 <strong>RGB 视频流</strong>与<strong>卫星地图</strong>，由 GPT-6.3 Astra 构建连续、空间与几何一致的 <strong>Simulated World</strong>（模块化 Blender 代码 + 导航图 + 3D 可通行性栅格）。</span>
+            <span class="en-only">Fusing explored <strong>RGB streams</strong> with <strong>satellite maps</strong>, GPT-6.3 Astra synthesizes a continuous, geometry-consistent <strong>Simulated World</strong> (modular Blender code + nav graph + 3D traversability grid).</span>
           </p>
           <div class="key-note">
-            <span class="zh-only"><strong>闭环校准：</strong>GPT 基于真机 RGB 视频按<strong>固定低频间隔</strong>完成空间重定位校准（无需高频推理），并在执行过程中持续<strong>在线修正 Simulated World</strong>。</span>
-            <span class="en-only"><strong>Closed-Loop Refinement:</strong> GPT performs RGB-based relocalization at a <strong>fixed low-frequency interval</strong> (no high-rate VLM bottleneck) and continuously <strong>corrects the Simulated World</strong> online during execution.</span>
+            <span class="zh-only"><strong>核心优势：</strong>仅聚焦空间与几何一致性，且<strong>代码化表征天然支持局部 Diff 与热修补</strong>，而非不可编辑的黑盒点云。</span>
+            <span class="en-only"><strong>Core Advantage:</strong> Focuses on spatial/geometric accuracy, and its <strong>code representation natively supports surgical patches</strong> rather than frozen point clouds.</span>
+          </div>
+        </div>
+
+        <!-- Stage 02: Sim2Real + Auto-Update -->
+        <div class="stage-card s2r">
+          <span class="stage-pill">STAGE 02 · SIM2REAL + AUTO-MAP</span>
+          <h3>
+            <span class="zh-only">传统规划与地图自动更新</span>
+            <span class="en-only">Twin Control &amp; Auto-Updating Map</span>
+          </h3>
+          <p>
+            <span class="zh-only">在孪生内以<strong>传统规划控制器</strong>高效直驱 Go2，配合 50 Hz 里程计与低频 GPT 视觉重定位；当真机遇到预期外阻挡、绕行或定位残差超限时，触发<strong>地图自动更新模块</strong>实时修正场景几何与可通行区域。</span>
+            <span class="en-only">Execute fast <strong>classical planning</strong> inside the Twin with 50 Hz odom + low-freq GPT relocalization. Whenever real execution hits unexpected blockages, detours, or visual diffs, the <strong>Auto-Updating Map</strong> patches scene geometry &amp; traversability automatically.</span>
+          </p>
+          <div class="key-note">
+            <span class="zh-only"><strong>解决痛点 2：</strong>将每次真实运行转化为免费的高精几何监督信号，地图随运行次数持续自校准、越跑越准。</span>
+            <span class="en-only"><strong>Solves Flaw 2:</strong> Turns every real deployment into free geometric supervision—continuously refining Twin precision over time.</span>
           </div>
         </div>
       </div>
@@ -1017,10 +1088,10 @@
   <!-- 04. Tomorrow's Plan -->
   <section id="plan">
     <div class="wrap">
-      <span class="sec-tag">04 / TOMORROW'S PLAN</span>
+      <span class="sec-tag">04 / ROADMAP</span>
       <h2>
-        <span class="zh-only">明日推进计划</span>
-        <span class="en-only">Tomorrow's Execution Plan</span>
+        <span class="zh-only">推进计划（v2 自主冷启动 + 自动修图闭环）</span>
+        <span class="en-only">Execution Roadmap (v2 Self-Bootstrapping &amp; Auto-Map)</span>
       </h2>
 
       <ul class="plan-list" id="planList">
@@ -1029,12 +1100,12 @@
           <span class="plan-num">01</span>
           <div class="plan-content">
             <label class="plan-title" for="t1">
-              <span class="zh-only">配置 Unitree Go2 的 5G 模块，打通室外部署链路</span>
-              <span class="en-only">Configure Unitree Go2 5G module for outdoor deployment</span>
+              <span class="zh-only">配置 Unitree Go2 5G 模块与 yxgn-go2 通信链路</span>
+              <span class="en-only">Configure Unitree Go2 5G module &amp; yxgn-go2 link</span>
             </label>
             <p class="plan-desc">
-              <span class="zh-only">完成 Go2 机载 5G 通信配置与远程控制/里程计回传测试，支撑大范围跨室内外连续运行。</span>
-              <span class="en-only">Set up onboard 5G connectivity and verify telemetry/command links for seamless wide-area outdoor operation.</span>
+              <span class="zh-only">打通大范围室外 5G / Tailscale 远程控制、50 Hz 里程计回传与实时 RGB 抓帧接口。</span>
+              <span class="en-only">Verify wide-area 5G/Tailscale telemetry, 50 Hz odometry streaming, and live RGB frame capture.</span>
             </p>
           </div>
         </li>
@@ -1044,12 +1115,12 @@
           <span class="plan-num">02</span>
           <div class="plan-content">
             <label class="plan-title" for="t2">
-              <span class="zh-only">租赁全景相机，完成清华信息港全区域扫描</span>
-              <span class="en-only">Rent a 360° panoramic camera and scan Tsinghua Information Harbor</span>
+              <span class="zh-only">接入 GeoNav 冷启动策略，验证免人工初始化扫描</span>
+              <span class="en-only">Integrate GeoNav for zero-shot cold-start exploration</span>
             </label>
             <p class="plan-desc">
-              <span class="zh-only">采集覆盖信息港室内外全区域的连续全景 RGB 视频流，结合卫星地图输入 GPT-6.3 Astra 完成 Coding 重建。</span>
-              <span class="en-only">Capture continuous 360° RGB walkthrough footage across indoor and outdoor zones, paired with satellite maps for GPT-6.3 Astra reconstruction.</span>
+              <span class="zh-only">在未预先建模的新区域由 GeoNav 自主探索采集 RGB 与轨迹，结合卫星地图触发 GPT-6.3 Astra 生成首版 Coding 孪生。</span>
+              <span class="en-only">Run GeoNav autonomously in an unmapped zone to collect RGB + trajectory data for initial GPT-6.3 Astra Coding reconstruction.</span>
             </p>
           </div>
         </li>
@@ -1059,12 +1130,27 @@
           <span class="plan-num">03</span>
           <div class="plan-content">
             <label class="plan-title" for="t3">
-              <span class="zh-only">端到端部署并验证 Twin as Policy</span>
-              <span class="en-only">Deploy and validate Twin as Policy end-to-end</span>
+              <span class="zh-only">实现执行反馈驱动的地图自动更新模块（Auto-Patch Twin）</span>
+              <span class="en-only">Implement execution-driven Auto-Updating Map module</span>
             </label>
             <p class="plan-desc">
-              <span class="zh-only">接入仿真传统控制器、Go2 实时里程计回传与 GPT 低频 RGB 重定位校准，完成清华信息港真机闭环验证。</span>
-              <span class="en-only">Connect classical twin planning, live Go2 odometry feedback, and periodic GPT RGB relocalization &amp; world correction on-site.</span>
+              <span class="zh-only">捕获真机受阻回执、绕行轨迹残差与新视角 RGB 差异，自动调用 GPT 增量修补 Blender 场景代码与 3D 可通行性栅格。</span>
+              <span class="en-only">Feed real blockage receipts, trajectory residuals, and new RGB frames back to GPT to incrementally patch Blender scene code &amp; traversability maps.</span>
+            </p>
+          </div>
+        </li>
+
+        <li class="plan-item">
+          <input type="checkbox" id="t4" />
+          <span class="plan-num">04</span>
+          <div class="plan-content">
+            <label class="plan-title" for="t4">
+              <span class="zh-only">端到端评测 Twin as Policy v2（对比冷启动 vs 自动修图迭代效果）</span>
+              <span class="en-only">End-to-end evaluation of Twin as Policy v2</span>
+            </label>
+            <p class="plan-desc">
+              <span class="zh-only">在清华信息港实测多轮长程任务，量化对比初轮 GeoNav 探索与多轮自动修图后 Twin 规划的成功率（SR）与路径效率（SPL）。</span>
+              <span class="en-only">Benchmark multi-run SR and SPL at Tsinghua Information Harbor comparing Day-0 GeoNav cold start vs. self-refined Twin planning.</span>
             </p>
           </div>
         </li>
