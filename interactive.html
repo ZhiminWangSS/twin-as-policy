@@ -378,6 +378,65 @@
     }
 
     .mission-row { display: flex; gap: 0.38rem; align-items: center; }
+    .play-controls { gap: 4px; }
+    .play-controls .btn { padding-inline: 0.48rem; }
+    .dock-col:first-child { min-width: min(100%, 382px); }
+    @media (min-width: 981px) {
+      .dock { grid-template-columns: minmax(400px, 1.35fr) minmax(304px, 1.25fr) minmax(302px, 1.15fr); }
+    }
+
+    /* The pad and its hint share the space below the camera bar, even on short panes. */
+    .drive-overlay {
+      position: absolute; inset: 54px 10px 10px; z-index: 421;
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end;
+      gap: 8px; pointer-events: none;
+    }
+    .drive-overlay[hidden], .driving .twin-pane .pane-footer-overlay { display: none; }
+    .drive-pad {
+      width: min(246px, 100%); min-height: 0; overflow-y: auto;
+      padding: 9px; border-radius: 15px; border: 1px solid #ffffff42;
+      color: white; background: rgba(17, 31, 43, .83);
+      backdrop-filter: blur(12px); box-shadow: 0 6px 20px #10243633;
+      pointer-events: auto; user-select: none; -webkit-user-select: none;
+    }
+    .drive-pad .slider-row { color: #e2f6fd; margin-bottom: 6px; }
+    .drive-pad input[type=range] { width: 0; margin: 0; accent-color: #67e8f9; }
+    .drive-pad output { font: 600 11px var(--font-mono); }
+    .drive-grid { display: grid; grid-template-columns: 1.15fr 1.15fr 1.15fr 1.95fr; gap: 5px; }
+    .drive-pad button {
+      padding: 0; height: 37px; border: 1px solid #ffffff30; border-radius: 8px;
+      background: #ffffff17; color: white; font: 600 11px var(--font-sans);
+      cursor: pointer; touch-action: manipulation; white-space: nowrap;
+    }
+    .drive-pad [data-key] { touch-action: none; font-size: 16px; -webkit-touch-callout: none; }
+    .drive-pad button:hover { background: #ffffff30; }
+    .drive-pad button:active, .drive-pad .held, .drive-pad [aria-pressed=true] {
+      background: #155e75; border-color: #67e8f9; color: #cffafe;
+    }
+    #driveStop { background: #be123c; border-color: #fda4af; touch-action: none; }
+    #guardBtn[aria-pressed=false] { background: #92400e; }
+    #driveFpv { font-size: 10px; }
+    #exitDrive { grid-column: 3 / 5; }
+    #driveHint {
+      align-self: center; max-width: 100%; flex: none; text-align: center;
+      pointer-events: none; font-size: 11px;
+    }
+    #driveHint.warning { background: #92400e; }
+    @container (max-width: 470px) {
+      .driving .twin-bar .twin-label { display: inline-flex; }
+      .driving .twin-bar .twin-label span { font-size: 9px !important; }
+    }
+    @container (max-width: 520px) {
+      .drive-pad { width: min(358px, 100%); padding: 6px; }
+      .drive-grid { grid-template-columns: repeat(3, 1fr) 1.2fr 1.75fr 1.75fr; gap: 3px; }
+      .drive-grid button { height: 34px; }
+      #driveStop { grid-area: 1 / 4; }
+      #floorBtn { grid-area: 1 / 5; }
+      #guardBtn { grid-area: 1 / 6; }
+      .drive-grid [data-key="KeyS"] { grid-area: 2 / 2; }
+      #driveFpv { grid-area: 2 / 4; }
+      #exitDrive { grid-area: 2 / 5 / 3 / 7; }
+    }
 
     select.ctrl-select {
       font-family: var(--font-sans);
@@ -452,8 +511,17 @@
     .info-banner { background: var(--vlm-soft); border: 1px solid var(--vlm-border); color: #312E81; border-radius: 8px; padding: 0.58rem 0.72rem; font-size: 0.76rem; line-height: 1.55; }
 
     @media (max-width: 980px) {
+      .topbar { overflow-x: auto; }
+      .brand-group { flex: none; }
       .app-shell { grid-template-rows: 52px 1fr 196px; }
       .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .app-shell.driving { grid-template-rows: 52px minmax(0, 1fr) min(134px, 18vh); }
+      .driving .workspace { grid-template-rows: minmax(0, 2fr) minmax(min(290px, 73%), 3fr); }
+      .driving .pane { overflow: hidden; }
+      .driving .workspace > :first-child .pane-footer-overlay { bottom: 5px; }
+      .driving .workspace > :first-child .legend-pill { display: none; }
+      .driving #mapHint { max-width: 100%; }
+      .play-controls .btn { padding-inline: 5px; font-size: 11px; }
       .pane + .pane { border-left: none; border-top: 1px solid var(--border-strong); }
       .dock { grid-template-columns: 1fr; gap: 0.55rem; }
       .dock-col + .dock-col { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 0.45rem; }
@@ -562,6 +630,29 @@
 
         <div id="threeHost"></div>
 
+        <div class="drive-overlay" id="driveOverlay" hidden>
+          <section class="drive-pad" aria-label="🎮 手动控制">
+            <label class="slider-row">速度
+              <input type="range" id="driveSpeed" min="0.5" max="4" step="0.1" value="1.8" />
+              <output id="driveSpeedLabel" for="driveSpeed">1.8 m/s</output>
+            </label>
+            <div class="drive-grid">
+              <button data-key="KeyQ" aria-label="向左平移 Q" title="左移 Q">Q</button>
+              <button data-key="KeyW" aria-label="前进 W" title="前进 W">↑</button>
+              <button data-key="KeyE" aria-label="向右平移 E" title="右移 E">E</button>
+              <button id="floorBtn" title="F · 1F 室内大厅 ⇄ 3F 实验室">🛗 1F ⇄ 3F</button>
+              <button data-key="KeyA" aria-label="左转 A" title="左转 A">←</button>
+              <button id="driveStop" title="空格 · 急停">STOP</button>
+              <button data-key="KeyD" aria-label="右转 D" title="右转 D">→</button>
+              <button id="guardBtn" aria-pressed="true" title="室外栅格碰撞检测">碰撞检测: 开</button>
+              <button id="driveFpv" aria-pressed="false">第一视角</button>
+              <button data-key="KeyS" aria-label="后退 S" title="后退 S">↓</button>
+              <button id="exitDrive">✕ 退出手动</button>
+            </div>
+          </section>
+          <div id="driveHint" class="hint-pill" role="status">W/S 前后 · A/D 转向 · Q/E 平移 · Shift 加速 · 空格急停 · F 换层</div>
+        </div>
+
         <div class="pane-footer-overlay">
           <div class="hint-pill">
             Blender 5.3.1 高精 PBR 实景孪生 · 左键旋转 / 右键平移 / 滚轮缩放 · <strong>单击任意路面直接选点规划</strong>
@@ -591,8 +682,9 @@
             <option value="walkthrough">预设 4 · 7 分钟实拍全轨迹回放（127 步时间戳同步）</option>
           </select>
         </div>
-        <div class="mission-row">
+        <div class="mission-row play-controls">
           <button class="btn primary" id="playBtn" onclick="togglePlay()">▶ 开始运行</button>
+          <button class="btn" id="manualBtn" aria-pressed="false" aria-controls="driveOverlay" title="WASD 或方向键直接驾驶 · Q/E 平移">🎮 手动驾驶</button>
           <button class="btn" onclick="resetPlayback()">↺ 重置</button>
           <button class="btn" id="speedBtn" onclick="cycleSpeed()">速度 1×</button>
           <button class="btn" onclick="triggerGptReloc()" style="color: var(--vlm); border-color: var(--vlm-border);">◎ GPT 校准</button>
@@ -687,6 +779,8 @@
       <div class="modal-body">
         <div class="info-banner">
           接入 5G Go2 真机里程计 WebSocket 后，左右双屏（高德地图 + 高精 Blender 3D 孪生）会实时显示真机位姿、轨迹与可通行安全状态。
+          <br>接收 ENU {x,y,z,yaw} 或 GCJ-02 {lng,lat}，角度单位为弧度。
+          <br>模拟驾驶示例 <code>{"cmd":"vel","vx":1,"vy":0,"vyaw":0}</code>，每 500 ms 内续发。键盘和控制面板仅控制本地模型，不向真机发送指令。
         </div>
         <div class="field">
           <label for="wsUrlInput">WEBSOCKET ENDPOINT</label>
@@ -742,7 +836,12 @@
     let distSinceReloc = 0;
     let relocCount = 1;
     let driftVec = { x: 0, y: 0 };
-    let realTrailENU = [];
+    const trailLimit = 1200;
+    const realTrailENU = [];
+    const trailGcj = [];
+    const trailLatLng = [];
+    let threeTrail;
+    let offRoute = false;
     let twinPose = { x: 0, y: 0, z: 0, yaw: 0 };
     let realPose = { x: 0, y: 0, z: 0, yaw: 0 };
 
@@ -816,7 +915,7 @@
       travMeta = await tResp.json();
       researchFootprints = manifest.buildings.filter(b => b.name.startsWith('科研楼 • ')).map(b => {
         const bounds = new THREE.Box2().setFromPoints(b.footprint_m.map(([x, y]) => new THREE.Vector2(x, y)));
-        return { polygon: b.footprint_m, bounds };
+        return { name: b.name, polygon: b.footprint_m, bounds };
       });
 
       // Decode base64 uint8 traversability grid (353 x 353 @ 1.0m)
@@ -839,6 +938,11 @@
         if (!adj[e.end].some(x => x.to === e.start)) {
           adj[e.end].push({ to: e.start, len: e.length_m, mode: e.mode });
         }
+        const a = waypoints[e.start], b = waypoints[e.end];
+        if (Math.min(a[2], b[2]) < 0.4) continue;
+        const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const lengthSq = dx * dx + dy * dy;
+        if (lengthSq > 0) floorSegments.push({ a, dx, dy, dz, lengthSq });
       }
 
       const params = new URLSearchParams(location.search);
@@ -852,6 +956,7 @@
       initLeafletAmap();
       initThreeHighResTwin();
       applyPreset('planned');
+      initTeleop();
 
       if (savedKey) loadAmapSDK(savedKey, savedSec);
       requestAnimationFrame(animateLoop);
@@ -884,7 +989,10 @@
     }
 
     function getSurfaceLabel(e, n, z) {
-      if (z > 5) return '3F 室内走廊/实验室';
+      if (insideHall(e, n)) {
+        if (z > 0.5 && z < 8.8) return '室内 · 旋转楼梯 / 层间';
+        return z >= 8.8 ? '3F 室内走廊/实验室' : '1F 室内大厅';
+      }
       const [gx, gy] = enuToGrid(e, n);
       const v = getTravCell(gx, gy);
       if (v === 0) return '✓ 可通行路面';
@@ -1261,7 +1369,7 @@
       const latlngs = gcjCoords.map(([lng, lat]) => [lat, lng]);
       if (leafletOverlays.path) {
         leafletOverlays.path.setLatLngs(latlngs);
-        leafletOverlays.trail.setLatLngs([]);
+        leafletOverlays.trail.setLatLngs(trailLatLng);
         leafletOverlays.relocs.clearLayers();
         if (latlngs.length >= 2) {
           leafletOverlays.startPin.setLatLng(latlngs[0]).setTooltipContent(`起点 S · ${startNode}`);
@@ -1270,7 +1378,7 @@
       }
       if (usingAmapSDK && amapOverlays.path) {
         amapOverlays.path.setPath(gcjCoords);
-        amapOverlays.trail.setPath([]);
+        amapOverlays.trail.setPath(trailGcj);
         amapOverlays.relocRings.forEach(r => amapInstance.remove(r));
         amapOverlays.relocRings = [];
         if (gcjCoords.length >= 2) {
@@ -1313,20 +1421,25 @@
     const nearestOnView = new THREE.Vector3();
     const navigationVisuals = new THREE.Group();
 
+    function inFootprint(pose, { polygon, bounds }) {
+      if (!bounds.containsPoint(pose)) return false;
+      // Even-odd test in the manifest's ENU frame, including the projecting glass atrium.
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const [xi, yi] = polygon[i], [xj, yj] = polygon[j];
+        if ((yi > pose.y) !== (yj > pose.y) &&
+            pose.x < xi + (pose.y - yi) * (xj - xi) / (yj - yi)) inside = !inside;
+      }
+      return inside;
+    }
+
+    function insideHall(x, y) {
+      return researchFootprints.some(b => (b.name.endsWith('主体') || b.name.endsWith('玻璃中庭')) &&
+        inFootprint({ x, y }, b));
+    }
+
     function isIndoors(pose) {
-      if (pose.z > 4) return true;
-      return researchFootprints.some(({ polygon, bounds }) => {
-        if (!bounds.containsPoint(pose)) return false;
-        if (pose.z > 0.38) return true;
-        // Even-odd test in the manifest's ENU frame, including the projecting glass atrium.
-        let inside = false;
-        for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-          const [xi, yi] = polygon[i], [xj, yj] = polygon[j];
-          if ((yi > pose.y) !== (yj > pose.y) &&
-              pose.x < xi + (pose.y - yi) * (xj - xi) / (yj - yi)) inside = !inside;
-        }
-        return inside;
-      });
+      return pose.z > 4 || researchFootprints.some(b => inFootprint(pose, b));
     }
 
     // Draco batches the entire facade by material. Use small spatial groups of
@@ -1479,6 +1592,7 @@
         const planes = cameraMode === 'follow' ? routePlanes : sectionPlanes;
         setClipping(threePathLine.material, active ? planes : null);
       }
+      setClipping(threeTrail.material, active ? routePlanes : null);
 
       focus.set(x, z + 0.85, -y);
       forward.set(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -1622,6 +1736,13 @@
       threeGo2Real = buildGo2Mesh(0xC2410C, 0x1E293B, false);
       threeGo2Twin = buildGo2Mesh(0x06B6D4, 0x0E7490, true);
       navigationVisuals.add(threeGo2Twin, threeGo2Real);
+      const trailGeometry = new THREE.BufferGeometry();
+      trailGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(trailLimit * 3), 3)
+        .setUsage(THREE.DynamicDrawUsage));
+      trailGeometry.setDrawRange(0, 0);
+      threeTrail = new THREE.Line(trailGeometry, new THREE.LineBasicMaterial({ color: 0xc2410c }));
+      threeTrail.frustumCulled = false;
+      navigationVisuals.add(threeTrail);
 
       threeStartPin = new THREE.Mesh(
         new THREE.CylinderGeometry(0.75, 0.75, 3.0, 16),
@@ -1760,13 +1881,218 @@
       };
     }
 
+    // Manual navigation uses the same ENU poses, camera and sectioning as playback.
+    const floorSegments = [];
+    const drive = {
+      manual: false, guard: true, speed: 1.8, local: false, boost: false,
+      keys: new Set(), pointers: new Map(), command: null,
+      vx: 0, vy: 0, vyaw: 0
+    };
+    const driveHint = document.getElementById('driveHint');
+    const defaultHint = driveHint.textContent;
+    let hintTimer;
+    function driveNotice(text) {
+      if (driveHint.textContent !== text) driveHint.textContent = text;
+      driveHint.classList.add('warning');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => {
+        driveHint.textContent = defaultHint;
+        driveHint.classList.remove('warning');
+      }, 1100);
+    }
+
+    function groundHeight(x, y, z) {
+      if (!insideHall(x, y)) return x >= 24 && x <= 52 && y >= 18 && y <= 72 ? 0.42 : 0;
+      // Project onto nearby walk/stair segments. Both flights overlap in XY,
+      // so reject other levels before finding the closest point on the path.
+      const base = waypoints.lobby[2], rise = (waypoints.gallery[2] - base) / 2;
+      let height = base + rise * THREE.MathUtils.clamp(Math.round((z - base) / rise), 0, 2);
+      let best = 1.05 ** 2;
+      for (const { a, dx, dy, dz, lengthSq } of floorSegments) {
+        const rx = x - a[0], ry = y - a[1];
+        const t = THREE.MathUtils.clamp((rx * dx + ry * dy) / lengthSq, 0, 1);
+        const h = a[2] + dz * t;
+        if (Math.abs(h - z) > 0.6) continue;
+        const score = (rx - t * dx) ** 2 + (ry - t * dy) ** 2 + 0.05 * (h - z) ** 2;
+        if (score < best) { best = score; height = h; }
+      }
+      return height;
+    }
+
+    function canDrive(x, y) {
+      if (!drive.guard) return true;
+      // The BVH grid only describes the ground. Enter through a passable
+      // threshold, then use the atrium/main building footprint indoors.
+      const inside = insideHall(realPose.x, realPose.y);
+      if (inside && insideHall(x, y)) return true;
+      if (inside && realPose.z > 1) return false;
+      return isCellPassable(getTravCell(...enuToGrid(x, y)));
+    }
+
+    function driveBy(dx, dy, dyaw, dz) {
+      // Short, axis-separated sweeps prevent tunnelling and retain the
+      // tangential component when we meet a blocked cell.
+      const distance = Math.hypot(dx, dy);
+      const count = Math.ceil(distance / (travMeta.resolution_m * 0.2));
+      let blocked = false;
+      const p = realPose;
+      for (let i = 0; i < count; i++) {
+        const x = p.x, y = p.y;
+        if (dx && canDrive(x + dx / count, y)) p.x += dx / count;
+        else if (dx) blocked = true;
+        if (dy && canDrive(p.x, y + dy / count)) p.y += dy / count;
+        else if (dy) blocked = true;
+        const moved = Math.hypot(p.x - x, p.y - y);
+        if (!moved) break;
+        if (dz === undefined) {
+          const target = groundHeight(p.x, p.y, p.z);
+          p.z = insideHall(p.x, p.y) ? p.z + THREE.MathUtils.clamp(target - p.z, -moved, moved) : target;
+        }
+      }
+      if (blocked) driveNotice('⚠ 前方禁行 · 已限制移动');
+      if (dz !== undefined) p.z += dz;
+      p.yaw += dyaw;
+      syncDrivePose();
+    }
+
+    function syncDrivePose() {
+      offRoute = true;
+      twinPose = { ...realPose };
+      updateRobotVisuals();
+      appendTrail();
+    }
+
+    function updateDriveTag() {
+      document.getElementById('syncRateTag').textContent = drive.manual
+        ? (drive.local ? '● 手动控制' : '● WS 驾驶') : wsConnected ? '● 5G LIVE WS' : '50 Hz SIM';
+    }
+
+    function stopMotion() {
+      drive.keys.clear();
+      drive.pointers.clear();
+      drive.boost = false;
+      drive.command = null;
+      drive.vx = drive.vy = drive.vyaw = 0;
+      highlightKeys();
+    }
+
+    function setMode(mode, local = true) {
+      if (mode !== 'auto' && mode !== 'manual') throw new TypeError('Expected manual or auto');
+      const manual = mode === 'manual';
+      if (drive.manual === manual && (!manual || drive.local === local)) return;
+      stopMotion();
+      drive.manual = manual;
+      drive.local = manual && local;
+      playing = false;
+      document.getElementById('playBtn').textContent = progressMeters ? '▶ 继续运行' : '▶ 开始运行';
+      document.getElementById('manualBtn').classList.toggle('active', manual);
+      document.getElementById('manualBtn').setAttribute('aria-pressed', String(manual));
+      document.getElementById('driveOverlay').hidden = !manual;
+      document.querySelector('.app-shell').classList.toggle('driving', manual);
+      updateDriveTag();
+      if (manual) {
+        if (cameraMode !== 'fpv') setCameraMode('follow');
+        syncDrivePose();
+      }
+      onResize();
+      if (usingAmapSDK) amapInstance.resize?.();
+    }
+
+    function emergencyStop() {
+      setMode('manual');
+      stopMotion();
+      driveNotice('■ 已急停 · 重新按键可继续驾驶');
+    }
+
+    const arrows = { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD' };
+    function held(key) {
+      if (drive.keys.has(key)) return true;
+      for (const code of drive.keys) if (arrows[code] === key) return true;
+      for (const code of drive.pointers.values()) if (code === key) return true;
+      return false;
+    }
+    function highlightKeys() {
+      for (const btn of document.querySelectorAll('.drive-pad [data-key]')) {
+        btn.classList.toggle('held', held(btn.dataset.key));
+      }
+    }
+
+    function integrateDrive(dt, now) {
+      if (drive.command) {
+        if (now >= drive.command.until) { stopMotion(); return; }
+        const { vx, vy, vyaw } = drive.command;
+        drive.vx = vx; drive.vy = vy; drive.vyaw = vyaw;
+      } else {
+        const boost = drive.boost ? 2 : 1;
+        const x = held('KeyW') - held('KeyS'), y = held('KeyQ') - held('KeyE');
+        const turn = held('KeyA') - held('KeyD');
+        const speed = drive.speed * boost / Math.max(1, Math.hypot(x, y));
+        const blend = 1 - Math.exp(-18 * dt);
+        drive.vx += (x * speed - drive.vx) * blend;
+        drive.vy += (y * speed - drive.vy) * blend;
+        drive.vyaw += (turn * 1.75 * boost - drive.vyaw) * blend;
+        if (!x && !y && !turn && Math.hypot(drive.vx, drive.vy, drive.vyaw) < 0.001) {
+          drive.vx = drive.vy = drive.vyaw = 0;
+          return;
+        }
+      }
+      const angle = dt * drive.vyaw, heading = realPose.yaw + angle / 2;
+      const c = Math.cos(heading), s = Math.sin(heading);
+      driveBy(dt * (drive.vx * c - drive.vy * s), dt * (drive.vx * s + drive.vy * c), angle);
+    }
+
+    function finiteArgs(...values) {
+      if (!values.every(Number.isFinite)) throw new TypeError('Expected finite coordinates or velocities');
+    }
+    function setVelocity(vx = 0, vy = 0, vyaw = 0, local = true) {
+      finiteArgs(vx, vy, vyaw);
+      if (Math.hypot(vx, vy) > 100 || Math.abs(vyaw) > 100) throw new RangeError('Velocity out of range');
+      setMode('manual', local);
+      if (!vx && !vy && !vyaw) { stopMotion(); return; }
+      if (drive.keys.size || drive.pointers.size) stopMotion();
+      drive.command = { vx, vy, vyaw, until: performance.now() + 500 };
+    }
+    function step(dx = 0, dy = 0, dz, dyaw = 0) {
+      finiteArgs(dx, dy, dyaw);
+      if (dz !== undefined) finiteArgs(dz);
+      if (Math.hypot(dx, dy) > 1000) throw new RangeError('Use teleport for long distances');
+      setMode('manual');
+      stopMotion();
+      driveBy(dx, dy, dyaw, dz);
+    }
+    function teleport(x, y, z = groundHeight(x, y, realPose.z), yaw = realPose.yaw) {
+      finiteArgs(x, y, z, yaw);
+      setMode('manual');
+      stopMotion();
+      clearTrail();
+      realPose = { x, y, z, yaw };
+      syncDrivePose();
+    }
+    function teleportGcj(lng, lat, z, yaw) {
+      finiteArgs(lng, lat);
+      teleport(...gcjToEnu(lng, lat), z, yaw);
+    }
+    function setFloor(floor) {
+      if (floor !== 1 && floor !== 3) throw new RangeError('Expected floor 1 or 3');
+      const [x, y, z] = waypoints[floor === 3 ? 'lab' : 'lobby'];
+      const [tx, ty] = waypoints[floor === 3 ? 'desks' : 'glass doors'];
+      teleport(x, y, z, Math.atan2(ty - y, tx - x));
+    }
+    function getPose() {
+      const { x, y, z } = realPose;
+      const [lng, lat] = enuToGcj(x, y);
+      return { enu: { ...realPose }, gcj02: { lng, lat }, indoor: isIndoors(realPose), surface: getSurfaceLabel(x, y, z) };
+    }
+
     let lastFrameTime = performance.now();
     function animateLoop(now) {
       requestAnimationFrame(animateLoop);
       const dt = Math.min(0.08, (now - lastFrameTime) / 1000);
       lastFrameTime = now;
 
-      if (playing && !wsConnected && totalMeters > 0) {
+      if (drive.manual) {
+        integrateDrive(dt, now);
+      } else if (playing && !wsConnected && totalMeters > 0) {
         const stepM = 3.2 * speedMult * dt;
         progressMeters += stepM;
         distSinceReloc += stepM;
@@ -1786,8 +2112,7 @@
 
         twinPose = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
         realPose = { x: s.x + driftVec.x, y: s.y + driftVec.y, z: s.z, yaw: s.yaw };
-        realTrailENU.push([realPose.x, realPose.y, realPose.z]);
-        if (realTrailENU.length > 600) realTrailENU.shift();
+        appendTrail();
 
         if (progressMeters >= totalMeters) {
           progressMeters = totalMeters;
@@ -1807,6 +2132,37 @@
       renderer.render(scene, camera);
     }
 
+    function refreshMapTrails() {
+      leafletOverlays.trail?.setLatLngs(trailLatLng);
+      if (usingAmapSDK) amapOverlays.trail?.setPath(trailGcj);
+    }
+
+    function clearTrail() {
+      realTrailENU.length = trailGcj.length = trailLatLng.length = 0;
+      threeTrail.geometry.setDrawRange(0, 0);
+      refreshMapTrails();
+    }
+
+    function appendTrail() {
+      const { x, y, z } = realPose;
+      const last = realTrailENU.at(-1);
+      // Sample by distance so turning in place doesn't evict the trail.
+      if (last && Math.hypot(x - last[0], y - last[1], z - last[2]) < 0.08) return;
+      const positions = threeTrail.geometry.attributes.position;
+      if (realTrailENU.length === trailLimit) {
+        realTrailENU.shift(); trailGcj.shift(); trailLatLng.shift();
+        positions.array.copyWithin(0, 3);
+      }
+      positions.setXYZ(realTrailENU.length, x, z + 0.32, -y);
+      positions.needsUpdate = true;
+      realTrailENU.push([x, y, z]);
+      threeTrail.geometry.setDrawRange(0, realTrailENU.length);
+      const [lng, lat] = enuToGcj(x, y);
+      trailGcj.push([lng, lat]);
+      trailLatLng.push([lat, lng]);
+      refreshMapTrails();
+    }
+
     function updateRobotVisuals(nodeName = startNode) {
       if (threeGo2Twin) {
         threeGo2Twin.position.set(twinPose.x, twinPose.z, -twinPose.y);
@@ -1822,18 +2178,10 @@
       if (leafletOverlays.go2Twin) {
         leafletOverlays.go2Twin.setLatLng([tLat, tLng]);
         leafletOverlays.go2Real.setLatLng([rLat, rLng]);
-        if (realTrailENU.length > 1) {
-          leafletOverlays.trail.setLatLngs(realTrailENU.map(([x, y]) => {
-            const [lg, lt] = enuToGcj(x, y); return [lt, lg];
-          }));
-        }
       }
       if (usingAmapSDK && amapOverlays.go2Twin) {
         amapOverlays.go2Twin.setCenter([tLng, tLat]);
         amapOverlays.go2Real.setCenter([rLng, rLat]);
-        if (realTrailENU.length > 1) {
-          amapOverlays.trail.setPath(realTrailENU.map(([x, y]) => enuToGcj(x, y)));
-        }
       }
 
       const driftM = Math.hypot(realPose.x - twinPose.x, realPose.y - twinPose.y);
@@ -1846,6 +2194,88 @@
       const driftEl = document.getElementById('teleDrift');
       driftEl.textContent = `${driftM.toFixed(2)} m · ${relocCount} 次`;
       driftEl.style.color = driftM < 0.45 ? 'var(--ok)' : (driftM < 1.2 ? 'var(--warn)' : 'var(--danger)');
+    }
+
+    function switchFloor() { setFloor(realPose.z >= (waypoints.lobby[2] + waypoints.gallery[2]) / 2 ? 1 : 3); }
+
+    function initTeleop() {
+      const byId = id => document.getElementById(id);
+      byId('manualBtn').onclick = () => setMode(drive.manual ? 'auto' : 'manual');
+      byId('exitDrive').onclick = () => setMode('auto');
+      byId('floorBtn').onclick = switchFloor;
+      byId('driveFpv').onclick = () => setCameraMode(cameraMode === 'fpv' ? 'follow' : 'fpv');
+      byId('guardBtn').onclick = function() {
+        drive.guard = !drive.guard;
+        this.setAttribute('aria-pressed', String(drive.guard));
+        this.textContent = drive.guard ? '碰撞检测: 开' : '碰撞检测: 关';
+        driveNotice(drive.guard ? '已开启室外碰撞检测' : '穿墙漫游 · 碰撞检测已关闭');
+      };
+      byId('driveSpeed').oninput = function() {
+        drive.speed = this.valueAsNumber;
+        byId('driveSpeedLabel').textContent = drive.speed.toFixed(1) + ' m/s';
+      };
+      byId('driveStop').onpointerdown = emergencyStop;
+      byId('driveStop').onclick = e => { if (!e.detail) emergencyStop(); };
+      for (const btn of document.querySelectorAll('.drive-pad [data-key]')) {
+        btn.oncontextmenu = e => e.preventDefault();
+        btn.onpointerdown = e => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          setMode('manual');
+          drive.command = null;
+          btn.setPointerCapture(e.pointerId);
+          drive.pointers.set(e.pointerId, btn.dataset.key);
+          highlightKeys();
+        };
+        btn.onpointerup = btn.onpointercancel = btn.onlostpointercapture = e => {
+          drive.pointers.delete(e.pointerId);
+          highlightKeys();
+        };
+      }
+
+      // Capture before Leaflet's arrow-key panning. Never drive while typing.
+      const editing = el => el.isContentEditable || el.matches?.('textarea, input:not([type=range])');
+      const keyCode = e => e.code || (e.key === ' ' ? 'Space' : e.key.length === 1 ? 'Key' + e.key.toUpperCase() : e.key);
+      window.addEventListener('keydown', e => {
+        if (editing(e.target) || editing(document.activeElement) || e.isComposing ||
+            e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.modal-backdrop.open')) return;
+        const code = keyCode(e);
+        if (code.startsWith('Shift')) { drive.boost = true; return; }
+        if (!arrows[code] && !/^Key[WASDQEF]$/.test(code) && code !== 'Space') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        if (code === 'Space') { emergencyStop(); return; }
+        if (code === 'KeyF') { switchFloor(); return; }
+        setMode('manual');
+        drive.command = null;
+        drive.boost = e.shiftKey;
+        drive.keys.add(code);
+        highlightKeys();
+      }, true);
+      window.addEventListener('keyup', e => {
+        const code = keyCode(e);
+        if (code.startsWith('Shift')) drive.boost = e.shiftKey;
+        if (drive.keys.delete(code)) highlightKeys();
+      }, true);
+      window.addEventListener('blur', stopMotion);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) stopMotion(); });
+      document.addEventListener('focusin', e => { if (editing(e.target)) stopMotion(); });
+
+      /**
+       * TwinTeleop controls this simulation only. Manual pauses the route,
+       * auto hands it back paused. All yaw values are radians, CCW from east.
+       * setVelocity(forward, left, turn) uses m/s and rad/s, refresh within
+       * 500 ms. Zero stops. step uses relative east/north/up metres and yaw.
+       * Omit dz or teleport z to follow terrain. Teleports bypass the grid,
+       * clear the trail and preserve yaw if omitted. Floor 1 = lobby, 3 = lab.
+       * getPose() returns a snapshot in metres and GCJ-02 decimal degrees.
+       */
+      window.TwinTeleop = Object.freeze({
+        setMode: mode => setMode(mode),
+        setVelocity: (vx, vy, vyaw) => setVelocity(vx, vy, vyaw),
+        step, teleport, teleportGcj, setFloor, getPose
+      });
     }
 
     function onResize() {
@@ -1920,7 +2350,7 @@
       const btn = document.getElementById('stairsToggleBtn');
       btn.classList.toggle('active', allowStairs);
       btn.textContent = allowStairs ? '台阶模式: 开 (Go2爬梯)' : '台阶模式: 关';
-      if (startPoint && goalPoint) {
+      if (!drive.manual && startPoint && goalPoint) {
         const pts = planAnyPointToAnyPoint(startPoint, goalPoint);
         if (pts.length >= 2) {
           setActivePointPath(pts, allowStairs ? '3D 可通行+台阶 A*' : '3D 无台阶 A*');
@@ -1948,24 +2378,26 @@
     };
 
     window.togglePlay = function() {
+      setMode('auto');
+      if (offRoute) { clearTrail(); offRoute = false; }
       if (progressMeters >= totalMeters) resetPlayback();
       playing = !playing;
       document.getElementById('playBtn').textContent = playing ? '⏸ 暂停' : '▶ 继续运行';
     };
 
     window.resetPlayback = function() {
+      setMode('auto');
+      offRoute = false;
       playing = false;
       progressMeters = 0;
       distSinceReloc = 0;
       relocCount = 1;
       driftVec = { x: 0, y: 0 };
-      realTrailENU = [];
+      clearTrail();
       const s = sampleRoute(0);
       twinPose = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
       realPose = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
       document.getElementById('playBtn').textContent = '▶ 开始运行';
-      if (leafletOverlays.trail) leafletOverlays.trail.setLatLngs([]);
-      if (usingAmapSDK && amapOverlays.trail) amapOverlays.trail.setPath([]);
       updateRobotVisuals(s.node);
     };
 
@@ -1975,6 +2407,7 @@
     };
 
     window.triggerGptReloc = function() {
+      if (drive.manual) { stopMotion(); driftVec = { x: 0, y: 0 }; }
       driftVec.x *= 0.05; driftVec.y *= 0.05; distSinceReloc = 0; relocCount++;
       realPose.x = twinPose.x + driftVec.x; realPose.y = twinPose.y + driftVec.y;
       spawnRelocRing(twinPose.x, twinPose.y, twinPose.z);
@@ -2024,6 +2457,7 @@
       const map = { orbit: 'camOrbit', research: 'camResearch', follow: 'camFollow', fpv: 'camFpv', top: 'camTop' };
       for (const [key, id] of Object.entries(map)) document.getElementById(id).classList.toggle('active', mode === key);
       const fpv = mode === 'fpv';
+      document.getElementById('driveFpv').setAttribute('aria-pressed', String(fpv));
       document.getElementById('cutawayBtn').disabled = fpv;
       controls.enabled = !fpv;
       camera.fov = fpv ? 62 : 45;
@@ -2048,7 +2482,7 @@
       });
     };
 
-    window.openModal = id => document.getElementById(id).classList.add('open');
+    window.openModal = id => { stopMotion(); document.getElementById(id).classList.add('open'); };
     window.closeModal = id => document.getElementById(id).classList.remove('open');
     window.saveAndLoadAmapSDK = () => {
       const key = document.getElementById('amapKeyInput').value.trim();
@@ -2059,30 +2493,57 @@
     };
     window.clearAmapKey = () => { localStorage.removeItem('twin_amap_key'); localStorage.removeItem('twin_amap_sec'); location.reload(); };
 
+    function receiveWS(msg) {
+      // A local takeover (including STOP) outranks the stream until exit.
+      if (drive.local || !msg || typeof msg !== 'object') return;
+      if (msg.cmd === 'vel') {
+        if (!document.hidden && !document.querySelector('.modal-backdrop.open')) {
+          setVelocity(msg.vx, msg.vy, msg.vyaw, false);
+        }
+        return;
+      }
+      let { x, y, z, yaw = realPose.yaw } = msg;
+      if (Number.isFinite(msg.lng) && Number.isFinite(msg.lat)) [x, y] = gcjToEnu(msg.lng, msg.lat);
+      finiteArgs(x, y, yaw);
+      if (z === undefined) z = groundHeight(x, y, realPose.z);
+      finiteArgs(z);
+      realPose = { x, y, z, yaw };
+      offRoute = true;
+      if (drive.manual) syncDrivePose();
+      else { appendTrail(); updateRobotVisuals('5G LIVE'); }
+    }
+
+    function endWS() {
+      if (drive.manual && !drive.local) setMode('auto');
+      wsConnected = false;
+      ws = null;
+      updateDriveTag();
+      document.getElementById('wsBtn').classList.remove('active');
+    }
     window.connectWS = () => {
       const url = document.getElementById('wsUrlInput').value.trim();
       if (!url) return;
       try {
-        if (ws) ws.close();
-        ws = new WebSocket(url);
-        ws.onopen = () => { wsConnected = true; document.getElementById('syncRateTag').textContent = '● 5G LIVE WS'; document.getElementById('wsBtn').classList.add('active'); closeModal('wsModal'); };
-        ws.onmessage = ev => {
-          try {
-            const msg = JSON.parse(ev.data);
-            if (typeof msg.lng === 'number' && typeof msg.lat === 'number') {
-              const [e, n] = gcjToEnu(msg.lng, msg.lat);
-              realPose = { x: e, y: n, z: msg.z || 0, yaw: msg.yaw || 0 };
-            } else if (typeof msg.x === 'number' && typeof msg.y === 'number') {
-              realPose = { x: msg.x, y: msg.y, z: msg.z || 0, yaw: msg.yaw || 0 };
-            }
-            realTrailENU.push([realPose.x, realPose.y, realPose.z]);
-            updateRobotVisuals('5G LIVE');
-          } catch (_) {}
+        const socket = new WebSocket(url);
+        if (ws) { ws.close(); endWS(); }
+        setMode('auto');
+        ws = socket;
+        socket.onopen = () => {
+          if (ws !== socket) return;
+          wsConnected = true;
+          updateDriveTag();
+          document.getElementById('wsBtn').classList.add('active');
+          closeModal('wsModal');
         };
-        ws.onclose = () => { wsConnected = false; document.getElementById('syncRateTag').textContent = '50 Hz SIM'; document.getElementById('wsBtn').classList.remove('active'); };
+        socket.onmessage = ev => {
+          if (ws !== socket) return;
+          try { receiveWS(JSON.parse(ev.data)); }
+          catch (err) { console.warn('Invalid Go2 message', err.message); }
+        };
+        socket.onclose = () => { if (ws === socket) endWS(); };
       } catch (e) { alert('WebSocket 连接失败：' + e.message); }
     };
-    window.disconnectWS = () => { if (ws) ws.close(); wsConnected = false; closeModal('wsModal'); };
+    window.disconnectWS = () => { ws?.close(); endWS(); closeModal('wsModal'); };
 
     window.exportRouteGeoJSON = () => {
       const payload = {

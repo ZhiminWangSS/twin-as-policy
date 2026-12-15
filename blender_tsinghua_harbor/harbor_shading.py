@@ -66,14 +66,39 @@ def daylight(model, enu):
     sun.rotation_euler = (-sun.location).to_track_quat('-Z','Y').to_euler()
     # Diffuse fill under the space frame and warm recessed sources inside the lobby.
     for i,(x,y,z,power,size,warm) in enumerate([
-        (84,-6,12.18,980,10,False),(93,-4,12,690,6,False),(96,12,11.48,720,10,False),
-        (90,21,11.6,680,6,False),(79,-7,6.9,500,4,True),(79,-1,5.6,470,3,True),
+        (84,-6,12.18,980,10,False),(93,-4,12,690,6,False),
+        (79,-7,6.9,500,4,True),(79,-1,5.6,470,3,True),
         (79,-13.6,4.2,490,2.5,True),(89,-9,8.1,570,4,True)]):
         light=bpy.data.lights.new('Lobby downlight' if warm else 'Atrium bounce','AREA')
         light.energy,light.shape,light.size=power,'DISK',size
         light.color=(1,.61,.32) if warm else (.88,.94,1)
         source=model.link('Lighting','Interior %02d'%i,light,False)
         source.location=enu((x,y,z))
+
+
+    def panel(x,y,z,watts,w,d,target=None):
+        lamp=bpy.data.lights.new('Recessed interior','AREA')
+        lamp.energy,lamp.shape,lamp.size,lamp.size_y=watts,'RECTANGLE',w,d
+        lamp.color=(1,.944,.865)
+        lamp.specular_factor=.16
+        ob=model.link('Lighting','Ceiling pool',lamp,False)
+        ob.location=enu((x,y,z))
+        if target:
+            from mathutils import Vector
+            ob.rotation_euler=(Vector(enu(target))-ob.location).to_track_quat('-Z','Y').to_euler()
+    for x in (84.3,88.4,92.9):
+        for y in (16.3,20.2,24.2,28.9):
+            panel(x,y,11.90,114,3.1,1.6)
+    panel(92.56,23.5,11.89,38,1.2,.35,(91.88,23.5,10.9))
+    for y in [2.8,4.4,6]+[8.48+1.6*i for i in range(17)]:
+        panel(96.3,y,11.64,23,1.28,.38)
+    panel(96.3,35.7,10.54,120,1.9,1.4,(96.3,28,10))
+    for z in (.42,8.82):
+        for y in (-3,-.32):
+            panel(98.17,y,z+3.03,76,2,1.26)
+        panel(101.23,0,z+2.55,38,1.47,1.48)
+        for y in (-12,-6,0):panel(92.64,y,z+3.27,88,2.4,3.6)
+    panel(89,-4,4.0,160,3,3,(93.9,-5,2.5))
 
 
 class Finish:
@@ -322,10 +347,42 @@ class Finish:
             self.set(self.p,'Coat Weight',.48)
             self.set(self.p,'Coat Roughness',.063)
 
+    def interior(self,name):
+        stone=name in ('marble','greyMarble','stairRock','portalStone','polishedTile','veinStone','darkInlay')
+        wall=name in ('veinStone','walnut')
+        coord=self.node('VectorMath',self.xyz,(1,1,16) if wall else (1.4,3.1,2),operation='MULTIPLY').outputs[0]
+        broad=self.noise(1.16,5,coord)
+        fine=self.noise(48,3)
+        fleck=self.noise(183,2)
+        dark=name in ('greyMarble','stairRock','portalStone','darkInlay')
+        amp=.47 if dark else .076 if name=='polishedTile' else .22
+        color=self.tint(self.base,self.ramp(broad,.27,.74,1-amp,1+amp))
+        if stone and not wall:
+            # Folds in the mineral veins, finer mottling in the stair stone.
+            vein=self.math('ABSOLUTE',self.adjust(broad,1,-.48))
+            color=self.tint(color,self.ramp(vein,.002,.024,.64 if dark else .84,1.))
+        color=self.tint(color,self.ramp(fine,.27,.73,.63 if dark else .91,1.19 if dark else 1.07))
+        color=self.tint(color,self.ramp(fleck,.25,.75,.57 if dark else .86,1.38 if dark else 1.1))
+        if name in ('marble','labCarpet'):
+            pitch=1.2 if stone else .6
+            _,seam=self.pattern(pitch,pitch,(76,-17,0),0,.0025)
+            color=self.tint(color,self.adjust(seam,-.32 if stone else -.16,1))
+            self.bump(self.adjust(seam,-1,1),.001,.5)
+        if stone:
+            self.set(self.p,'Coat Weight',.23)
+            self.set(self.p,'Coat Roughness',.105)
+            self.bump(broad,.00065,.34)
+        self.bump(fleck,.00014 if stone else .0011,.34)
+        self.set(self.p,'Base Color',color)
+
     def finish(self,name):
         self.terrace_y={'terraceS':-23,'terraceC':-17,'terraceN':3}.get(name)
         if self.terrace_y is not None:name='terrace'
-        if name in ('asphalt','street'):
+        if name in ('marble','greyMarble','stairRock','portalStone','polishedTile','veinStone','darkInlay','labCarpet','walnut'):
+            self.interior(name)
+        elif name in ('visionGlass','frostGlass'):
+            self.shadow_filter(.95)
+        elif name in ('asphalt','street'):
             self.road(name)
         elif name in ('kerbGold','kerbBlack'):
             grit=self.noise(92,2)
@@ -348,7 +405,7 @@ class Finish:
             self.garden(name)
         elif name in ('reflect','clear','window','bright','pane','deepglass','glass','skyglass','lobby'):
             self.glazing(name)
-        elif name in ('steel','alloy','silver','duct','brass','carbon'):
+        elif name in ('steel','alloy','silver','duct','brass','carbon','bronzeLift','satinSteel'):
             self.set(self.p,'Anisotropic',.46)
             self.set(self.p,'Metallic',.83 if name!='carbon' else .55)
             brushed=self.node('VectorMath',self.xyz,(2,2,160),operation='MULTIPLY').outputs[0]

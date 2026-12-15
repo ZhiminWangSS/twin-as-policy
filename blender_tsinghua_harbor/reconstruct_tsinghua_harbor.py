@@ -450,7 +450,7 @@ def research():
         b.box(75.94,y,F+1.1,.025,1.02,.09,'silver')
     b.box(75.2,-7,F,.1+3.7,5,.022,'mat')
     for y in (-9.12,-4.88):
-        b.box(75.79,y,F,.025,1.24,3.45,'shade')
+        b.box(75.79,y,F,.025,1.24,3.45,'visionGlass')
         b.box(75.75,y,F+1.02,.027,1.24,.055,'silver')
     for i in range(5):pot(b,75.19,2.15-1.06*i,F,.31)
     for y in [-11.93,-2.12]:
@@ -486,102 +486,9 @@ def grid_face(b,x,a,c,lo,hi):
     for i in range(1,round((hi-lo)/.86)):b.box(x,(a+c)/2,lo+i*.86,.015,c-a,.018,'reveal')
 
 def interiors():
-    b=Batch(IN,'L01 • marble lobby, runners, lift cabin')
-    wall(b,79.36,112,3,40,.03,F,'marble')
-    wall(b,76,112,-17,3,.03,F,'marble')
-    wall(b,94,112,-35,-17,.03,F,'marble')
-    line(b,[(77,-7),(80,-7),(91,0),(100,0)],1.74,F,.012,'mat')
-    strip(b,(80,-7),(90,-12),1.5,F,.01,'mat')
-    b.box(78.5,-15.15,F,3,2.3,2.7,'ochre')
-    b.box(78.5,-13.95,F+1.04,2.75,.14,1.4,'glass')
-    b.box(78.5,-13.75,F+.95,3.17,.48,.12,'trim')
-    b.box(78.5,-13.73,F+2.3,3.2,.61,.19,'light')
-    b.box(78.5,-15.15,F+2.45,3.55,2.82,.4,'trim')
-    b.box(77.15,-15.15,F+.95,.38,2.25,1.4,'clear')
-    b.box(84,-1.46,F,3.05,1.75,2.15,'trim')
-    b.box(84,-1.46,F+2.15,3.11,1.81,.052,'counter')
-    for j in range(3):
-        b.box(83.3+j*.66,-1.03,F+2.205,.52,.13,.15,'steel')
-    for j in range(2):
-        b.box(83.8+j*.45,-2.36,F+.37,.22,.035,1.7,'stone')
-    sign(IN,'力合','Leaguer',(82.44,-1.46,2.32),(-1,0),1.5,.47,'ink')
-    sign(IN,'Leaguer','Leaguer',(82.44,-1.46,1.91),(-1,0),1.6,.29,'ink')
-    for i in range(8):strip(b,*arc((85,-9),2.45,pi+.18+i*.16,pi+.34+i*.16,1),.68,F,1+.002*i,'trim')
-    for z in (F,L):
-        b.box(102.25,0,z,.2,2.42,2.95,'silver')
-        for k in (-1,1):
-            b.box(101.1,k*1.17,z,2.3,.12,2.95,'silver')
-            b.box(99.97,k*.935,z,.14,.46,2.9,'portal')
-            b.box(101,k*1.07,z+.91,2.12,.08,.09,'steel')
-            pot(b,99.2,k*2.02,z,.36)
-        b.box(101.1,0,z+2.9,2.4,2.38,.12,'halo')
-        b.box(99.98,0,z+2.3,.28,2.3,.56,'portal')
-        sign(IN,'3' if z==L else '1','F',(99.8,0,z+2.58),(-1,0),.2,.25,'light')
-        for y in (-5,5):b.box(100,y,z,.22,7.5,3.65,'sand')
-    for y in (-10,5):
-        b.box(94,y,F,.25,7.5,4.05,'marble')
-    b=Batch(IN,'Atrium • galleries and helical stair')
-    # Two full turns. Clear centreline, real tread geometry on both flights.
-    for z in (F+4.2,L):
-        # Tangential landing on the last tread. Leave the rising flight open.
-        wall(b,88.9,90.34,-11.64,-10.99,z-.16,z+.004,'stone')
-        wall(b,90.3,112,-17,40,z-.34,z,'marble')
-        wall(b,81,90.3,3,40,z-.34,z,'marble')
-        for y in (-16,-14,-6,-4,-2,0,2):
-            pot(b,90.79,y,z,.28)
-        for a,c in [(-17,-12),(-10,3)]:
-            b.box(90.31,(a+c)/2,z,.073,c-a,1.04,'clear')
-            b.box(90.31,(a+c)/2,z+1,.08,c-a,.075,'silver')
-        for y in (-16.5,-10.5,-3.5,2.5):b.box(76.36,y,z-4.2,.52,.48,4.2,'wall')
-        b.box(76.4,-7,z-.4,.47,20,.42,'wall')
-    for j in range(56):
-        a,c=tau*j/28,tau*(j+1)/28
-        z=F+j*.15
-        for r,s,m in [(2.65,2.85,'black'),(2.85,4.21,'stone'),(4.21,4.4,'black')]:
-            prism(b,[at((86,-11),u,t) for u,t in [(r,a),(s,a),(s,c),(r,c)]],z-.2,.35,m)
-        for r in (2.65,4.4):
-            if r>4 and j%28 in (0,27): continue
-            p,q=at((86,-11),r,a),at((86,-11),r,c)
-            # Sloped white stringer follows the pitch, independent of the treads.
-            corners=[(*at((86,-11),radius,angle),z+u+dz)
-                     for u in (-.43,.015)
-                     for radius,angle,dz in ((r-.062,a,0),(r+.062,a,0),(r+.062,c,.15),(r-.062,c,.15))]
-            b.solid(corners,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'trim')
-            post(b,*p,z,.037,1.12,'steel')
-            strip(b,p,q,.042,z+.15,.88,'clear')
-            b.rod((*p,z+1.08),(*q,z+1.23),.057,'silver')
-    b=Batch(IN,'L03 • lab suite and corridor')
-    for x in (95,97.6):
-        for a,c in ([(2,19.1),(20.9,36)] if x==95 else [(2,36)]):
-            b.box(x,(a+c)/2,L,.15,c-a,3.71,'trim')
-            b.box(x,(a+c)/2,L,.54,c-a,.02,'portal')
-    for i in range(6):
-        y=4+i*5.4
-        b.box(97.51,y,L,.11,1.66,2.58,'ink')
-        b.box(97.43,y,L+.06,.07,1.46,2.4,'glass')
-    for y in [6,17]:
-        b.box(95.16,y,L+.72,.22,.92,1.24,'red')
-        b.box(95.17,y,L+1,.24,.68,.68,'trim')
-        b.box(97.44,y,L+.22,.22,.57,.2,'jade')
-    b.box(96.3,18.5,L+3,2.6,34,.12,'steel')
-    for j in range(114):b.box(96.3,1.6+j*.29,L+2.9,2.56,.15,.1,'silver')
-    for i in range(15):post(b,96.3,2+i*2.2,L+2.84,.12,.05,'halo')
-    wall(b,81.4,94.9,14,32,L,L+.025,'mortar')
-    for y in [14,32]:b.box(88,y,L,14,.15,3.75,'trim')
-    for y in (16.5,25.5):
-        b.box(94.88,y,L,.068,5,3.46,'clear')
-        b.box(94.85,y,L+1,.09,5,.82,'skyglass')
-    b.box(92,16,L+.32,3.2,.52,.14,'timber')
-    for x in [90.6,93.4]:b.box(x,16,L,.18,.44,.35,'timber')
-    for x in [84,87,90]:
-        for y in [18,24,27]:
-            b.box(x,y,L+.74,1.5,.8,.07,'trim')
-            for k in (-1,1):b.box(x+k*.6,y,L,.07,.66,.74,'silver')
-            b.box(x,y+.24,L+.93,.77,.08,.46,'ink')
-            b.box(x,y-.7,L+.4,.5,.48,.1,'steel')
-            b.box(x,y-.94,L+.4,.48,.07,.52,'steel')
-            post(b,x,y-.7,L,.08,.4,'silver')
-    for y in [16,20,24,28]:b.box(86,y,L+3.56,7,.12,.08,'halo')
+    sys.path.insert(0,str(OUT))
+    from harbor_interior import build
+    build(sys.modules[__name__])
 
 
 def hedge(b,p,q,w=.9,h=.73,z=0):
@@ -948,9 +855,14 @@ VIEWS={
  'aerial':camera((-136,90,198),(36,-7,21),307,True),
  'gate':camera((5.6,81,1.58),(14.6,72,1.8),21),
  'hall':camera((65.6,9.7,1.54),(79,17.7,2.51),20),
- 'atrium':camera((89.9,1.88,10.46),(82,-9.6,4.3),15)}
+ 'indoor_lab':camera((91.98,19.75,L+1.44),(85.6,17.66,L+.47),17),
+ 'indoor_corridor':camera((96.25,14.86,L+1.39),(96.3,6,L+.48),20),
+ 'atrium':camera((*at((86,-11),3.56,-1.91),L+.32),(81.83,-11.91,L-3.38),14),
+ 'indoor_lobby':camera((76.71,-6.72,F+1.62),(89,-6.05,F+1.93),17),
+ 'lift_hall':camera((96.95,-3.58,L+1.51),(98.81,-.87,L+1.24),17),
+ 'lift_car':camera((98.55,0,F+1.45),(101.7,0,F+1.32),19)}
 for key,view in VIEWS.items():
-    view['resolution_px']={'ortho_amap':(1280,1280),'aerial':(1600,1260)}.get(key,(1600,900))
+    view['resolution_px']={'ortho_amap':(1280,1280),'aerial':(1600,1260)}.get(key,(1280,720) if key.startswith(('indoor_', 'lift_')) or key=='atrium' else (1600,900))
 
 def scene_data():
     context(); circulation(); garden(); plaza(); research(); interiors(); graph(); go2()
@@ -968,6 +880,7 @@ def scene_data():
         z19='Both supplied files contain no-imagery placeholders. Comparison uses a z18 crop at equivalent coverage.')),
         evidence=dict(video='d7fadc463ca1ef2100982d0705ed649c.mp4',duration_s=458.97,
         limitations='Manually digitised map, local scale and visual estimates. No camera GPS, survey or metric SLAM. 北2门 assignment inferred. Heights, terrain, indoor layout and individual clearances are hypotheses. Context outside campus schematic.',
+        indoor_frames='work/indoor_frames/NNN.jpg at 2 s intervals, 0–140 and 380–458. Floor levels and route fixed. Room numbers, concealed rooms, secondary signage and furniture dimensions inferred.',
         references={'11–19':'gallery, spiral stair and space frame','21–28':'plaza, gardens, roundabout','31–38':'north gate and signed wall','39–51':'path, pause and return','52–56':'entrance and atrium','57–64':'lift to 3 and lab'}),
         buildings=BUILDINGS,cameras=VIEWS,navigation=dict(waypoints_m=NODES,edges=EDGES,walkthrough=WALK,
         planned_path=ROUTE,planned_length_m=round(sum(dist(NODES[a],NODES[c]) for a,c in pairs(ROUTE)),3),time_basis='Approximate video event associations, including pauses and camera turns. The Go2 pose is illustrative. Do not interpolate timestamps for odometry or velocity.',graph_note='Directed observations, repeated node names are revisits. Lift is a transition, stair and stepping stones require separate locomotion. Ramp is inferred. Traffic excluded. Not a field safety assessment.',
@@ -1059,7 +972,7 @@ class Model:
             lookup[key] = len(lookup)
             mesh.materials.append(self.materials[key])
         mesh.polygons.foreach_set('material_index',[lookup[k] for k in batch.slots])
-        mesh.polygons.foreach_set('use_smooth',[k.startswith('leaf') for k in batch.slots])
+        mesh.polygons.foreach_set('use_smooth',[k.startswith('leaf') or k=='robotJoint' for k in batch.slots])
         mesh.update()
         obj = self.link(batch.group,batch.name,mesh)
         obj.location = origin
@@ -1091,7 +1004,7 @@ class Model:
             text.align_x = 'CENTER'
             text.align_y = 'CENTER'
             text.extrude = .009
-            text.resolution_u = 5
+            text.resolution_u = 3 if group==IN else 5
             text.body = title if font else alt
             if font:
                 text.font = font
@@ -1250,11 +1163,32 @@ def validate_graph(record):
         q,_,_,_=tree.ray_cast((x,y,z+.085),(0,0,-1),.18)
         assert q is not None and abs(q.z-z)<.01, ('tread mismatch',i,q,z)
         tread_offsets.append(abs(q.z-z))
-    assert (len(NODES),len(EDGES),tests)==(124,130,5558)
     assert not failures, failures
+    assert (len(NODES),len(EDGES),tests)==(124,130,5558)
     record['navigation']['validation']=dict(checked_points=tests,flags=failures,
         stair_center_rays=len(tread_offsets),max_tread_center_z_error_m=max(tread_offsets),
         method='Sample interval at most 0.085 m. Downward center ray (+0.16 to -0.18 m from expected z), then two radius 0.234 m proximity tests 0.265 and 0.455 m above support against static batch surfaces. Excludes lettering, overlay, stairs, lift and dynamic obstacles. Not a swept body, gait or slope certificate.')
+    # Additional indoor headroom checks, including the walk under the stair
+    # and stair samples themselves. The historical body test above is unchanged.
+    low_headroom=[]
+    checked=0
+    for edge in EDGES:
+        a,c=edge['start'],edge['end']
+        if edge['mode']=='lift' or min(NODES[a][2],NODES[c][2])<F-.01:continue
+        n=max(1,math.ceil(edge['length_m']/.085))
+        for i in range(n+1):
+            x,y,z=mix(NODES[a],NODES[c],i/n)
+            checked+=1
+            for height in (.5,.87,1.24,1.61):
+                q,_,j,_=tree.find_nearest((x,y,z+height),.22)
+                if q is not None:
+                    low_headroom.append((a,c,round(i/n,3),owners[j],height))
+                    break
+    record['navigation']['validation']['additional_indoor_check']=dict(
+        positions=checked,flags=low_headroom,
+        method='Four 0.22 m radius proximity tests at 0.50, 0.87, 1.24, 1.61 m above interpolated waypoints for edges at or above lobby height, including spiral but excluding vertical lift transfer.')
+    print('Indoor envelope',checked,low_headroom[:8],flush=True)
+    assert not low_headroom, low_headroom[:8]
     print('Mesh probes:',tests,failures,flush=True)
 
 

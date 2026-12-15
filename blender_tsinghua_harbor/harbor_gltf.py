@@ -1,4 +1,4 @@
-"""Embed repeating ground finishes for viewers without Cycles. No position/index edits."""
+"""Embed repeating ground and interior finishes for viewers without Cycles. No position/index edits."""
 import struct
 import zlib
 import math
@@ -18,7 +18,8 @@ def png(rgb):
 def texture(kind):
     # Bake periodic noise at multiple physical frequencies, with a separate
     # tangent-space normal map. glTF samples sRGB colour and linear normals.
-    n=512
+    indoor=kind in ('veins','travertine','breccia','carpet','weave','brushed','walnut','porcelain')
+    n=384 if indoor else 512
     rng=np.random.default_rng(9471)
     t=(np.arange(n)+.5)/n
     def noise(count):
@@ -33,7 +34,41 @@ def texture(kind):
     cloud=noise(7)*.045+noise(26)*.035+noise(92)*.032
     relief=grain*.065
     lum=.82+cloud+grain*.06
-    if kind=='brick':
+    if indoor:
+        # Periodic domain warp for marble, bedding and brushed metal. Repeat
+        # frequencies are integer multiples so cladding tiles share their edges.
+        u,v=t[None,:],t[:,None]
+        flow=noise(3)*.38+noise(8)*.145+noise(19)*.068+noise(57)*.043
+        lum=.917+grain*.018
+        relief=grain*.005
+        if kind in ('veins','breccia','porcelain'):
+            strength={'veins':.78,'breccia':1.45,'porcelain':.3}[kind]
+            phase=np.sin(2*math.pi*(u+v*2+flow*.72))
+            veins=np.exp(-np.abs(phase)*17)
+            lum+=strength*(cloud+noise(64)*.03+.025*grain-.155*veins)
+            relief+=.004*grain-.016*veins
+        elif kind in ('travertine','brushed','walnut'):
+            bands=np.sin(2*math.pi*(v*21+flow*.65))*.018
+            lines=rng.standard_normal((n,1))
+            lum+=bands+.028*lines+cloud*.24
+            if kind=='brushed':
+                lum+=.035*lines
+                relief+=lines*.031
+            if kind=='walnut':
+                lum+=bands*4+cloud*.5
+        elif kind=='weave':
+            rib=np.sin(2*math.pi*u*72)+np.cos(2*math.pi*v*93)
+            lum+=.051*rib+.047*grain
+            relief+=.046*rib+.051*grain
+        else:
+            lum+=.085*grain+noise(24)*.034+cloud*.55
+            relief+=grain*.085
+        if kind in ('veins','carpet'):
+            joint=np.minimum(.5-abs((u*4)%1-.5),.5-abs((v*4)%1-.5))
+            grout=np.clip(1-joint*n/4,0,1)
+            lum-=.32*grout
+            relief-=.085*grout
+    elif kind=='brick':
         # Periodic herringbone at 45 degrees, in image space (+V south).
         x=(t[None,:]+t[:,None])*12
         y=(t[None,:]-t[:,None])*12
@@ -92,6 +127,14 @@ def ground_maps(doc, binary, origin, angle):
         'concrete':('stone',3,0,0),'granite':('stone',2,0,0),'stone':('stone',2,0,0),
         'soil':('road',1,0,0),'bed':('turf',13,0,0),'riser':('stone',2,0,0),
         'stepStone':('stone',2,0,0),'kerbGold':('stone',1,0,0),'kerbBlack':('stone',1,0,0)}
+    indoor={
+        'marble':('veins',4.8,76,-17),'greyMarble':('breccia',2.8,90,-17),
+        'portalStone':('breccia',2.8,90,-17),'stairRock':('breccia',2.8,86,-11),
+        'darkInlay':('breccia',2.8,90,-17),'veinStone':('travertine',2.35,90,0),
+        'labCarpet':('carpet',2.4,81.4,14),'mat':('weave',.9,76,-7),
+        'polishedTile':('porcelain',2.4,96.3,2),'walnut':('walnut',1.6,95,2),
+        'satinSteel':('brushed',1.4,100,0),'bronzeLift':('brushed',1.4,100,0)}
+    finishes.update(indoor)
     cache={}
     for mat in doc['materials']:
         if mat['name'] not in finishes:continue
@@ -102,7 +145,7 @@ def ground_maps(doc, binary, origin, angle):
         albedo,normal=cache[k]
         pbr=mat['pbrMetallicRoughness']
         pbr['baseColorTexture']=dict(index=albedo)
-        pbr['baseColorFactor']=[min(1,v*1.48) for v in pbr['baseColorFactor'][:3]]+[1.]
+        pbr['baseColorFactor']=[min(1,v*(1.19 if mat['name'] in indoor else 1.48)) for v in pbr['baseColorFactor'][:3]]+[1.]
         mat['normalTexture']=dict(index=normal)
     def vectors(accessor):
         a=doc['accessors'][accessor]
