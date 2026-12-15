@@ -246,6 +246,21 @@
       font-weight: 600;
     }
 
+    .twin-pane { container-type: inline-size; }
+    .twin-bar { flex-wrap: nowrap; align-items: center; gap: 5px; }
+    .twin-bar .pane-chip { padding: 3px 5px; }
+    .twin-bar .seg-btn { padding: 4px 5px; }
+    .camera-tools { min-width: 0; overflow-x: auto; }
+    #cutawayBtn { color: var(--twin); }
+    #cutawayBtn:disabled { opacity: 0.5; cursor: default; }
+    @container (max-width: 640px) {
+      .twin-bar .pane-title { display: none; }
+    }
+    @container (max-width: 470px) {
+      .twin-bar .twin-label { display: none; }
+      .twin-bar .seg-btn { padding-inline: 3px; font-size: 0.64rem; }
+    }
+
     #amapHost, #leafletHost, #threeHost {
       width: 100%;
       height: 100%;
@@ -522,18 +537,20 @@
       </section>
 
       <!-- Right Pane: High-Precision Blender 3D GLB Digital Twin -->
-      <section class="pane" aria-label="High-Precision 3D Digital Twin">
-        <div class="pane-bar">
-          <div class="pane-chip">
+      <section class="pane twin-pane" aria-label="High-Precision 3D Digital Twin">
+        <div class="pane-bar twin-bar">
+          <div class="pane-chip twin-label">
             <span class="pane-title">HIGH-RES 3D TWIN · BLENDER GLB</span>
             <span style="font-family: var(--font-mono); font-size: 0.67rem; color: var(--twin);" id="twinFloorBadge">1F CAMPUS</span>
           </div>
-          <div class="pane-chip">
+          <div class="pane-chip camera-tools">
             <div class="seg-group">
               <button class="seg-btn active" id="camOrbit" onclick="setCameraMode('orbit')">鸟瞰视角</button>
               <button class="seg-btn" id="camResearch" onclick="setCameraMode('research')">科研楼入口</button>
               <button class="seg-btn" id="camFollow" onclick="setCameraMode('follow')">跟随 Go2</button>
+              <button class="seg-btn" id="camFpv" onclick="setCameraMode('fpv')">第一视角</button>
               <button class="seg-btn" id="camTop" onclick="setCameraMode('top')">正北俯视</button>
+              <button class="seg-btn" id="cutawayBtn" aria-pressed="false" title="室内自动剖切，开启后室外也保持剖切" onclick="toggleCutaway()">室内剖切</button>
             </div>
           </div>
         </div>
@@ -711,6 +728,9 @@
     let goalNode = 'boom bypass';
     let currentLayer = 'satellite';
     let cameraMode = 'orbit';
+    let manualCutaway = false;
+    let cutawayActive = false;
+    let researchFootprints = [];
 
     // Simulation state
     let playing = false;
@@ -736,7 +756,7 @@
     let amapOverlays = { edges: [], nodes: [], path: null, trail: null, startPin: null, goalPin: null, go2Twin: null, go2Real: null, relocRings: [], travLayer: null };
 
     // Three.js High-Res GLB Engine
-    let scene, camera, renderer, controls;
+    let scene, camera, renderer, controls, interiorFill;
     let campusGlbGroup = null;
     let campusPickMeshes = [];
     let threeFallbackPlane = null;
@@ -794,6 +814,10 @@
       ]);
       manifest = await mResp.json();
       travMeta = await tResp.json();
+      researchFootprints = manifest.buildings.filter(b => b.name.startsWith('科研楼 • ')).map(b => {
+        const bounds = new THREE.Box2().setFromPoints(b.footprint_m.map(([x, y]) => new THREE.Vector2(x, y)));
+        return { polygon: b.footprint_m, bounds };
+      });
 
       // Decode base64 uint8 traversability grid (353 x 353 @ 1.0m)
       const bin = atob(travMeta.data_b64);
@@ -1040,10 +1064,10 @@
       return out.reverse();
     }
 
-    function nearestWaypoint(x, y, maxZ = 5) {
+    function nearestWaypoint(x, y, maxZ = 5, minZ = -Infinity) {
       let best = null, bestD = Infinity;
       for (const [name, [e, n, u]] of Object.entries(waypoints)) {
-        if (u > maxZ) continue;
+        if (u < minZ || u > maxZ) continue;
         const d = Math.hypot(e - x, n - y);
         if (d < bestD) { bestD = d; best = name; }
       }
@@ -1259,6 +1283,229 @@
     /* =====================================================================
        5. Right Pane — HIGH-PRECISION Blender 5.3.1 GLB Twin (Draco + PBR)
     ===================================================================== */
+    const lobbyNode = 'L01 • marble lobby, runners, lift cabin';
+    const labNode = 'L03 • lab suite and corridor';
+    const galleryNode = 'Atrium • galleries and helical stair';
+    const glazingNode = 'Atrium • spider glazing and layered threshold';
+    const sectionNodes = new Set([
+      '科研楼 • north bar and east return', '科研楼 • 东翼', '科研楼 • 南翼',
+      'Steel canopy • laminated panes', 'Granite portal • 力合展厅',
+      lobbyNode, labNode, galleryNode, glazingNode,
+      'Sign • 1', 'Sign • 3', 'Sign • AI-IoT Ecosystem Hall', 'Sign • 力合数智物联生态馆',
+      'Sign • FOUNDATION MODEL AI ECO-HUB', 'Sign • 深圳湾  大模型AI生态社区',
+      'Sign • Leaguer', 'Sign • 力合'
+    ]);
+    const sectionPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+    const sectionPlanes = [sectionPlane];
+    const floorPlanes = [sectionPlane.clone()];
+    const routePlanes = [sectionPlane.clone()];
+    const stairPlanes = [sectionPlane.clone()];
+    const ceilingPlanes = [sectionPlane.clone()];
+    const sectionMeshes = [];
+    const occluders = new Map();
+    const sightRay = new THREE.Raycaster();
+    const sightBounds = new THREE.Box3();
+    const sightHits = [];
+    const focus = new THREE.Vector3();
+    const forward = new THREE.Vector3();
+    const followPosition = new THREE.Vector3();
+    const viewSegment = new THREE.Line3();
+    const nearestOnView = new THREE.Vector3();
+    const navigationVisuals = new THREE.Group();
+
+    function isIndoors(pose) {
+      if (pose.z > 4) return true;
+      return researchFootprints.some(({ polygon, bounds }) => {
+        if (!bounds.containsPoint(pose)) return false;
+        if (pose.z > 0.38) return true;
+        // Even-odd test in the manifest's ENU frame, including the projecting glass atrium.
+        let inside = false;
+        for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+          const [xi, yi] = polygon[i], [xj, yj] = polygon[j];
+          if ((yi > pose.y) !== (yj > pose.y) &&
+              pose.x < xi + (pose.y - yi) * (xj - xi) / (yj - yi)) inside = !inside;
+        }
+        return inside;
+      });
+    }
+
+    // Draco batches the entire facade by material. Use small spatial groups of
+    // triangle indices for LOS tests, sharing the original vertex data and draw mesh.
+    function sightMeshes(mesh) {
+      const { index, attributes: { position } } = mesh.geometry;
+      if (!index || index.count <= 1500) return [mesh];
+      const cells = new Map();
+      const vertex = new THREE.Vector3();
+      for (let i = 0; i < index.count; i += 3) {
+        vertex.fromBufferAttribute(position, index.getX(i));
+        const key = [vertex.x, vertex.y, vertex.z].map(v => Math.floor(v / 5)).join(',');
+        if (!cells.has(key)) cells.set(key, { indices: [], box: new THREE.Box3() });
+        const { indices, box } = cells.get(key);
+        for (let j = i; j < i + 3; j++) {
+          const id = index.getX(j);
+          indices.push(id);
+          box.expandByPoint(vertex.fromBufferAttribute(position, id));
+        }
+      }
+      return Array.from(cells.values(), ({ indices, box }) => {
+        const geometry = new THREE.BufferGeometry().setAttribute('position', position).setIndex(indices);
+        geometry.boundingBox = box;
+        geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+        const proxy = new THREE.Mesh(geometry, mesh.material);
+        proxy.matrixWorld.copy(mesh.matrixWorld);
+        return proxy;
+      });
+    }
+
+    function registerCampusMeshes(root) {
+      root.updateMatrixWorld(true);
+      // GLTFLoader sanitizes .name and splits each node into material primitives.
+      // The original Blender name is on the parent node's userData.
+      for (const node of root.children) {
+        const name = node.userData.name;
+        node.traverse(mesh => {
+          if (!mesh.isMesh) return;
+          mesh.castShadow = mesh.receiveShadow = true;
+          const sign = name.startsWith('Sign • ');
+          if (!sign && !name.startsWith('Foliage • ')) campusPickMeshes.push(mesh);
+          if (!sectionNodes.has(name)) return;
+
+          // GLB materials are shared with unrelated campus buildings and ground.
+          const material = mesh.material = mesh.material.clone();
+          material.clipShadows = true;
+          const part = material.name;
+          const galleryFloor = name === galleryNode && part === 'marble';
+          const stair = name === galleryNode && ['stone', 'black', 'trim', 'clear', 'silver', 'steel'].includes(part);
+          const ceiling = name === labNode && ['steel', 'silver', 'halo'].includes(part);
+          const liftLid = name === lobbyNode && part === 'halo';
+          const planes = galleryFloor ? floorPlanes : stair ? stairPlanes : ceiling ? ceilingPlanes : sectionPlanes;
+          sectionMeshes.push({ mesh, planes, liftLid });
+
+          // Preserve stair treads, runners, floor slabs and landscaping at full opacity.
+          if (liftLid || part === 'mat' || part === 'marble' || /^(leaf|soil|bark)/.test(part)) return;
+          if (name === labNode && ['mortar', 'portal', 'timber'].includes(part)) return;
+          occluders.set(mesh, {
+            bounds: new THREE.Box3().setFromObject(mesh),
+            tests: sightMeshes(mesh),
+            tread: stair && ['stone', 'black', 'trim'].includes(part),
+            opacity: material.opacity, transparent: material.transparent, depthWrite: material.depthWrite,
+            fade: 0, blocked: false
+          });
+        });
+      }
+    }
+
+    function setClipping(material, planes) {
+      if (material.clippingPlanes === planes) return;
+      material.clippingPlanes = planes;
+      material.needsUpdate = true;
+    }
+
+    function updateOcclusion(dt, fpv) {
+      stairPlanes[0].constant = sectionPlane.constant;
+      if (!fpv && (cutawayActive || cameraMode === 'follow')) {
+        const { origin, direction } = sightRay.ray;
+        origin.copy(camera.position);
+        direction.subVectors(focus, origin).normalize();
+        // Restrict the broad phase to the visible portion of the camera–body segment.
+        if (cutawayActive && origin.y > sectionPlane.constant && direction.y < 0) {
+          origin.addScaledVector(direction, (sectionPlane.constant - origin.y) / direction.y);
+        }
+        sightRay.far = origin.distanceTo(focus);
+        sightBounds.makeEmpty().expandByPoint(origin).expandByPoint(focus);
+        for (const [mesh, state] of occluders) {
+          if (!sightBounds.intersectsBox(state.bounds)) continue;
+          sightHits.length = 0;
+          for (const test of state.tests) test.raycast(sightRay, sightHits);
+          if (!sightHits.some(visibleHit)) continue;
+          if (state.tread) {
+            // The 1F route passes underneath the helix. Lower just the stair
+            // section while overhead treads obstruct Go2, keeping steps opaque.
+            if (cutawayActive) stairPlanes[0].constant = Math.min(sectionPlane.constant, realPose.z + 0.8);
+          } else {
+            state.blocked = true;
+          }
+        }
+      }
+      for (const [mesh, state] of occluders) {
+        if (!state.blocked && !state.fade) continue;
+        const m = mesh.material;
+        const target = state.blocked ? 1 : 0;
+        state.fade = fpv ? 0 : THREE.MathUtils.damp(state.fade, target, target ? 22 : 9, dt);
+        if (Math.abs(state.fade - target) < 0.002) state.fade = target;
+        state.blocked = false;
+        m.opacity = THREE.MathUtils.lerp(state.opacity, 0.18, state.fade);
+        m.depthWrite = state.fade ? false : state.depthWrite;
+        const transparent = state.fade > 0 || state.transparent;
+        if (m.transparent !== transparent) {
+          m.transparent = transparent;
+          m.needsUpdate = true;
+        }
+      }
+    }
+
+    function visibleHit({ object, point }) {
+      return object.visible && (!cutawayActive ||
+        point.y <= (object.material.clippingPlanes?.[0] || sectionPlane).constant);
+    }
+
+    function showMarker(marker, clearance) {
+      if (cutawayActive && marker.position.y > sectionPlane.constant) return false;
+      if (cameraMode !== 'follow') return true;
+      viewSegment.closestPointToPoint(marker.position, true, nearestOnView);
+      return marker.position.distanceToSquared(nearestOnView) > clearance * clearance;
+    }
+
+    function updateCameraAndSection(dt) {
+      const { x, y, z, yaw } = realPose;
+      const indoors = isIndoors(realPose);
+      const fpv = cameraMode === 'fpv';
+      const active = !fpv && (indoors || manualCutaway);
+      const cutY = z + 3.1;
+      sectionPlane.constant = active && cutawayActive
+        ? THREE.MathUtils.damp(sectionPlane.constant, cutY, 12, dt) : cutY;
+      cutawayActive = active;
+      // The gallery's 2F and 3F slabs share one mesh. Expose the current
+      // landing during the lift ride. Corridor baffles start just below +3.1 m.
+      floorPlanes[0].constant = Math.min(sectionPlane.constant, z + 0.35);
+      ceilingPlanes[0].constant = Math.min(sectionPlane.constant, 11.55);
+      for (const { mesh, planes, liftLid } of sectionMeshes) {
+        setClipping(mesh.material, active ? planes : null);
+        if (liftLid) mesh.visible = !active;
+      }
+      // Keep the horizontal route tube (top at +0.76 m) and cut the vertical lift segment.
+      routePlanes[0].constant = Math.min(sectionPlane.constant, z + 0.78);
+      if (threePathLine) {
+        const planes = cameraMode === 'follow' ? routePlanes : sectionPlanes;
+        setClipping(threePathLine.material, active ? planes : null);
+      }
+
+      focus.set(x, z + 0.85, -y);
+      forward.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      interiorFill.position.set(x, z + 2.35, -y);
+      interiorFill.intensity = THREE.MathUtils.damp(interiorFill.intensity, indoors ? 7 : 0, 8, dt);
+      if (fpv) {
+        camera.position.set(x, z + 0.55, -y).addScaledVector(forward, 0.45);
+        controls.target.copy(camera.position).addScaledVector(forward, 8);
+        camera.lookAt(controls.target);
+      } else {
+        if (cameraMode === 'follow') {
+          controls.target.copy(focus);
+          followPosition.set(x, z + (indoors ? 7 : 16), -y).addScaledVector(forward, indoors ? -7.5 : -20);
+          camera.position.lerp(followPosition, 1 - Math.exp(-6 * dt));
+        }
+        controls.update();
+      }
+      // Keep the onboard lens clear of the robot, route tube and navigation markers.
+      navigationVisuals.visible = !fpv;
+      viewSegment.set(camera.position, focus);
+      for (const marker of threeNodeMeshes) marker.visible = showMarker(marker, 1.2);
+      threeStartPin.visible = showMarker(threeStartPin, 2.3);
+      threeGoalPin.visible = showMarker(threeGoalPin, 2.8);
+      for (const ring of threeRelocRings) ring.visible = !active || ring.position.y <= sectionPlane.constant;
+      updateOcclusion(dt, fpv);
+    }
+
     function initThreeHighResTwin() {
       const host = document.getElementById('threeHost');
       scene = new THREE.Scene();
@@ -1269,6 +1516,7 @@
       camera.position.set(125, 118, -142);
 
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.localClippingEnabled = true;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(host.clientWidth, host.clientHeight);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1300,6 +1548,8 @@
       sun.shadow.camera.top = 210;
       sun.shadow.camera.bottom = -210;
       scene.add(sun);
+      interiorFill = new THREE.PointLight(0xffdfbc, 0, 9);
+      scene.add(interiorFill, navigationVisuals);
 
       // Invisible ground pick fallback (for picking outside GLB bounds)
       threeFallbackPlane = new THREE.Mesh(
@@ -1328,7 +1578,7 @@
       threeTravOverlay.rotation.x = -Math.PI / 2;
       threeTravOverlay.position.set(cE, 0.22, -cN);
       threeTravOverlay.visible = showTravOverlay;
-      scene.add(threeTravOverlay);
+      navigationVisuals.add(threeTravOverlay);
 
       // Load HIGH-PRECISION Draco-Compressed Blender GLB (3.5 MB)
       const draco = new DRACOLoader();
@@ -1340,16 +1590,7 @@
         'blender_tsinghua_harbor/tsinghua_info_harbor_web.glb',
         (gltf) => {
           campusGlbGroup = gltf.scene;
-          campusGlbGroup.traverse((child) => {
-            if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-              // Keep walkable/ground/plaza/park/road/building meshes pickable (skip dense canopy foliage)
-              if (!child.name.includes('Foliage') && !child.name.includes('Sign')) {
-                campusPickMeshes.push(child);
-              }
-            }
-          });
+          registerCampusMeshes(campusGlbGroup);
           scene.add(campusGlbGroup);
           document.getElementById('glbLoaderBadge').classList.add('hidden');
         },
@@ -1373,15 +1614,14 @@
         const sp = new THREE.Mesh(nodeGeo, u > 5 ? mat3F : mat1F);
         sp.position.set(e, u + 0.55, -n);
         sp.userData.waypointName = name;
-        scene.add(sp);
+        navigationVisuals.add(sp);
         threeNodeMeshes.push(sp);
       }
 
       // Dynamic Go2 Robot + Start/Goal Beacons
       threeGo2Real = buildGo2Mesh(0xC2410C, 0x1E293B, false);
       threeGo2Twin = buildGo2Mesh(0x06B6D4, 0x0E7490, true);
-      scene.add(threeGo2Twin);
-      scene.add(threeGo2Real);
+      navigationVisuals.add(threeGo2Twin, threeGo2Real);
 
       threeStartPin = new THREE.Mesh(
         new THREE.CylinderGeometry(0.75, 0.75, 3.0, 16),
@@ -1392,8 +1632,8 @@
         new THREE.MeshStandardMaterial({ color: 0xE11D48, emissive: 0xBE123C, emissiveIntensity: 0.5 })
       );
       threeGoalPin.rotation.x = Math.PI;
-      scene.add(threeStartPin);
-      scene.add(threeGoalPin);
+      navigationVisuals.add(threeStartPin);
+      navigationVisuals.add(threeGoalPin);
 
       // Click Picking directly on High-Res 3D Twin Meshes!
       let downPos = null;
@@ -1405,17 +1645,25 @@
         pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointerNDC, camera);
 
-        const nodeHits = raycaster.intersectObjects(threeNodeMeshes);
-        if (nodeHits.length > 0) {
-          handleWaypointPick(nodeHits[0].object.userData.waypointName);
+        const nodeHit = navigationVisuals.visible && raycaster.intersectObjects(threeNodeMeshes).find(visibleHit);
+        const targets = campusPickMeshes.length > 0 ? campusPickMeshes : [threeFallbackPlane];
+        const hit = raycaster.intersectObjects(targets, false).find(h =>
+          visibleHit(h) && !occluders.get(h.object)?.fade);
+        // A waypoint on the floor below must not steal a click on an exposed slab.
+        if (nodeHit && (!cutawayActive || !hit || nodeHit.distance < hit.distance)) {
+          handleWaypointPick(nodeHit.object.userData.waypointName);
           return;
         }
-        const targets = campusPickMeshes.length > 0 ? campusPickMeshes : [threeFallbackPlane];
-        const hits = raycaster.intersectObjects(targets, false);
-        if (hits.length > 0) {
-          const pt = hits[0].point; // Three (x=E, y=U, z=-N)
-          handleAnyPointPick(pt.x, -pt.z, pt.y > 5 ? pt.y : 0, '高精 3D 孪生');
+        if (!hit) return;
+        const pt = hit.point; // Three (x=E, y=U, z=-N)
+        // The ground-only traversability grid marks the lab as a building.
+        // Route exposed 3F floor clicks through the calibrated upper-floor graph.
+        if (cutawayActive && Math.abs(pt.y - 8.82) < 0.08 &&
+            ['marble', 'mortar', 'portal'].includes(hit.object.material.name)) {
+          handleWaypointPick(nearestWaypoint(pt.x, -pt.z, 9, 8.8));
+          return;
         }
+        handleAnyPointPick(pt.x, -pt.z, pt.y > 5 ? pt.y : 0, '高精 3D 孪生');
       });
 
       window.addEventListener('resize', onResize);
@@ -1446,8 +1694,8 @@
     }
 
     function renderRouteOnThree() {
-      if (threePathLine) scene.remove(threePathLine);
-      threeRelocRings.forEach(r => scene.remove(r));
+      if (threePathLine) navigationVisuals.remove(threePathLine);
+      threeRelocRings.forEach(r => navigationVisuals.remove(r));
       threeRelocRings = [];
 
       const pts = activePathPoints.map(p => new THREE.Vector3(p.x, p.z + 0.42, -p.y));
@@ -1458,7 +1706,7 @@
           tube,
           new THREE.MeshBasicMaterial({ color: 0x06B6D4, transparent: true, opacity: 0.92 })
         );
-        scene.add(threePathLine);
+        navigationVisuals.add(threePathLine);
         if (threeStartPin && threeGoalPin) {
           threeStartPin.position.set(pts[0].x, pts[0].y + 1.5, pts[0].z);
           threeGoalPin.position.set(pts[pts.length - 1].x, pts[pts.length - 1].y + 2.4, pts[pts.length - 1].z);
@@ -1474,7 +1722,7 @@
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(x, z + 0.35, -y);
       ring.userData.born = performance.now();
-      scene.add(ring);
+      navigationVisuals.add(ring);
       threeRelocRings.push(ring);
 
       const [lng, lat] = enuToGcj(x, y);
@@ -1555,18 +1803,7 @@
         ring.scale.set(pulse, pulse, 1);
       }
 
-      if (cameraMode === 'follow' && threeGo2Real) {
-        const target = new THREE.Vector3(realPose.x, realPose.z + 1.5, -realPose.y);
-        controls.target.lerp(target, 0.12);
-        const behind = new THREE.Vector3(
-          realPose.x - Math.cos(realPose.yaw) * 22,
-          realPose.z + 18,
-          -(realPose.y - Math.sin(realPose.yaw) * 22)
-        );
-        camera.position.lerp(behind, 0.08);
-      }
-
-      controls.update();
+      updateCameraAndSection(dt);
       renderer.render(scene, camera);
     }
 
@@ -1603,7 +1840,8 @@
       document.getElementById('teleGcj').textContent = `${rLng.toFixed(6)}, ${rLat.toFixed(6)}`;
       document.getElementById('teleEnu').textContent = `${realPose.x.toFixed(1)}, ${realPose.y.toFixed(1)}, ${realPose.z.toFixed(1)} m`;
       document.getElementById('teleNode').textContent = `${getSurfaceLabel(realPose.x, realPose.y, realPose.z)}`;
-      document.getElementById('twinFloorBadge').textContent = realPose.z > 5 ? '3F INDOOR' : '1F CAMPUS';
+      document.getElementById('twinFloorBadge').textContent = isIndoors(realPose)
+        ? (realPose.z > 7 ? '3F INDOOR' : realPose.z > 3 ? '2F INDOOR' : '1F INDOOR') : '1F CAMPUS';
 
       const driftEl = document.getElementById('teleDrift');
       driftEl.textContent = `${driftM.toFixed(2)} m · ${relocCount} 次`;
@@ -1774,11 +2012,23 @@
       }
     };
 
+    window.toggleCutaway = () => {
+      manualCutaway = !manualCutaway;
+      const button = document.getElementById('cutawayBtn');
+      button.classList.toggle('active', manualCutaway);
+      button.setAttribute('aria-pressed', String(manualCutaway));
+    };
+
     window.setCameraMode = mode => {
       cameraMode = mode;
-      ['camOrbit', 'camResearch', 'camFollow', 'camTop'].forEach(id => document.getElementById(id).classList.remove('active'));
-      const map = { orbit: 'camOrbit', research: 'camResearch', follow: 'camFollow', top: 'camTop' };
-      document.getElementById(map[mode]).classList.add('active');
+      const map = { orbit: 'camOrbit', research: 'camResearch', follow: 'camFollow', fpv: 'camFpv', top: 'camTop' };
+      for (const [key, id] of Object.entries(map)) document.getElementById(id).classList.toggle('active', mode === key);
+      const fpv = mode === 'fpv';
+      document.getElementById('cutawayBtn').disabled = fpv;
+      controls.enabled = !fpv;
+      camera.fov = fpv ? 62 : 45;
+      camera.near = fpv ? 0.08 : 0.3;
+      camera.updateProjectionMatrix();
       if (mode === 'top') { camera.position.set(-12, 310, -53); controls.target.set(-12, 0, -53); }
       else if (mode === 'research') { camera.position.set(4, 10, -24); controls.target.set(36, 6, -46); }
       else if (mode === 'orbit') { camera.position.set(125, 118, -142); controls.target.set(-6, 4, -52); }
