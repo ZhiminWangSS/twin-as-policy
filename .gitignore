@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 blender_tsinghua_harbor/tsinghua_info_harbor.glb
 blender_tsinghua_harbor/render_plaza.png
+blender_tsinghua_harbor/real_video_frames/
+blender_tsinghua_harbor/amap_ref/
+blender_tsinghua_harbor/work/
+blender_tsinghua_harbor/calibration_gpt_report.txt
