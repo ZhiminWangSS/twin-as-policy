@@ -427,6 +427,81 @@
       color: var(--ink-2);
     }
 
+    /* Blender Twin Showcase */
+    .twin-showcase {
+      margin-top: 1.8rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .twin-gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border);
+    }
+
+    .twin-shot {
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .twin-shot img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+    }
+
+    .twin-shot-cap {
+      padding: 0.65rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      background: #FCFBF8;
+      border-top: 1px solid var(--border);
+    }
+
+    .twin-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.85rem 1.25rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-warm);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .stat-pill {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .twin-link {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--twin);
+      text-decoration: none;
+    }
+    .twin-link:hover { text-decoration: underline; }
+
     /* Tomorrow's Plan */
     .plan-list {
       list-style: none;
@@ -518,7 +593,7 @@
     @media (max-width: 720px) {
       .nav-links { display: none; }
       .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .problem-grid, .stage-grid { grid-template-columns: 1fr; }
+      .problem-grid, .stage-grid, .twin-gallery { grid-template-columns: 1fr; }
       .hero { padding: 3rem 0 2.2rem; }
     }
   </style>
@@ -765,6 +840,42 @@
             <span class="zh-only"><strong>闭环校准：</strong>GPT 基于真机 RGB 视频按<strong>固定低频间隔</strong>完成空间重定位校准（无需高频推理），并在执行过程中持续<strong>在线修正 Simulated World</strong>。</span>
             <span class="en-only"><strong>Closed-Loop Refinement:</strong> GPT performs RGB-based relocalization at a <strong>fixed low-frequency interval</strong> (no high-rate VLM bottleneck) and continuously <strong>corrects the Simulated World</strong> online during execution.</span>
           </div>
+        </div>
+      </div>
+
+      <!-- Blender Coding Reconstruction Showcase -->
+      <div class="twin-showcase">
+        <div class="figure-head">
+          <span>FIG 2. GPT-6.3 ASTRA BLENDER CODING RECONSTRUCTION · 深圳清华信息港</span>
+          <span style="color: var(--twin);">BLENDER 5.3.1 · 1:1 METRIC TWIN</span>
+        </div>
+        <div class="twin-gallery">
+          <div class="twin-shot">
+            <img src="blender_tsinghua_harbor/render_aerial.png" alt="GPT-6.3 Astra Blender Coding Reconstruction of Tsinghua Information Harbor Shenzhen — Aerial Isometric Overview" />
+            <div class="twin-shot-cap">
+              <span class="zh-only">俯视鸟瞰 · 科研楼 / 研发楼 A·B / 综合楼 / 中心水景广场 / 环形路网与规划路径</span>
+              <span class="en-only">Aerial View · 5-Building Cluster, Central Plaza, Ring Road &amp; Planned Path</span>
+            </div>
+          </div>
+          <div class="twin-shot">
+            <img src="blender_tsinghua_harbor/render_go2_pov.png" alt="Unitree Go2 navigating the planned trajectory inside the Blender reconstructed Tsinghua Information Harbor with GPT relocalization anchor ring" />
+            <div class="twin-shot-cap">
+              <span class="zh-only">地面视角 · Unitree Go2 沿仿真规划路径行进 + 靛蓝 GPT 视觉重定位锚环</span>
+              <span class="en-only">Ground View · Unitree Go2 Tracking Planned Spline + GPT Relocalization Ring</span>
+            </div>
+          </div>
+        </div>
+        <div class="twin-stats">
+          <div class="stat-pills">
+            <span class="stat-pill">260m × 200m Metric</span>
+            <span class="stat-pill">5 Buildings · 119,128 Faces</span>
+            <span class="stat-pill">673 Collision Obstacles</span>
+            <span class="stat-pill">59 Nodes / 64 Edges · 192.6m Route</span>
+          </div>
+          <a class="twin-link" href="https://github.com/ZhiminWangSS/twin-as-policy/tree/main/blender_tsinghua_harbor" target="_blank" rel="noopener">
+            <span class="zh-only">查看 Blender 脚本与 .blend →</span>
+            <span class="en-only">View Blender Script &amp; .blend →</span>
+          </a>
         </div>
       </div>
     </div>

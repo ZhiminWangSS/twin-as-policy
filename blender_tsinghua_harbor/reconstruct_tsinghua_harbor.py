@@ -768,7 +768,7 @@ def build():
 # position, aim, horizontal focal length (mm); aerial uses orthographic width (m).
 VIEWS = {
     'aerial':dict(eye=[68,-310,252],target=[0,0,2],ortho_width_m=322),
-    'plaza':dict(eye=[26,-24,9],target=[-17,14,10.7],lens_mm=22),
+    'plaza':dict(eye=[28,-42,19],target=[-6,14,7.5],lens_mm=24),
     'go2_pov':dict(eye=[.52,-9.38,.53],target=[-.16,-7.75,.30],lens_mm=29),
 }
 

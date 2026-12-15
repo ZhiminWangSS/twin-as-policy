@@ -1,0 +1,5 @@
+.DS_Store
+__pycache__/
+*.pyc
+blender_tsinghua_harbor/tsinghua_info_harbor.glb
+blender_tsinghua_harbor/render_plaza.png
