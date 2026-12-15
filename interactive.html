@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twin as Policy · Interactive Amap × 3D Twin Console</title>
+  <meta name="description" content="Interactive Amap (GCJ-02) + 3D Digital Twin closed-loop navigation console for Tsinghua Information Harbor, Shenzhen." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS (for Zero-Key Official Amap Tile fallback mode before user enters Amap JS API Key) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Three.js Import Map for Synchronized 3D Digital Twin -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-warm: #F3F1EB;
+      --ink: #141518;
+      --ink-2: #3A3F4B;
+      --ink-muted: #666C7A;
+      --border: #E5E2D9;
+      --border-strong: #CFCAC0;
+
+      --twin: #0E7490;
+      --twin-soft: #ECFEFF;
+      --twin-border: #A5F3FC;
+      --real: #C2410C;
+      --real-soft: #FFF7ED;
+      --real-border: #FED7AA;
+      --vlm: #4338CA;
+      --vlm-soft: #EEF2FF;
+      --vlm-border: #C7D2FE;
+      --ok: #15803D;
+      --ok-soft: #F0FDF4;
+
+      --font-serif: "Newsreader", Georgia, serif;
+      --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: grid;
+      grid-template-rows: 54px 1fr 142px;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: rgba(250, 249, 246, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      z-index: 500;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 0.88rem;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      background: var(--twin-soft);
+      color: var(--twin);
+      border: 1px solid var(--twin-border);
+      white-space: nowrap;
+    }
+
+    .mode-pill.sdk {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: #BBF7D0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: nowrap;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 0.36rem 0.72rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--surface-warm); border-color: var(--ink-muted); }
+    .btn.primary { background: var(--ink); color: #FFF; border-color: var(--ink); }
+    .btn.primary:hover { background: #272930; }
+    .btn.amap-btn { background: var(--vlm-soft); color: var(--vlm); border-color: var(--vlm-border); font-weight: 600; }
+    .btn.amap-btn:hover { background: #E0E7FF; }
+    .btn.active { background: var(--twin-soft); color: var(--twin); border-color: var(--twin); }
+
+    /* Main Split Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+      position: relative;
+    }
+
+    .pane {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #ECEAE3;
+    }
+
+    .pane + .pane {
+      border-left: 1px solid var(--border-strong);
+    }
+
+    .pane-bar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 420;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .pane-chip {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.34rem 0.56rem;
+      box-shadow: 0 4px 16px rgba(20, 21, 24, 0.08);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+
+    .pane-title {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.7rem;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-warm);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 0.69rem;
+      font-weight: 500;
+      padding: 0.18rem 0.44rem;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    #amapHost, #leafletHost, #threeHost {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+    }
+    #amapHost { display: none; z-index: 10; }
+    #leafletHost { z-index: 5; }
+    #threeHost { z-index: 5; cursor: grab; }
+    #threeHost:active { cursor: grabbing; }
+
+    /* Floating Route Selector on Map Bottom-Left */
+    .pane-footer-overlay {
+      position: absolute;
+      bottom: 24px;
+      left: 10px;
+      right: 10px;
+      z-index: 420;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 0.5rem;
+    }
+
+    .hint-pill {
+      pointer-events: auto;
+      background: rgba(20, 21, 24, 0.84);
+      color: #F8FAFC;
+      border-radius: 8px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      backdrop-filter: blur(8px);
+      max-width: 72%;
+    }
+
+    .legend-pill {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.32rem 0.6rem;
+      display: inline-flex;
+      gap: 0.65rem;
+      font-size: 0.69rem;
+      color: var(--ink-2);
+    }
+    .dot-swatch {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* Bottom Control Dock */
+    .dock {
+      background: var(--surface);
+      border-top: 1px solid var(--border-strong);
+      padding: 0.65rem 1rem;
+      display: grid;
+      grid-template-columns: 1.35fr 1.2fr 1.15fr;
+      gap: 0.9rem;
+      z-index: 450;
+      overflow-x: auto;
+    }
+
+    .dock-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      min-width: 240px;
+    }
+
+    .dock-col + .dock-col {
+      border-left: 1px solid var(--border);
+      padding-left: 0.9rem;
+    }
+
+    .dock-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mission-row {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    select.ctrl-select {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      padding: 0.34rem 0.5rem;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink);
+      flex: 1;
+      min-width: 0;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.73rem;
+      color: var(--ink-2);
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--twin);
+      cursor: pointer;
+    }
+    .mono-val {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .tele-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+
+    .tele-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.34rem 0.55rem;
+    }
+    .tele-k {
+      font-family: var(--font-mono);
+      font-size: 0.61rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .tele-v {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Modals (Amap API Config & Live 5G WS Bridge) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 21, 24, 0.48);
+      backdrop-filter: blur(4px);
+      z-index: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(20, 21, 24, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 0.95rem 1.25rem;
+      background: var(--surface-warm);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-head h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      font-size: 0.83rem;
+      color: var(--ink-2);
+    }
+
+    .field label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 0.3rem;
+    }
+    .field input {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .modal-foot {
+      padding: 0.85rem 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      background: #FCFBF8;
+    }
+
+    .info-banner {
+      background: var(--vlm-soft);
+      border: 1px solid var(--vlm-border);
+      color: #312E81;
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.77rem;
+      line-height: 1.55;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .app-shell { grid-template-rows: 54px 1fr 190px; }
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .pane + .pane { border-left: none; border-top: 1px solid var(--border-strong); }
+      .dock { grid-template-columns: 1fr; gap: 0.6rem; }
+      .dock-col + .dock-col { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <a class="brand-link" href="index.html">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <rect x="2" y="2" width="5" height="5" rx="1" fill="#67E8F9"/>
+              <rect x="9" y="9" width="5" height="5" rx="1" fill="#FDBA74"/>
+              <path d="M7 4.5H11.5V9M9 11.5H4.5V7" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>TWIN AS POLICY</span>
+        </a>
+        <span class="divider-v"></span>
+        <span class="mode-pill" id="amapModeBadge">● AMAP GCJ-02 直连瓦片模式</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn amap-btn" onclick="openModal('amapModal')">
+          🗺️ 高德 JS API 配置
+        </button>
+        <button class="btn" id="wsBtn" onclick="openModal('wsModal')">
+          📡 Go2 5G 实时桥接
+        </button>
+        <button class="btn" onclick="exportRouteGeoJSON()">
+          ↓ 导出路线 JSON
+        </button>
+        <a class="btn" href="index.html">← 返回研究主页</a>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace: Amap (Left) <-> 3D Digital Twin (Right) -->
+    <main class="workspace">
+      <!-- Left Pane: Live Amap (GCJ-02) -->
+      <section class="pane" aria-label="Amap Live Geographic View">
+        <div class="pane-bar">
+          <div class="pane-chip">
+            <span class="pane-title">AMAP · 高德 GCJ-02</span>
+            <div class="seg-group">
+              <button class="seg-btn active" id="layerSat" onclick="setAmapLayer('satellite')">卫星+路网</button>
+              <button class="seg-btn" id="layerVec" onclick="setAmapLayer('vector')">矢量</button>
+            </div>
+          </div>
+
+          <div class="pane-chip">
+            <div class="seg-group">
+              <button class="seg-btn active" id="pickGoalBtn" onclick="setPickMode('goal')">设终点</button>
+              <button class="seg-btn" id="pickStartBtn" onclick="setPickMode('start')">设起点</button>
+            </div>
+            <button class="seg-btn" id="amapWalkBtn" onclick="queryAmapWalking()" title="需配置高德 JS API Key" style="color: var(--vlm); font-weight: 600;">步行对比</button>
+          </div>
+        </div>
+
+        <div id="leafletHost"></div>
+        <div id="amapHost"></div>
+
+        <div class="pane-footer-overlay">
+          <div class="hint-pill" id="mapHint">
+            点击地图上任意蓝色节点（124 个实测校准路标）即可实时重规划 Go2 导航路径，并与右侧 3D 孪生体同步联动。
+          </div>
+          <div class="legend-pill">
+            <span><i class="dot-swatch" style="background:#0E7490"></i>Twin 规划</span>
+            <span><i class="dot-swatch" style="background:#C2410C"></i>Go2 真机</span>
+            <span><i class="dot-swatch" style="background:#4338CA"></i>GPT 校准</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Pane: Synchronized Three.js 3D Digital Twin -->
+      <section class="pane" aria-label="3D Digital Twin View">
+        <div class="pane-bar">
+          <div class="pane-chip">
+            <span class="pane-title">3D DIGITAL TWIN · 深圳清华信息港</span>
+            <span style="font-family: var(--font-mono); font-size: 0.68rem; color: var(--twin);" id="twinFloorBadge">1F OUTDOOR</span>
+          </div>
+          <div class="pane-chip">
+            <div class="seg-group">
+              <button class="seg-btn active" id="camOrbit" onclick="setCameraMode('orbit')">自由视角</button>
+              <button class="seg-btn" id="camFollow" onclick="setCameraMode('follow')">跟随 Go2</button>
+              <button class="seg-btn" id="camTop" onclick="setCameraMode('top')">正北俯视</button>
+              <button class="seg-btn" id="camResearch" onclick="setCameraMode('research')">科研楼入口</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="threeHost"></div>
+
+        <div class="pane-footer-overlay">
+          <div class="hint-pill">
+            左键旋转 · 右键平移 · 滚轮缩放 · 支持 3F 室内实验室 ↔ 楼梯/电梯 ↔ 1F 主题园区全 3D 导航
+          </div>
+          <div class="legend-pill">
+            <span><i class="dot-swatch" style="background:#06B6D4"></i>1F 室外</span>
+            <span><i class="dot-swatch" style="background:#8B5CF6"></i>3F 室内</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Interactive Telemetry & Control Dock -->
+    <footer class="dock">
+      <!-- Column 1: Mission & Playback -->
+      <div class="dock-col">
+        <div class="dock-label">
+          <span>MISSION &amp; ROUTE PLANNER (124 NODES / 130 EDGES)</span>
+          <span id="routeDistTag" style="color: var(--twin);">117.3 m</span>
+        </div>
+        <div class="mission-row">
+          <select class="ctrl-select" id="presetSelect" onchange="applyPreset(this.value)">
+            <option value="planned">预设 1 · Go2 默认规划路线（园区步道 → 环岛 → 入口，117m）</option>
+            <option value="indoor_outdoor">预设 2 · 3F 实验室 → 园区大门（跨楼层室内外闭环）</option>
+            <option value="research_hall">预设 3 · 科研楼西入口 → 展厅入口（玻璃中庭连廊）</option>
+            <option value="walkthrough">预设 4 · 7 分钟实拍全轨迹回放（127 步时间戳同步）</option>
+          </select>
+        </div>
+        <div class="mission-row">
+          <button class="btn primary" id="playBtn" onclick="togglePlay()">▶ 开始运行</button>
+          <button class="btn" onclick="resetPlayback()">↺ 重置</button>
+          <button class="btn" id="speedBtn" onclick="cycleSpeed()">速度 1×</button>
+          <button class="btn" onclick="triggerGptReloc()" style="color: var(--vlm); border-color: var(--vlm-border);">◎ GPT 校准</button>
+        </div>
+      </div>
+
+      <!-- Column 2: Closed-Loop Odom & GPT Calibration Controls -->
+      <div class="dock-col">
+        <div class="dock-label">
+          <span>SIM2REAL CLOSED-LOOP &amp; DRIFT CALIBRATION</span>
+          <span id="loopStateTag" style="color: var(--ok);">● 闭环开启</span>
+        </div>
+        <div class="slider-row">
+          <span>Go2 里程计漂移</span>
+          <input type="range" id="driftRange" min="0" max="6" step="0.5" value="2.5" oninput="updateDriftRate(this.value)" />
+          <span class="mono-val" id="driftLabel">2.5%</span>
+        </div>
+        <div class="slider-row">
+          <span>GPT 低频校准间隔</span>
+          <input type="range" id="relocRange" min="0" max="40" step="5" value="15" oninput="updateRelocInterval(this.value)" />
+          <span class="mono-val" id="relocLabel">15 m</span>
+        </div>
+      </div>
+
+      <!-- Column 3: Live Dual-Frame Telemetry -->
+      <div class="dock-col">
+        <div class="dock-label">
+          <span>LIVE DUAL-FRAME TELEMETRY (AMAP GCJ-02 ⇄ TWIN ENU)</span>
+          <span id="syncRateTag">50 Hz SIM</span>
+        </div>
+        <div class="tele-grid">
+          <div class="tele-box">
+            <div class="tele-k">AMAP GCJ-02 (LNG, LAT)</div>
+            <div class="tele-v" id="teleGcj">113.947100, 22.553000</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-k">TWIN ENU (E, N, U)</div>
+            <div class="tele-v" id="teleEnu">0.00, 0.00, 0.00 m</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-k">CURRENT NODE / ZONE</div>
+            <div class="tele-v" id="teleNode">Go2 (1F 园区)</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-k">ODOM DRIFT / RE-ANCHORS</div>
+            <div class="tele-v" id="teleDrift" style="color: var(--ok);">0.00 m · 1 次</div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal 1: Amap JS API Configuration -->
+  <div class="modal-backdrop" id="amapModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>高德地图 Web JS API v2.0 配置</h3>
+        <button class="btn" onclick="closeModal('amapModal')" style="padding: 0.2rem 0.55rem;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner">
+          <strong>当前已内置零门槛高德 GCJ-02 实景瓦片模式</strong>，开箱即可直接交互。填入你在 <a href="https://console.amap.com/dev/key/app" target="_blank" rel="noopener" style="color:#4338CA;font-weight:600;">高德开放平台</a> 申请的 <strong>Web端 (JS API) Key</strong> 与 <strong>安全密钥 (securityJsCode)</strong> 后，将自动升级为官方 <strong>AMap JS API v2.0</strong>，解锁 3D 楼宇倾角、高德步行路径对比与 POI 逆地理编码。
+        </div>
+        <div class="field">
+          <label for="amapKeyInput">AMAP JS API KEY (Web端)</label>
+          <input id="amapKeyInput" type="text" placeholder="例如：a1b2c3d4e5f6..." />
+        </div>
+        <div class="field">
+          <label for="amapSecInput">SECURITY JS CODE (安全密钥 · 强烈建议填写)</label>
+          <input id="amapSecInput" type="text" placeholder="例如：9f8e7d6c5b4a..." />
+        </div>
+        <div style="font-size: 0.74rem; color: var(--ink-muted);">
+          密钥仅保存在当前浏览器 <code>localStorage</code> 中，不会上传任何服务器；也支持直接通过 URL 传参：<code>?amap_key=xxx&amp;amap_sec=yyy</code>。
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="clearAmapKey()">恢复免 Key 瓦片模式</button>
+        <button class="btn primary" onclick="saveAndLoadAmapSDK()">保存并启用高德 JS API v2.0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Go2 5G Live WebSocket Bridge -->
+  <div class="modal-backdrop" id="wsModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Unitree Go2 5G 实时里程计 WebSocket 桥接</h3>
+        <button class="btn" onclick="closeModal('wsModal')" style="padding: 0.2rem 0.55rem;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner">
+          明天室外部署 Go2 5G 模块后，将机载 <code>odom</code> / <code>pose</code> 通过 WebSocket 推送至此页面，即可在<strong>高德地图 + 3D 数字孪生</strong>双视图中实时同步显示真机位置与轨迹。
+        </div>
+        <div class="field">
+          <label for="wsUrlInput">WEBSOCKET ENDPOINT</label>
+          <input id="wsUrlInput" type="text" value="ws://127.0.0.1:8765/go2_odom" />
+        </div>
+        <div style="font-family: var(--font-mono); font-size: 0.72rem; background: var(--surface-warm); padding: 0.6rem 0.75rem; border-radius: 8px; line-height: 1.55;">
+          支持任意一种 JSON 消息格式：<br/>
+          1) Twin ENU: <code>{"x": 12.4, "y": 46.2, "z": 0.0, "yaw": 1.57}</code><br/>
+          2) 高德 GCJ-02: <code>{"lng": 113.9471, "lat": 22.5530, "yaw": 0.0}</code>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="disconnectWS()">断开</button>
+        <button class="btn primary" onclick="connectWS()">连接 Go2 实时流</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* =====================================================================
+       1. Global State & Exact GCJ-02 <-> Twin ENU Coordinate Transform
+    ===================================================================== */
+    let manifest = null;
+    let waypoints = {};     // name -> [E, N, U]
+    let adj = {};           // name -> [{to, len, mode}]
+    let activePathNodes = [];
+    let activePathPoints = []; // densified [{x,y,z,node,video_s?}]
+    let pathCumLen = [];
+
+    let pickMode = 'goal';
+    let startNode = 'Go2';
+    let goalNode = 'boom bypass';
+    let currentLayer = 'satellite';
+    let cameraMode = 'orbit';
+
+    // Simulation state
+    let playing = false;
+    let speedMult = 1;
+    let progressMeters = 0;
+    let totalMeters = 0;
+    let driftRate = 0.025;
+    let relocIntervalM = 15;
+    let distSinceReloc = 0;
+    let relocCount = 1;
+    let driftVec = { x: 0, y: 0 };
+    let realTrailENU = [];
+    let twinPose = { x: 0, y: 0, z: 0, yaw: 0 };
+    let realPose = { x: 0, y: 0, z: 0, yaw: 0 };
+
+    // Map Engines
+    let usingAmapSDK = false;
+    let leafletMap = null;
+    let leafletLayers = {};
+    let leafletOverlays = {};
+    let amapInstance = null;
+    let amapLayers = {};
+    let amapOverlays = { buildings: [], edges: [], nodes: [], path: null, trail: null, walkLine: null, go2Twin: null, go2Real: null, relocRings: [] };
+
+    // Three.js Engine
+    let scene, camera, renderer, controls;
+    let threePathLine = null;
+    let threeTrailLine = null;
+    let threeGo2Real = null;
+    let threeGo2Twin = null;
+    let threeNodeMeshes = [];
+    let threeRelocRings = [];
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    // WebSocket Live Bridge
+    let ws = null;
+    let wsConnected = false;
+
+    // Exact Web Mercator calibration from campus_manifest.json
+    function enuToGcj(e, n) {
+      const f = manifest.frame;
+      const cal = f.calibration;
+      const [u0, v0] = f.origin_pixel_z18;
+      const mpp = cal.meters_per_pixel; // 0.5515
+      const u = u0 + e / mpp;
+      const v = v0 - n / mpp;
+      const tileX = cal.tile_x_range[0] + u / 256.0;
+      const tileY = cal.tile_y_range[0] + v / 256.0;
+      const nTiles = Math.pow(2, cal.zoom);
+      const lng = (tileX / nTiles) * 360.0 - 180.0;
+      const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * tileY) / nTiles))) * 180.0) / Math.PI;
+      return [lng, lat];
+    }
+
+    function gcjToEnu(lng, lat) {
+      const f = manifest.frame;
+      const cal = f.calibration;
+      const [u0, v0] = f.origin_pixel_z18;
+      const mpp = cal.meters_per_pixel;
+      const nTiles = Math.pow(2, cal.zoom);
+      const tileX = ((lng + 180.0) / 360.0) * nTiles;
+      const latRad = (lat * Math.PI) / 180.0;
+      const tileY = ((1.0 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2.0) * nTiles;
+      const u = (tileX - cal.tile_x_range[0]) * 256.0;
+      const v = (tileY - cal.tile_y_range[0]) * 256.0;
+      return [(u - u0) * mpp, (v0 - v) * mpp];
+    }
+
+    /* =====================================================================
+       2. Load Real Calibrated campus_manifest.json & Build Navigation Graph
+    ===================================================================== */
+    async function boot() {
+      const resp = await fetch('blender_tsinghua_harbor/campus_manifest.json');
+      manifest = await resp.json();
+      waypoints = manifest.navigation.waypoints_m;
+
+      // Build bidirectional adjacency graph from 130 directed edges
+      Object.keys(waypoints).forEach(k => adj[k] = []);
+      for (const e of manifest.navigation.edges) {
+        if (!adj[e.start]) adj[e.start] = [];
+        if (!adj[e.end]) adj[e.end] = [];
+        adj[e.start].push({ to: e.end, len: e.length_m, mode: e.mode });
+        // Allow reverse traversal for interactive routing on walkable/ramp paths
+        if (!adj[e.end].some(x => x.to === e.start)) {
+          adj[e.end].push({ to: e.start, len: e.length_m, mode: e.mode });
+        }
+      }
+
+      // Check URL params or localStorage for Amap JS API Key
+      const params = new URLSearchParams(location.search);
+      const savedKey = params.get('amap_key') || localStorage.getItem('twin_amap_key') || '';
+      const savedSec = params.get('amap_sec') || localStorage.getItem('twin_amap_sec') || '';
+      if (savedKey) {
+        document.getElementById('amapKeyInput').value = savedKey;
+        document.getElementById('amapSecInput').value = savedSec;
+      }
+
+      initLeafletAmap();
+      initThreeTwin();
+      applyPreset('planned');
+
+      if (savedKey) {
+        loadAmapSDK(savedKey, savedSec);
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    /* =====================================================================
+       3. Dijkstra Shortest Path on Real 124-Node / 130-Edge Campus Graph
+    ===================================================================== */
+    function computeShortestPath(src, dst) {
+      if (!waypoints[src] || !waypoints[dst]) return [];
+      const dist = {};
+      const prev = {};
+      const unvisited = new Set(Object.keys(waypoints));
+      for (const k of unvisited) dist[k] = Infinity;
+      dist[src] = 0;
+
+      while (unvisited.size > 0) {
+        let u = null, best = Infinity;
+        for (const k of unvisited) {
+          if (dist[k] < best) { best = dist[k]; u = k; }
+        }
+        if (u === null || best === Infinity) break;
+        unvisited.delete(u);
+        if (u === dst) break;
+        for (const edge of (adj[u] || [])) {
+          if (!unvisited.has(edge.to)) continue;
+          const alt = dist[u] + edge.len;
+          if (alt < dist[edge.to]) {
+            dist[edge.to] = alt;
+            prev[edge.to] = u;
+          }
+        }
+      }
+      if (dist[dst] === Infinity) return [];
+      const out = [];
+      let cur = dst;
+      while (cur) {
+        out.push(cur);
+        cur = prev[cur];
+      }
+      return out.reverse();
+    }
+
+    function setActiveRoute(nodeList, walkthroughMeta = null) {
+      if (!nodeList || nodeList.length < 2) return;
+      activePathNodes = nodeList;
+      startNode = nodeList[0];
+      goalNode = nodeList[nodeList.length - 1];
+
+      activePathPoints = [];
+      pathCumLen = [0];
+      let acc = 0;
+      for (let i = 0; i < nodeList.length; i++) {
+        const name = nodeList[i];
+        const [x, y, z] = waypoints[name];
+        const pt = { x, y, z, node: name, video_s: walkthroughMeta ? walkthroughMeta[i]?.video_s : null };
+        if (i > 0) {
+          const prev = activePathPoints[i - 1];
+          acc += Math.hypot(x - prev.x, y - prev.y, z - prev.z);
+          pathCumLen.push(acc);
+        }
+        activePathPoints.push(pt);
+      }
+      totalMeters = acc;
+      document.getElementById('routeDistTag').textContent = `${totalMeters.toFixed(1)} m (${nodeList.length} 节点)`;
+
+      resetPlayback();
+      renderRouteOnMaps();
+      renderRouteOnThree();
+    }
+
+    /* =====================================================================
+       4. Left Pane — Mode B: Zero-Key Official Amap Tiles (Leaflet GCJ-02)
+    ===================================================================== */
+    function initLeafletAmap() {
+      const [cLng, cLat] = enuToGcj(-5, 50);
+      leafletMap = L.map('leafletHost', {
+        center: [cLat, cLng],
+        zoom: 18,
+        maxZoom: 20,
+        minZoom: 15,
+        zoomControl: false
+      });
+
+      const satTile = L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', {
+        subdomains: ['1', '2', '3', '4'],
+        maxNativeZoom: 18,
+        maxZoom: 20,
+        attribution: '© 高德地图 Amap (GCJ-02)'
+      });
+      const roadTile = L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}', {
+        subdomains: ['1', '2', '3', '4'],
+        maxNativeZoom: 18,
+        maxZoom: 20
+      });
+      const vecTile = L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=2&style=8&x={x}&y={y}&z={z}', {
+        subdomains: ['1', '2', '3', '4'],
+        maxNativeZoom: 18,
+        maxZoom: 20,
+        attribution: '© 高德地图 Amap (GCJ-02)'
+      });
+
+      leafletLayers.satellite = L.layerGroup([satTile, roadTile]).addTo(leafletMap);
+      leafletLayers.vector = vecTile;
+
+      // Building footprint overlays
+      leafletOverlays.buildings = L.layerGroup().addTo(leafletMap);
+      for (const b of manifest.buildings) {
+        const latlngs = b.footprint_m.map(([e, n]) => {
+          const [lng, lat] = enuToGcj(e, n);
+          return [lat, lng];
+        });
+        const isResearch = b.name.includes('科研楼');
+        L.polygon(latlngs, {
+          color: isResearch ? '#0E7490' : '#475569',
+          weight: isResearch ? 1.8 : 1.1,
+          fillColor: isResearch ? '#06B6D4' : '#94A3B8',
+          fillOpacity: isResearch ? 0.22 : 0.14
+        }).bindTooltip(`${b.name} (${b.height_estimate_m}m)`, { sticky: true }).addTo(leafletOverlays.buildings);
+      }
+
+      // Navigation graph edges
+      leafletOverlays.edges = L.layerGroup().addTo(leafletMap);
+      for (const edge of manifest.navigation.edges) {
+        const a = waypoints[edge.start], b = waypoints[edge.end];
+        if (!a || !b) continue;
+        const [lng1, lat1] = enuToGcj(a[0], a[1]);
+        const [lng2, lat2] = enuToGcj(b[0], b[1]);
+        const isIndoor3F = a[2] > 5 || b[2] > 5;
+        L.polyline([[lat1, lng1], [lat2, lng2]], {
+          color: isIndoor3F ? '#8B5CF6' : '#38BDF8',
+          weight: 1.8,
+          opacity: 0.45,
+          dashArray: isIndoor3F ? '3 3' : null
+        }).addTo(leafletOverlays.edges);
+      }
+
+      // Interactive 124 waypoints
+      leafletOverlays.nodes = L.layerGroup().addTo(leafletMap);
+      for (const [name, [e, n, u]] of Object.entries(waypoints)) {
+        const [lng, lat] = enuToGcj(e, n);
+        const is3F = u > 5;
+        const m = L.circleMarker([lat, lng], {
+          radius: 4.5,
+          color: '#FFFFFF',
+          weight: 1.2,
+          fillColor: is3F ? '#8B5CF6' : '#0E7490',
+          fillOpacity: 0.9
+        }).bindTooltip(`${name} (${is3F ? '3F 室内' : '1F'} · z=${u.toFixed(1)}m)`).addTo(leafletOverlays.nodes);
+        m.on('click', () => handleWaypointPick(name));
+      }
+
+      // Dynamic layers (Path, Real Trail, Go2 Markers, Reloc Rings)
+      leafletOverlays.path = L.polyline([], { color: '#06B6D4', weight: 4.5, opacity: 0.92, dashArray: '8 5' }).addTo(leafletMap);
+      leafletOverlays.trail = L.polyline([], { color: '#C2410C', weight: 3.2, opacity: 0.9 }).addTo(leafletMap);
+      leafletOverlays.relocs = L.layerGroup().addTo(leafletMap);
+
+      leafletOverlays.go2Twin = L.circleMarker([cLat, cLng], {
+        radius: 8, color: '#0E7490', weight: 2.5, fillColor: '#67E8F9', fillOpacity: 0.45
+      }).bindTooltip('Virtual Go2 (Twin)').addTo(leafletMap);
+
+      leafletOverlays.go2Real = L.circleMarker([cLat, cLng], {
+        radius: 7, color: '#FFFFFF', weight: 2.2, fillColor: '#C2410C', fillOpacity: 1
+      }).bindTooltip('Real Unitree Go2 (5G)').addTo(leafletMap);
+    }
+
+    /* =====================================================================
+       5. Left Pane — Mode A: Official Amap JS API v2.0 Upgrade
+    ===================================================================== */
+    function loadAmapSDK(key, sec) {
+      if (!key) return;
+      if (sec) window._AMapSecurityConfig = { securityJsCode: sec };
+
+      // Remove existing script if reloading
+      const old = document.getElementById('amap-sdk-script');
+      if (old) old.remove();
+
+      const script = document.createElement('script');
+      script.id = 'amap-sdk-script';
+      script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&plugin=AMap.Scale,AMap.ToolBar,AMap.Walking,AMap.Geocoder`;
+      script.onload = () => {
+        if (!window.AMap) {
+          alert('高德 JS API 加载失败，请检查 Key 与安全密钥是否匹配。');
+          return;
+        }
+        initOfficialAmap();
+      };
+      script.onerror = () => alert('无法加载高德 JS API，请检查网络或 Key 配置。');
+      document.head.appendChild(script);
+    }
+
+    function initOfficialAmap() {
+      usingAmapSDK = true;
+      document.getElementById('leafletHost').style.display = 'none';
+      document.getElementById('amapHost').style.display = 'block';
+      const badge = document.getElementById('amapModeBadge');
+      badge.textContent = '✓ AMAP JS API v2.0 已激活 (3D/Walking)';
+      badge.classList.add('sdk');
+
+      if (amapInstance) amapInstance.destroy();
+      const [cLng, cLat] = enuToGcj(-5, 50);
+
+      amapLayers.sat = new AMap.TileLayer.Satellite();
+      amapLayers.road = new AMap.TileLayer.RoadNet();
+      amapInstance = new AMap.Map('amapHost', {
+        viewMode: '3D',
+        pitch: 32,
+        zoom: 18,
+        center: [cLng, cLat],
+        layers: currentLayer === 'satellite' ? [amapLayers.sat, amapLayers.road] : [AMap.createDefaultLayer()]
+      });
+      amapInstance.addControl(new AMap.Scale());
+
+      // Buildings
+      amapOverlays.buildings = manifest.buildings.map(b => {
+        const path = b.footprint_m.map(([e, n]) => enuToGcj(e, n));
+        const isR = b.name.includes('科研楼');
+        const poly = new AMap.Polygon({
+          path, strokeColor: isR ? '#0E7490' : '#475569', strokeWeight: isR ? 2 : 1,
+          fillColor: isR ? '#06B6D4' : '#94A3B8', fillOpacity: isR ? 0.25 : 0.14
+        });
+        amapInstance.add(poly);
+        return poly;
+      });
+
+      // Nav Edges
+      amapOverlays.edges = manifest.navigation.edges.map(edge => {
+        const a = waypoints[edge.start], b = waypoints[edge.end];
+        if (!a || !b) return null;
+        const line = new AMap.Polyline({
+          path: [enuToGcj(a[0], a[1]), enuToGcj(b[0], b[1])],
+          strokeColor: (a[2] > 5 || b[2] > 5) ? '#8B5CF6' : '#38BDF8',
+          strokeWeight: 2, strokeOpacity: 0.45
+        });
+        amapInstance.add(line);
+        return line;
+      }).filter(Boolean);
+
+      // 124 Waypoints
+      amapOverlays.nodes = Object.entries(waypoints).map(([name, [e, n, u]]) => {
+        const cm = new AMap.CircleMarker({
+          center: enuToGcj(e, n), radius: 5,
+          strokeColor: '#FFFFFF', strokeWeight: 1.2,
+          fillColor: u > 5 ? '#8B5CF6' : '#0E7490', fillOpacity: 0.9
+        });
+        cm.on('click', () => handleWaypointPick(name));
+        amapInstance.add(cm);
+        return cm;
+      });
+
+      amapOverlays.path = new AMap.Polyline({ path: [], strokeColor: '#06B6D4', strokeWeight: 5, strokeStyle: 'dashed' });
+      amapOverlays.trail = new AMap.Polyline({ path: [], strokeColor: '#C2410C', strokeWeight: 3.5 });
+      amapOverlays.go2Twin = new AMap.CircleMarker({ center: [cLng, cLat], radius: 9, strokeColor: '#0E7490', strokeWeight: 2.5, fillColor: '#67E8F9', fillOpacity: 0.5 });
+      amapOverlays.go2Real = new AMap.CircleMarker({ center: [cLng, cLat], radius: 7, strokeColor: '#FFFFFF', strokeWeight: 2, fillColor: '#C2410C', fillOpacity: 1 });
+      amapInstance.add([amapOverlays.path, amapOverlays.trail, amapOverlays.go2Twin, amapOverlays.go2Real]);
+
+      renderRouteOnMaps();
+      updateRobotVisuals();
+    }
+
+    function renderRouteOnMaps() {
+      const gcjCoords = activePathPoints.map(p => enuToGcj(p.x, p.y));
+      const latlngs = gcjCoords.map(([lng, lat]) => [lat, lng]);
+      if (leafletOverlays.path) {
+        leafletOverlays.path.setLatLngs(latlngs);
+        leafletOverlays.trail.setLatLngs([]);
+        leafletOverlays.relocs.clearLayers();
+      }
+      if (usingAmapSDK && amapOverlays.path) {
+        amapOverlays.path.setPath(gcjCoords);
+        amapOverlays.trail.setPath([]);
+        amapOverlays.relocRings.forEach(r => amapInstance.remove(r));
+        amapOverlays.relocRings = [];
+      }
+    }
+
+    /* =====================================================================
+       6. Right Pane — Synchronized Three.js 3D Digital Twin
+    ===================================================================== */
+    function initThreeTwin() {
+      const host = document.getElementById('threeHost');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xEEF2F6);
+      scene.fog = new THREE.Fog(0xEEF2F6, 220, 620);
+
+      camera = new THREE.PerspectiveCamera(46, host.clientWidth / host.clientHeight, 0.5, 1200);
+      camera.position.set(145, 132, -165);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(host.clientWidth, host.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      host.appendChild(renderer.domElement);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.target.set(0, 4, -45); // ENU (E=0, N=45, U=4) -> Three (x=E, y=U, z=-N)
+
+      // Daylight + Ambient
+      const hemi = new THREE.HemisphereLight(0xF0F7FF, 0xCBD5E1, 0.95);
+      scene.add(hemi);
+      const sun = new THREE.DirectionalLight(0xFFFDF5, 1.35);
+      sun.position.set(140, 210, 90);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.left = -200;
+      sun.shadow.camera.right = 200;
+      sun.shadow.camera.top = 200;
+      sun.shadow.camera.bottom = -200;
+      scene.add(sun);
+
+      // Metric ground plane & subtle grid
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(520, 520),
+        new THREE.MeshStandardMaterial({ color: 0xE7E5DC, roughness: 0.95 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(-10, -0.05, -52);
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(380, 38, 0xCBD5E1, 0xDCDAD2);
+      grid.position.set(-10, 0.01, -52);
+      scene.add(grid);
+
+      // Central Roundabout Plaza Landmark
+      const rb = manifest.navigation.landmarks_m.roundabout;
+      if (rb) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(11, 17, 48),
+          new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.9, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(rb[0], 0.04, -rb[1]);
+        scene.add(ring);
+
+        const lawn = new THREE.Mesh(
+          new THREE.CircleGeometry(11, 40),
+          new THREE.MeshStandardMaterial({ color: 0x86A97A, roughness: 0.95 })
+        );
+        lawn.rotation.x = -Math.PI / 2;
+        lawn.position.set(rb[0], 0.05, -rb[1]);
+        scene.add(lawn);
+      }
+
+      // Extrude all 12 Calibrated Buildings from campus_manifest.json
+      // Mapping: Blender ENU (E, N, U) -> Three.js (x = E, y = U, z = -N)
+      for (const b of manifest.buildings) {
+        const pts = b.footprint_m;
+        if (!pts || pts.length < 3) continue;
+        const shape = new THREE.Shape();
+        // Shape lives in XY plane; after rotateX(-PI/2), (sx, sy) -> (sx, 0, -sy) == (E, 0, -N)
+        shape.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
+        shape.closePath();
+
+        const h = b.height_estimate_m || 24;
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+        geo.rotateX(-Math.PI / 2);
+
+        const isAtrium = b.name.includes('玻璃中庭');
+        const isResearch = b.name.includes('科研楼');
+        const mat = new THREE.MeshStandardMaterial({
+          color: isAtrium ? 0x38BDF8 : (isResearch ? 0xF8FAFC : 0xE2E8F0),
+          roughness: isAtrium ? 0.15 : 0.72,
+          metalness: isAtrium ? 0.2 : 0.05,
+          transparent: isAtrium,
+          opacity: isAtrium ? 0.48 : 1.0
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = !isAtrium;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+
+        // Crisp architectural edges
+        const edges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(geo, 28),
+          new THREE.LineBasicMaterial({ color: isResearch ? 0x0E7490 : 0x64748B, transparent: true, opacity: 0.35 })
+        );
+        scene.add(edges);
+      }
+
+      // Draw all 130 3D navigation graph edges (multi-floor!)
+      const edgePositions = [];
+      for (const e of manifest.navigation.edges) {
+        const a = waypoints[e.start], b = waypoints[e.end];
+        if (!a || !b) continue;
+        edgePositions.push(a[0], a[2] + 0.18, -a[1], b[0], b[2] + 0.18, -b[1]);
+      }
+      const edgeGeo = new THREE.BufferGeometry();
+      edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePositions, 3));
+      scene.add(new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0x0E7490, transparent: true, opacity: 0.3 })));
+
+      // Draw clickable 124 3D Waypoint Spheres
+      const nodeGeo = new THREE.SphereGeometry(0.65, 12, 12);
+      const mat1F = new THREE.MeshStandardMaterial({ color: 0x0E7490, roughness: 0.4 });
+      const mat3F = new THREE.MeshStandardMaterial({ color: 0x7C3AED, roughness: 0.4 });
+      for (const [name, [e, n, u]] of Object.entries(waypoints)) {
+        const sp = new THREE.Mesh(nodeGeo, u > 5 ? mat3F : mat1F);
+        sp.position.set(e, u + 0.45, -n);
+        sp.userData.waypointName = name;
+        scene.add(sp);
+        threeNodeMeshes.push(sp);
+      }
+
+      // Stylized 3D Unitree Go2 (Real = Terracotta, Twin = Cyan Wireframe Ghost)
+      threeGo2Real = buildGo2Mesh(0xC2410C, 0x1E293B, false);
+      threeGo2Twin = buildGo2Mesh(0x06B6D4, 0x0E7490, true);
+      scene.add(threeGo2Twin);
+      scene.add(threeGo2Real);
+
+      // Click picking in 3D view
+      let downPos = null;
+      renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
+      renderer.domElement.addEventListener('pointerup', e => {
+        if (!downPos || Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(threeNodeMeshes);
+        if (hits.length > 0) handleWaypointPick(hits[0].object.userData.waypointName);
+      });
+
+      window.addEventListener('resize', onResize);
+    }
+
+    function buildGo2Mesh(bodyColor, accentColor, ghost) {
+      const g = new THREE.Group();
+      const matBody = new THREE.MeshStandardMaterial({
+        color: bodyColor, roughness: 0.35, metalness: 0.25,
+        transparent: ghost, opacity: ghost ? 0.38 : 1.0, wireframe: ghost
+      });
+      const matAcc = new THREE.MeshStandardMaterial({
+        color: accentColor, roughness: 0.5, transparent: ghost, opacity: ghost ? 0.4 : 1.0
+      });
+      // Scaled slightly (2.2x) so robot is clearly visible at campus scale
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 0.72), matBody);
+      body.position.y = 0.85;
+      body.castShadow = !ghost;
+      g.add(body);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.52), matAcc);
+      head.position.set(0.82, 0.9, 0);
+      g.add(head);
+      for (const [lx, lz] of [[0.52, 0.28], [0.52, -0.28], [-0.52, 0.28], [-0.52, -0.28]]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.75, 8), matAcc);
+        leg.position.set(lx, 0.38, lz);
+        g.add(leg);
+      }
+      return g;
+    }
+
+    function renderRouteOnThree() {
+      if (threePathLine) scene.remove(threePathLine);
+      if (threeTrailLine) scene.remove(threeTrailLine);
+      threeRelocRings.forEach(r => scene.remove(r));
+      threeRelocRings = [];
+
+      const pts = activePathPoints.map(p => new THREE.Vector3(p.x, p.z + 0.35, -p.y));
+      if (pts.length >= 2) {
+        const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.15);
+        const tube = new THREE.TubeGeometry(curve, Math.min(260, pts.length * 8), 0.32, 8, false);
+        threePathLine = new THREE.Mesh(
+          tube,
+          new THREE.MeshBasicMaterial({ color: 0x06B6D4, transparent: true, opacity: 0.85 })
+        );
+        scene.add(threePathLine);
+      }
+    }
+
+    function spawnRelocRing(x, y, z) {
+      // Three.js Indigo Ring
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.4, 2.2, 32),
+        new THREE.MeshBasicMaterial({ color: 0x4338CA, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, z + 0.25, -y);
+      ring.userData.born = performance.now();
+      scene.add(ring);
+      threeRelocRings.push(ring);
+
+      // Map Ring
+      const [lng, lat] = enuToGcj(x, y);
+      if (leafletOverlays.relocs) {
+        L.circle([lat, lng], { radius: 4.5, color: '#4338CA', weight: 2, fillColor: '#6366F1', fillOpacity: 0.18 })
+          .addTo(leafletOverlays.relocs);
+      }
+      if (usingAmapSDK && amapInstance) {
+        const c = new AMap.Circle({ center: [lng, lat], radius: 4.5, strokeColor: '#4338CA', strokeWeight: 2, fillColor: '#6366F1', fillOpacity: 0.2 });
+        amapInstance.add(c);
+        amapOverlays.relocRings.push(c);
+      }
+    }
+
+    /* =====================================================================
+       7. Closed-Loop Animation & Telemetry Sync
+    ===================================================================== */
+    function sampleRoute(dist) {
+      if (activePathPoints.length === 0) return { x: 0, y: 0, z: 0, yaw: 0, node: '—' };
+      const d = Math.max(0, Math.min(totalMeters, dist));
+      let idx = 0;
+      for (let i = 1; i < pathCumLen.length; i++) {
+        if (pathCumLen[i] >= d) { idx = i - 1; break; }
+        idx = i - 1;
+      }
+      const p0 = activePathPoints[idx];
+      const p1 = activePathPoints[Math.min(activePathPoints.length - 1, idx + 1)];
+      const segLen = Math.max(1e-5, pathCumLen[idx + 1] - pathCumLen[idx]);
+      const t = Math.max(0, Math.min(1, (d - pathCumLen[idx]) / segLen));
+      return {
+        x: p0.x + (p1.x - p0.x) * t,
+        y: p0.y + (p1.y - p0.y) * t,
+        z: p0.z + (p1.z - p0.z) * t,
+        yaw: Math.atan2(p1.y - p0.y, p1.x - p0.x),
+        node: t < 0.5 ? p0.node : p1.node
+      };
+    }
+
+    let lastFrameTime = performance.now();
+    function animateLoop(now) {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min(0.08, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (playing && !wsConnected && totalMeters > 0) {
+        const stepM = 3.2 * speedMult * dt; // simulated Go2 travel speed
+        progressMeters += stepM;
+        distSinceReloc += stepM;
+
+        // Accumulate physical odom drift
+        const s = sampleRoute(progressMeters);
+        const driftScale = stepM * driftRate;
+        driftVec.x += Math.cos(s.yaw + Math.PI / 2) * driftScale * 0.85;
+        driftVec.y += Math.sin(s.yaw + Math.PI / 2) * driftScale * 0.85;
+
+        // Periodic low-frequency GPT RGB relocalization
+        if (relocIntervalM > 0 && distSinceReloc >= relocIntervalM) {
+          driftVec.x *= 0.08;
+          driftVec.y *= 0.08;
+          distSinceReloc = 0;
+          relocCount++;
+          spawnRelocRing(s.x, s.y, s.z);
+        }
+
+        twinPose = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
+        realPose = { x: s.x + driftVec.x, y: s.y + driftVec.y, z: s.z, yaw: s.yaw };
+        realTrailENU.push([realPose.x, realPose.y, realPose.z]);
+        if (realTrailENU.length > 600) realTrailENU.shift();
+
+        if (progressMeters >= totalMeters) {
+          progressMeters = totalMeters;
+          playing = false;
+          document.getElementById('playBtn').textContent = '▶ 重新运行';
+        }
+        updateRobotVisuals(s.node);
+      }
+
+      // Pulse reloc rings in 3D
+      for (const ring of threeRelocRings) {
+        const age = (now - ring.userData.born) / 1000;
+        const pulse = 1 + 0.25 * Math.sin(age * 3.5);
+        ring.scale.set(pulse, pulse, 1);
+      }
+
+      // Camera Follow mode
+      if (cameraMode === 'follow' && threeGo2Real) {
+        const target = new THREE.Vector3(realPose.x, realPose.z + 1.5, -realPose.y);
+        controls.target.lerp(target, 0.12);
+        const behind = new THREE.Vector3(
+          realPose.x - Math.cos(realPose.yaw) * 26,
+          realPose.z + 22,
+          -(realPose.y - Math.sin(realPose.yaw) * 26)
+        );
+        camera.position.lerp(behind, 0.08);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    function updateRobotVisuals(nodeName = startNode) {
+      // Three.js positions
+      if (threeGo2Twin) {
+        threeGo2Twin.position.set(twinPose.x, twinPose.z, -twinPose.y);
+        threeGo2Twin.rotation.y = twinPose.yaw;
+      }
+      if (threeGo2Real) {
+        threeGo2Real.position.set(realPose.x, realPose.z, -realPose.y);
+        threeGo2Real.rotation.y = realPose.yaw;
+      }
+
+      // Map positions
+      const [tLng, tLat] = enuToGcj(twinPose.x, twinPose.y);
+      const [rLng, rLat] = enuToGcj(realPose.x, realPose.y);
+      if (leafletOverlays.go2Twin) {
+        leafletOverlays.go2Twin.setLatLng([tLat, tLng]);
+        leafletOverlays.go2Real.setLatLng([rLat, rLng]);
+        if (realTrailENU.length > 1) {
+          leafletOverlays.trail.setLatLngs(realTrailENU.map(([x, y]) => {
+            const [lg, lt] = enuToGcj(x, y); return [lt, lg];
+          }));
+        }
+      }
+      if (usingAmapSDK && amapOverlays.go2Twin) {
+        amapOverlays.go2Twin.setCenter([tLng, tLat]);
+        amapOverlays.go2Real.setCenter([rLng, rLat]);
+        if (realTrailENU.length > 1) {
+          amapOverlays.trail.setPath(realTrailENU.map(([x, y]) => enuToGcj(x, y)));
+        }
+      }
+
+      // Telemetry readout
+      const driftM = Math.hypot(realPose.x - twinPose.x, realPose.y - twinPose.y);
+      document.getElementById('teleGcj').textContent = `${rLng.toFixed(6)}, ${rLat.toFixed(6)}`;
+      document.getElementById('teleEnu').textContent = `${realPose.x.toFixed(1)}, ${realPose.y.toFixed(1)}, ${realPose.z.toFixed(1)} m`;
+      const floorStr = realPose.z > 5 ? '3F 室内' : (realPose.z > 0.35 ? '1F 广场/大厅' : '1F 室外园区');
+      document.getElementById('teleNode').textContent = `${nodeName} (${floorStr})`;
+      document.getElementById('twinFloorBadge').textContent = realPose.z > 5 ? '3F INDOOR LAB' : '1F CAMPUS';
+
+      const driftEl = document.getElementById('teleDrift');
+      driftEl.textContent = `${driftM.toFixed(2)} m · ${relocCount} 次`;
+      driftEl.style.color = driftM < 0.45 ? 'var(--ok)' : (driftM < 1.2 ? '#B45309' : '#B91C1C');
+    }
+
+    function onResize() {
+      const host = document.getElementById('threeHost');
+      if (renderer && camera && host) {
+        camera.aspect = host.clientWidth / host.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(host.clientWidth, host.clientHeight);
+      }
+      if (leafletMap) leafletMap.invalidateSize();
+    }
+
+    /* =====================================================================
+       8. UI Event Handlers (Exposed on window)
+    ===================================================================== */
+    function handleWaypointPick(name) {
+      if (pickMode === 'start') {
+        startNode = name;
+        document.getElementById('mapHint').textContent = `已设起点：${name} → 终点：${goalNode}（已自动更新最短路径）`;
+      } else {
+        goalNode = name;
+        document.getElementById('mapHint').textContent = `起点：${startNode} → 已设终点：${name}（已自动更新最短路径）`;
+      }
+      const route = computeShortestPath(startNode, goalNode);
+      if (route.length >= 2) {
+        setActiveRoute(route);
+      } else {
+        document.getElementById('mapHint').textContent = `无法从 ${startNode} 连通到 ${goalNode}，请换选其他节点。`;
+      }
+    }
+
+    window.applyPreset = function(key) {
+      if (key === 'planned') {
+        setActiveRoute(manifest.navigation.planned_path);
+      } else if (key === 'indoor_outdoor') {
+        setActiveRoute(computeShortestPath('lab', 'gate view'));
+      } else if (key === 'research_hall') {
+        setActiveRoute(computeShortestPath('glass doors', 'oval hall view'));
+      } else if (key === 'walkthrough') {
+        const wt = manifest.navigation.walkthrough || [];
+        setActiveRoute(wt.map(w => w.node), wt);
+      }
+    };
+
+    window.togglePlay = function() {
+      if (progressMeters >= totalMeters) resetPlayback();
+      playing = !playing;
+      document.getElementById('playBtn').textContent = playing ? '⏸ 暂停' : '▶ 继续运行';
+    };
+
+    window.resetPlayback = function() {
+      playing = false;
+      progressMeters = 0;
+      distSinceReloc = 0;
+      relocCount = 1;
+      driftVec = { x: 0, y: 0 };
+      realTrailENU = [];
+      const s = sampleRoute(0);
+      twinPose = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
+      realPose = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
+      document.getElementById('playBtn').textContent = '▶ 开始运行';
+      if (leafletOverlays.trail) leafletOverlays.trail.setLatLngs([]);
+      if (usingAmapSDK && amapOverlays.trail) amapOverlays.trail.setPath([]);
+      updateRobotVisuals(s.node);
+    };
+
+    window.cycleSpeed = function() {
+      speedMult = speedMult === 1 ? 2 : (speedMult === 2 ? 5 : 1);
+      document.getElementById('speedBtn').textContent = `速度 ${speedMult}×`;
+    };
+
+    window.triggerGptReloc = function() {
+      driftVec.x *= 0.05;
+      driftVec.y *= 0.05;
+      distSinceReloc = 0;
+      relocCount++;
+      realPose.x = twinPose.x + driftVec.x;
+      realPose.y = twinPose.y + driftVec.y;
+      spawnRelocRing(twinPose.x, twinPose.y, twinPose.z);
+      updateRobotVisuals(sampleRoute(progressMeters).node);
+    };
+
+    window.updateDriftRate = function(v) {
+      driftRate = parseFloat(v) / 100;
+      document.getElementById('driftLabel').textContent = `${parseFloat(v).toFixed(1)}%`;
+    };
+
+    window.updateRelocInterval = function(v) {
+      relocIntervalM = parseInt(v, 10);
+      document.getElementById('relocLabel').textContent = relocIntervalM === 0 ? '关闭' : `${relocIntervalM} m`;
+      const tag = document.getElementById('loopStateTag');
+      if (relocIntervalM === 0) {
+        tag.textContent = '⚠ 纯开环（无校准）';
+        tag.style.color = 'var(--real)';
+      } else {
+        tag.textContent = `● 闭环开启（每 ${relocIntervalM}m 校准）`;
+        tag.style.color = 'var(--ok)';
+      }
+    };
+
+    window.setPickMode = function(mode) {
+      pickMode = mode;
+      document.getElementById('pickGoalBtn').classList.toggle('active', mode === 'goal');
+      document.getElementById('pickStartBtn').classList.toggle('active', mode === 'start');
+    };
+
+    window.setAmapLayer = function(layer) {
+      currentLayer = layer;
+      document.getElementById('layerSat').classList.toggle('active', layer === 'satellite');
+      document.getElementById('layerVec').classList.toggle('active', layer === 'vector');
+      if (leafletMap) {
+        if (layer === 'satellite') {
+          leafletMap.removeLayer(leafletLayers.vector);
+          leafletLayers.satellite.addTo(leafletMap);
+        } else {
+          leafletMap.removeLayer(leafletLayers.satellite);
+          leafletLayers.vector.addTo(leafletMap);
+        }
+      }
+      if (usingAmapSDK && amapInstance) {
+        amapInstance.setLayers(layer === 'satellite' ? [amapLayers.sat, amapLayers.road] : [AMap.createDefaultLayer()]);
+      }
+    };
+
+    window.setCameraMode = function(mode) {
+      cameraMode = mode;
+      ['camOrbit', 'camFollow', 'camTop', 'camResearch'].forEach(id => document.getElementById(id).classList.remove('active'));
+      const btnMap = { orbit: 'camOrbit', follow: 'camFollow', top: 'camTop', research: 'camResearch' };
+      document.getElementById(btnMap[mode]).classList.add('active');
+
+      if (mode === 'top') {
+        camera.position.set(-10, 290, -52);
+        controls.target.set(-10, 0, -52);
+      } else if (mode === 'research') {
+        camera.position.set(2, 16, -24);
+        controls.target.set(36, 8, -46);
+      } else if (mode === 'orbit') {
+        camera.position.set(110, 125, -145);
+        controls.target.set(0, 4, -45);
+      }
+    };
+
+    window.queryAmapWalking = function() {
+      if (!usingAmapSDK || !window.AMap) {
+        openModal('amapModal');
+        return;
+      }
+      if (!activePathPoints.length) return;
+      const p0 = activePathPoints[0];
+      const p1 = activePathPoints[activePathPoints.length - 1];
+      const [sLng, sLat] = enuToGcj(p0.x, p0.y);
+      const [gLng, gLat] = enuToGcj(p1.x, p1.y);
+      const walking = new AMap.Walking({ map: amapInstance, hideMarkers: true });
+      walking.search([sLng, sLat], [gLng, gLat], (status, result) => {
+        if (status === 'complete' && result.routes?.length) {
+          const d = result.routes[0].distance;
+          document.getElementById('mapHint').textContent = `高德步行规划距离：${d} m vs Twin 内部精算路径：${totalMeters.toFixed(1)} m`;
+        } else {
+          document.getElementById('mapHint').textContent = '高德步行 API 未返回园区内部道路，体现 Twin as Policy 室内外细粒度建图优势。';
+        }
+      });
+    };
+
+    window.openModal = id => document.getElementById(id).classList.add('open');
+    window.closeModal = id => document.getElementById(id).classList.remove('open');
+
+    window.saveAndLoadAmapSDK = function() {
+      const key = document.getElementById('amapKeyInput').value.trim();
+      const sec = document.getElementById('amapSecInput').value.trim();
+      if (!key) { alert('请填写高德 Web JS API Key'); return; }
+      localStorage.setItem('twin_amap_key', key);
+      localStorage.setItem('twin_amap_sec', sec);
+      closeModal('amapModal');
+      loadAmapSDK(key, sec);
+    };
+
+    window.clearAmapKey = function() {
+      localStorage.removeItem('twin_amap_key');
+      localStorage.removeItem('twin_amap_sec');
+      location.reload();
+    };
+
+    window.connectWS = function() {
+      const url = document.getElementById('wsUrlInput').value.trim();
+      if (!url) return;
+      try {
+        if (ws) ws.close();
+        ws = new WebSocket(url);
+        ws.onopen = () => {
+          wsConnected = true;
+          document.getElementById('syncRateTag').textContent = '● 5G LIVE WS';
+          document.getElementById('wsBtn').classList.add('active');
+          closeModal('wsModal');
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (typeof msg.lng === 'number' && typeof msg.lat === 'number') {
+              const [e, n] = gcjToEnu(msg.lng, msg.lat);
+              realPose = { x: e, y: n, z: msg.z || 0, yaw: msg.yaw || 0 };
+            } else if (typeof msg.x === 'number' && typeof msg.y === 'number') {
+              realPose = { x: msg.x, y: msg.y, z: msg.z || 0, yaw: msg.yaw || 0 };
+            }
+            realTrailENU.push([realPose.x, realPose.y, realPose.z]);
+            updateRobotVisuals('5G LIVE');
+          } catch (_) {}
+        };
+        ws.onclose = () => {
+          wsConnected = false;
+          document.getElementById('syncRateTag').textContent = '50 Hz SIM';
+          document.getElementById('wsBtn').classList.remove('active');
+        };
+      } catch (e) {
+        alert('WebSocket 连接失败：' + e.message);
+      }
+    };
+
+    window.disconnectWS = function() {
+      if (ws) ws.close();
+      wsConnected = false;
+      closeModal('wsModal');
+    };
+
+    window.exportRouteGeoJSON = function() {
+      const payload = {
+        site: manifest.site,
+        coord_system: 'GCJ-02 + ENU_m',
+        start: startNode,
+        goal: goalNode,
+        total_length_m: Number(totalMeters.toFixed(2)),
+        waypoints: activePathPoints.map(p => {
+          const [lng, lat] = enuToGcj(p.x, p.y);
+          return { node: p.node, enu_m: [Number(p.x.toFixed(3)), Number(p.y.toFixed(3)), Number(p.z.toFixed(3))], gcj02: [Number(lng.toFixed(7)), Number(lat.toFixed(7))] };
+        })
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `twin_as_policy_route_${startNode}_to_${goalNode}.json`;
+      a.click();
+    };
+
+    boot();
+  </script>
+</body>
+</html>
