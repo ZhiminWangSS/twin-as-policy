@@ -1,6 +1,6 @@
 """
 Export:
-1. tsinghua_info_harbor_web.glb (Draco + WebP compressed high-res campus twin with baked Round-3 PBR ground textures, static Go2/route removed for dynamic Three.js simulation).
+1. tsinghua_info_harbor_web.glb (Draco + WebP compressed high-res campus twin with baked PBR indoor and outdoor finishes, static Go2/route removed for dynamic Three.js simulation).
 2. traversability_grid.json & traversability_overlay.png (real 3D BVH raycast traversability classification across the 352.96m x 352.96m Amap-calibrated campus).
 """
 import base64
@@ -13,7 +13,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import numpy as np
 
-BASE = Path("/Users/zhiminwang/Documents/workplace/mmlab/研究方向/VLN/sites/twin-as-policy/blender_tsinghua_harbor")
+BASE = Path(__file__).resolve().parent
 MANIFEST = json.loads((BASE / "campus_manifest.json").read_text(encoding="utf-8"))
 
 # =========================================================================
@@ -288,18 +288,61 @@ for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
 print("Removed static overlay meshes for dynamic web viewer:", removed, flush=True)
 
+# Keep new lettering with the geometry that the viewer already sections.
+# Bake local text transforms into their host batch, retaining the old sign nodes.
+hosts = [bpy.data.objects[name] for name in (
+    'L01 • marble lobby, runners, lift cabin', 'L03 • lab suite and corridor',
+    'Atrium • spider glazing and layered threshold')]
+original = {'Sign • 1', 'Sign • 3', 'Sign • 力合', 'Sign • Leaguer'}
+for host,low,high in [(hosts[0],0,6),(hosts[1],6,14)]:
+    bpy.ops.object.select_all(action='DESELECT')
+    lettering = [o for o in bpy.data.objects if o.name.startswith('Sign • ')
+                 and o.name not in original and low <= o.location.z < high
+                 and o.get('semantic_collection','').startswith('02 ')]
+    if lettering:
+        for obj in lettering+[host]:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active=host
+        assert 'FINISHED' in bpy.ops.object.join()
 out_web_glb = BASE / "tsinghua_info_harbor_web.glb"
+temp_path=BASE/'work'/'indoor_compressed.glb'
+temp_path.parent.mkdir(exist_ok=True)
 bpy.ops.export_scene.gltf(
-    filepath=str(out_web_glb),
+    filepath=str(temp_path),
     export_format="GLB",
     export_image_format="WEBP",
     export_image_quality=82,
     export_draco_mesh_compression_enable=True,
     export_draco_mesh_compression_level=6,
-    export_draco_position_quantization=14,
+    export_draco_position_quantization=16,
     export_draco_normal_quantization=10,
-    export_draco_texcoord_quantization=12,
+    export_draco_texcoord_quantization=15,
     export_apply=True,
 )
+# Three.js treats material.name as a section/picking class. glTF allows
+# different materials to share a name. Each retains its own PBR maps and ID.
+raw=temp_path.read_bytes()
+json_size=struct.unpack_from('<I',raw,12)[0]
+doc=json.loads(raw[20:20+json_size])
+classes={
+    'labCarpet':'mortar','greyMarble':'marble','darkInlay':'marble',
+    'polishedTile':'marble','stairRock':'stone','visionGlass':'clear',
+    'railGreen':'silver','corridorLiner':'steel','corridorSlats':'silver',
+    'corridorPlaster':'silver','corridorBezel':'steel','downLED':'halo',
+    'cabCeiling':'halo','cabLight':'halo'}
+for m in doc['materials']:
+    key=m['name']
+    if key in classes:
+        m.setdefault('extras',{})['finish']=key
+        m['name']=classes[key]
+assert {'EXT_texture_webp','KHR_draco_mesh_compression'} <= set(doc['extensionsUsed'])
+assert all(im['mimeType']=='image/webp' for im in doc['images'])
+names={n['name'] for n in doc['nodes']}
+assert original <= names and all(o.name in names for o in hosts)
+payload=json.dumps(doc,ensure_ascii=False,separators=(',',':')).encode()
+payload+=b' '*(-len(payload)%4)
+bin_chunk=raw[20+json_size:]
+temp_path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,20+len(payload)+len(bin_chunk),len(payload),b'JSON')+payload+bin_chunk)
+temp_path.replace(out_web_glb)
 size_mb = out_web_glb.stat().st_size / (1024 * 1024)
 print(f"Exported {out_web_glb.name}: {size_mb:.2f} MB", flush=True)

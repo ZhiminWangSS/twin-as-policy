@@ -69,6 +69,7 @@
     "video": "d7fadc463ca1ef2100982d0705ed649c.mp4",
     "duration_s": 458.97,
     "limitations": "Manually digitised map, local scale and visual estimates. No camera GPS, survey or metric SLAM. 北2门 assignment inferred. Heights, terrain, indoor layout and individual clearances are hypotheses. Context outside campus schematic.",
+    "indoor_frames": "work/indoor_frames/NNN.jpg at 2 s intervals, 0–140 and 380–458. Floor levels and route fixed. Room numbers, concealed rooms, secondary signage and furniture dimensions inferred.",
     "references": {
       "11–19": "gallery, spiral stair and space frame",
       "21–28": "plaza, gardens, roundabout",
@@ -735,21 +736,106 @@
         900
       ]
     },
-    "atrium": {
+    "indoor_lab": {
       "eye": [
-        49.64825732226711,
-        45.035212846785605,
-        10.46
+        52.44082416170277,
+        62.80780045937833,
+        10.26
       ],
       "target": [
-        41.29573666811993,
-        33.88013334361555,
-        4.3
+        45.9823888449086,
+        60.97446654031559,
+        9.290000000000001
       ],
-      "lens_mm": 15,
+      "lens_mm": 17,
       "resolution_px": [
-        1600,
-        900
+        1280,
+        720
+      ]
+    },
+    "indoor_corridor": {
+      "eye": [
+        56.51196854791882,
+        57.75104424747909,
+        10.21
+      ],
+      "target": [
+        56.2078117760839,
+        48.8961253512866,
+        9.3
+      ],
+      "lens_mm": 20,
+      "resolution_px": [
+        1280,
+        720
+      ]
+    },
+    "atrium": {
+      "eye": [
+        43.918811973749186,
+        29.01425517630532,
+        9.14
+      ],
+      "target": [
+        41.033546336551325,
+        31.578773695487527,
+        5.44
+      ],
+      "lens_mm": 14,
+      "resolution_px": [
+        1280,
+        720
+      ]
+    },
+    "indoor_lobby": {
+      "eye": [
+        36.1250715469264,
+        36.96926302759984,
+        2.04
+      ],
+      "target": [
+        48.43202991531094,
+        37.147520478635805,
+        2.35
+      ],
+      "lens_mm": 17,
+      "resolution_px": [
+        1280,
+        720
+      ]
+    },
+    "lift_hall": {
+      "eye": [
+        56.47439859187088,
+        39.29780094180509,
+        10.33
+      ],
+      "target": [
+        58.441225759018856,
+        41.931294988612244,
+        10.06
+      ],
+      "lens_mm": 17,
+      "resolution_px": [
+        1280,
+        720
+      ]
+    },
+    "lift_car": {
+      "eye": [
+        58.216205703114696,
+        42.8109915126709,
+        1.8699999999999999
+      ],
+      "target": [
+        61.363688723088345,
+        42.68509219187196,
+        1.74
+      ],
+      "lens_mm": 19,
+      "resolution_px": [
+        1280,
+        720
       ]
     }
   },
@@ -3019,8 +3105,13 @@
       "checked_points": 5558,
       "flags": [],
       "stair_center_rays": 56,
-      "max_tread_center_z_error_m": 0.0040003585815426845,
-      "method": "Sample interval at most 0.085 m. Downward center ray (+0.16 to -0.18 m from expected z), then two radius 0.234 m proximity tests 0.265 and 0.455 m above support against static batch surfaces. Excludes lettering, overlay, stairs, lift and dynamic obstacles. Not a swept body, gait or slope certificate."
+      "max_tread_center_z_error_m": 4.5776367230132564e-07,
+      "method": "Sample interval at most 0.085 m. Downward center ray (+0.16 to -0.18 m from expected z), then two radius 0.234 m proximity tests 0.265 and 0.455 m above support against static batch surfaces. Excludes lettering, overlay, stairs, lift and dynamic obstacles. Not a swept body, gait or slope certificate.",
+      "additional_indoor_check": {
+        "positions": 2841,
+        "flags": [],
+        "method": "Four 0.22 m radius proximity tests at 0.50, 0.87, 1.24, 1.61 m above interpolated waypoints for edges at or above lobby height, including spiral but excluding vertical lift transfer."
+      }
     }
   }
 }
