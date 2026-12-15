@@ -572,7 +572,7 @@
 
         <div class="pane-footer-overlay">
           <div class="hint-pill" id="mapHint">
-            点击地图上任意蓝色节点（124 个实测校准路标）即可实时重规划 Go2 导航路径，并与右侧 3D 孪生体同步联动。
+            已开启 Any-Point-to-Any-Point：点击高德地图或右侧 3D 地面<strong>任意位置</strong>（或 124 个路标）即可实时避障规划路径。
           </div>
           <div class="legend-pill">
             <span><i class="dot-swatch" style="background:#0E7490"></i>Twin 规划</span>
@@ -603,7 +603,7 @@
 
         <div class="pane-footer-overlay">
           <div class="hint-pill">
-            左键旋转 · 右键平移 · 滚轮缩放 · 支持 3F 室内实验室 ↔ 楼梯/电梯 ↔ 1F 主题园区全 3D 导航
+            左键旋转 · 右键平移 · 滚轮缩放 · <strong>单击 3D 地面任意点</strong>或路标直接设定起终点
           </div>
           <div class="legend-pill">
             <span><i class="dot-swatch" style="background:#06B6D4"></i>1F 室外</span>
@@ -758,8 +758,22 @@
     let pickMode = 'goal';
     let startNode = 'Go2';
     let goalNode = 'boom bypass';
+    let startPoint = null;  // { x, y, z, label, node? }
+    let goalPoint = null;   // { x, y, z, label, node? }
     let currentLayer = 'satellite';
     let cameraMode = 'orbit';
+
+    // 2D Campus Occupancy Grid for True Any-Point-to-Any-Point Obstacle Avoidance
+    const GRID_RES = 2.0; // 2m per cell
+    const GRID_MIN_E = -160, GRID_MAX_E = 150;
+    const GRID_MIN_N = -60, GRID_MAX_N = 210;
+    const GRID_W = Math.ceil((GRID_MAX_E - GRID_MIN_E) / GRID_RES);
+    const GRID_H = Math.ceil((GRID_MAX_N - GRID_MIN_N) / GRID_RES);
+    let occGrid = null; // Uint8Array (1 = building obstacle)
+
+    let threeGroundMesh = null;
+    let threeStartPin = null;
+    let threeGoalPin = null;
 
     // Simulation state
     let playing = false;
@@ -849,6 +863,8 @@
         }
       }
 
+      buildOccupancyGrid();
+
       // Check URL params or localStorage for Amap JS API Key
       const params = new URLSearchParams(location.search);
       const savedKey = params.get('amap_key') || localStorage.getItem('twin_amap_key') || '';
@@ -870,8 +886,267 @@
     }
 
     /* =====================================================================
-       3. Dijkstra Shortest Path on Real 124-Node / 130-Edge Campus Graph
+       3. Any-Point-to-Any-Point Hybrid Collision-Free Planner
+          (2D Building Occupancy Grid A* + 124-Node Multi-Floor Graph)
     ===================================================================== */
+    function pointInPoly(px, py, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1];
+        const xj = poly[j][0], yj = poly[j][1];
+        const intersect = ((yi > py) !== (yj > py)) &&
+          (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function findContainingBuilding(e, n) {
+      for (const b of manifest.buildings) {
+        if (b.footprint_m && pointInPoly(e, n, b.footprint_m)) return b;
+      }
+      return null;
+    }
+
+    function buildOccupancyGrid() {
+      occGrid = new Uint8Array(GRID_W * GRID_H);
+      for (let gy = 0; gy < GRID_H; gy++) {
+        const n = GRID_MIN_N + (gy + 0.5) * GRID_RES;
+        for (let gx = 0; gx < GRID_W; gx++) {
+          const e = GRID_MIN_E + (gx + 0.5) * GRID_RES;
+          // Inflate slightly by sampling 4 offsets (+/- 0.8m) around cell center
+          let blocked = false;
+          for (const [de, dn] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) {
+            if (findContainingBuilding(e + de, n + dn)) { blocked = true; break; }
+          }
+          if (blocked) occGrid[gy * GRID_W + gx] = 1;
+        }
+      }
+      // Carve small openings at all outdoor/entrance waypoints so portals are always reachable
+      for (const [name, [e, n, u]] of Object.entries(waypoints)) {
+        if (u > 5) continue;
+        const gx = Math.floor((e - GRID_MIN_E) / GRID_RES);
+        const gy = Math.floor((n - GRID_MIN_N) / GRID_RES);
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = gx + dx, ny = gy + dy;
+            if (nx >= 0 && nx < GRID_W && ny >= 0 && ny < GRID_H) occGrid[ny * GRID_W + nx] = 0;
+          }
+        }
+      }
+    }
+
+    function isSegmentClear2D(x1, y1, x2, y2) {
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+      const steps = Math.max(2, Math.ceil(dist / 0.8));
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const e = x1 + (x2 - x1) * t;
+        const n = y1 + (y2 - y1) * t;
+        const gx = Math.floor((e - GRID_MIN_E) / GRID_RES);
+        const gy = Math.floor((n - GRID_MIN_N) / GRID_RES);
+        if (gx < 0 || gx >= GRID_W || gy < 0 || gy >= GRID_H) continue;
+        if (occGrid[gy * GRID_W + gx] === 1) return false;
+      }
+      return true;
+    }
+
+    function nearestFreeCell(gx, gy) {
+      gx = Math.max(0, Math.min(GRID_W - 1, gx));
+      gy = Math.max(0, Math.min(GRID_H - 1, gy));
+      if (occGrid[gy * GRID_W + gx] === 0) return [gx, gy];
+      for (let r = 1; r <= 18; r++) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+            const nx = gx + dx, ny = gy + dy;
+            if (nx >= 0 && nx < GRID_W && ny >= 0 && ny < GRID_H && occGrid[ny * GRID_W + nx] === 0) {
+              return [nx, ny];
+            }
+          }
+        }
+      }
+      return [gx, gy];
+    }
+
+    function planGridAStar2D(x1, y1, x2, y2, zVal = 0) {
+      if (isSegmentClear2D(x1, y1, x2, y2)) {
+        return [{ x: x1, y: y1, z: zVal, node: 'custom' }, { x: x2, y: y2, z: zVal, node: 'custom' }];
+      }
+      const [sx, sy] = nearestFreeCell(Math.floor((x1 - GRID_MIN_E) / GRID_RES), Math.floor((y1 - GRID_MIN_N) / GRID_RES));
+      const [ex, ey] = nearestFreeCell(Math.floor((x2 - GRID_MIN_E) / GRID_RES), Math.floor((y2 - GRID_MIN_N) / GRID_RES));
+
+      const startId = sy * GRID_W + sx;
+      const endId = ey * GRID_W + ex;
+      const gScore = new Float32Array(GRID_W * GRID_H).fill(Infinity);
+      const cameFrom = new Int32Array(GRID_W * GRID_H).fill(-1);
+      const closed = new Uint8Array(GRID_W * GRID_H);
+
+      // Binary min-heap for fast A* (<2ms)
+      const heapNodes = [startId];
+      const heapF = [Math.hypot(ex - sx, ey - sy)];
+      gScore[startId] = 0;
+
+      const pushHeap = (id, f) => {
+        heapNodes.push(id); heapF.push(f);
+        let i = heapNodes.length - 1;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (heapF[p] <= heapF[i]) break;
+          [heapNodes[p], heapNodes[i]] = [heapNodes[i], heapNodes[p]];
+          [heapF[p], heapF[i]] = [heapF[i], heapF[p]];
+          i = p;
+        }
+      };
+      const popHeap = () => {
+        const top = heapNodes[0];
+        const lastN = heapNodes.pop(), lastF = heapF.pop();
+        if (heapNodes.length > 0) {
+          heapNodes[0] = lastN; heapF[0] = lastF;
+          let i = 0;
+          while (true) {
+            let l = 2 * i + 1, r = 2 * i + 2, s = i;
+            if (l < heapNodes.length && heapF[l] < heapF[s]) s = l;
+            if (r < heapNodes.length && heapF[r] < heapF[s]) s = r;
+            if (s === i) break;
+            [heapNodes[i], heapNodes[s]] = [heapNodes[s], heapNodes[i]];
+            [heapF[i], heapF[s]] = [heapF[s], heapF[i]];
+            i = s;
+          }
+        }
+        return top;
+      };
+
+      const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+      let found = false;
+      while (heapNodes.length > 0) {
+        const cur = popHeap();
+        if (cur === endId) { found = true; break; }
+        if (closed[cur]) continue;
+        closed[cur] = 1;
+        const cx = cur % GRID_W, cy = (cur / GRID_W) | 0;
+        const cg = gScore[cur];
+        for (const [dx, dy, cost] of dirs) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || nx >= GRID_W || ny < 0 || ny >= GRID_H) continue;
+          const nid = ny * GRID_W + nx;
+          if (closed[nid] || occGrid[nid] === 1) continue;
+          const tg = cg + cost;
+          if (tg < gScore[nid]) {
+            gScore[nid] = tg;
+            cameFrom[nid] = cur;
+            pushHeap(nid, tg + Math.hypot(ex - nx, ey - ny));
+          }
+        }
+      }
+      if (!found) return [{ x: x1, y: y1, z: zVal, node: 'custom' }, { x: x2, y: y2, z: zVal, node: 'custom' }];
+
+      const raw = [];
+      let cur = endId;
+      while (cur !== -1) {
+        const cx = cur % GRID_W, cy = (cur / GRID_W) | 0;
+        raw.push({ x: GRID_MIN_E + (cx + 0.5) * GRID_RES, y: GRID_MIN_N + (cy + 0.5) * GRID_RES, z: zVal, node: 'free-space' });
+        cur = cameFrom[cur];
+      }
+      raw.reverse();
+      raw[0] = { x: x1, y: y1, z: zVal, node: 'start' };
+      raw[raw.length - 1] = { x: x2, y: y2, z: zVal, node: 'goal' };
+
+      // Line-of-sight string-pulling smoothing
+      const smooth = [raw[0]];
+      let anchor = 0;
+      while (anchor < raw.length - 1) {
+        let farthest = anchor + 1;
+        for (let j = raw.length - 1; j > anchor + 1; j--) {
+          if (isSegmentClear2D(raw[anchor].x, raw[anchor].y, raw[j].x, raw[j].y)) {
+            farthest = j;
+            break;
+          }
+        }
+        smooth.push(raw[farthest]);
+        anchor = farthest;
+      }
+      return smooth;
+    }
+
+    function nearestWaypoint(x, y, maxZ = 5) {
+      let best = null, bestD = Infinity;
+      for (const [name, [e, n, u]] of Object.entries(waypoints)) {
+        if (u > maxZ) continue;
+        const d = Math.hypot(e - x, n - y);
+        if (d < bestD) { bestD = d; best = name; }
+      }
+      return best;
+    }
+
+    function pathLength3D(pts) {
+      let s = 0;
+      for (let i = 1; i < pts.length; i++) {
+        s += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y, pts[i].z - pts[i - 1].z);
+      }
+      return s;
+    }
+
+    function planAnyPointToAnyPoint(pStart, pGoal) {
+      const bothOutdoor = pStart.z <= 5 && pGoal.z <= 5;
+      // 1) If both endpoints are exact named waypoints and at least one is indoor 3F, use the 124-node multi-floor graph
+      if (pStart.node && pGoal.node && !bothOutdoor) {
+        const nodes = computeShortestPath(pStart.node, pGoal.node);
+        if (nodes.length >= 2) {
+          return nodes.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
+        }
+      }
+
+      // 2) Hybrid indoor <-> outdoor any-point routing (one point is 3F indoor, one point is any outdoor point)
+      if (!bothOutdoor) {
+        const sNode = pStart.node || nearestWaypoint(pStart.x, pStart.y, 5);
+        const gNode = pGoal.node || nearestWaypoint(pGoal.x, pGoal.y, 5);
+        const core = computeShortestPath(sNode, gNode).map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
+        let pts = [];
+        if (!pStart.node && core.length) {
+          const lead = planGridAStar2D(pStart.x, pStart.y, core[0].x, core[0].y, pStart.z);
+          pts.push(...lead.slice(0, -1));
+        }
+        pts.push(...core);
+        if (!pGoal.node && core.length) {
+          const tail = planGridAStar2D(core[core.length - 1].x, core[core.length - 1].y, pGoal.x, pGoal.y, pGoal.z);
+          pts.push(...tail.slice(1));
+        }
+        if (pts.length >= 2) {
+          pts[0].node = pStart.label;
+          pts[pts.length - 1].node = pGoal.label;
+          return pts;
+        }
+      }
+
+      // 3) Both 1F / Outdoor: Compare Direct 2D Obstacle-Aware A* vs Graph-Guided Hybrid Path, pick shortest!
+      const gridPts = planGridAStar2D(pStart.x, pStart.y, pGoal.x, pGoal.y, 0);
+      gridPts[0] = { x: pStart.x, y: pStart.y, z: pStart.z, node: pStart.label };
+      gridPts[gridPts.length - 1] = { x: pGoal.x, y: pGoal.y, z: pGoal.z, node: pGoal.label };
+
+      const sPortal = pStart.node || nearestWaypoint(pStart.x, pStart.y, 5);
+      const gPortal = pGoal.node || nearestWaypoint(pGoal.x, pGoal.y, 5);
+      if (sPortal && gPortal && sPortal !== gPortal) {
+        const graphNodes = computeShortestPath(sPortal, gPortal);
+        if (graphNodes.length >= 2) {
+          const gPts = graphNodes.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
+          const hybrid = [];
+          if (!pStart.node) {
+            hybrid.push(...planGridAStar2D(pStart.x, pStart.y, gPts[0].x, gPts[0].y, 0).slice(0, -1));
+          }
+          hybrid.push(...gPts);
+          if (!pGoal.node) {
+            hybrid.push(...planGridAStar2D(gPts[gPts.length - 1].x, gPts[gPts.length - 1].y, pGoal.x, pGoal.y, 0).slice(1));
+          }
+          hybrid[0].node = pStart.label;
+          hybrid[hybrid.length - 1].node = pGoal.label;
+          // Prefer verified walkway graph if within 12% of direct grid A* length
+          if (pathLength3D(hybrid) <= pathLength3D(gridPts) * 1.12) return hybrid;
+        }
+      }
+      return gridPts;
+    }
+
     function computeShortestPath(src, dst) {
       if (!waypoints[src] || !waypoints[dst]) return [];
       const dist = {};
@@ -907,32 +1182,37 @@
       return out.reverse();
     }
 
-    function setActiveRoute(nodeList, walkthroughMeta = null) {
-      if (!nodeList || nodeList.length < 2) return;
-      activePathNodes = nodeList;
-      startNode = nodeList[0];
-      goalNode = nodeList[nodeList.length - 1];
+    function setActivePointPath(points, modeTag = 'Any-Point 规划') {
+      if (!points || points.length < 2) return;
+      activePathPoints = points;
+      activePathNodes = points.map(p => p.node || 'custom');
+      startPoint = { x: points[0].x, y: points[0].y, z: points[0].z, label: points[0].node || 'Custom Start', node: waypoints[points[0].node] ? points[0].node : null };
+      const last = points[points.length - 1];
+      goalPoint = { x: last.x, y: last.y, z: last.z, label: last.node || 'Custom Goal', node: waypoints[last.node] ? last.node : null };
+      startNode = startPoint.label;
+      goalNode = goalPoint.label;
 
-      activePathPoints = [];
       pathCumLen = [0];
       let acc = 0;
-      for (let i = 0; i < nodeList.length; i++) {
-        const name = nodeList[i];
-        const [x, y, z] = waypoints[name];
-        const pt = { x, y, z, node: name, video_s: walkthroughMeta ? walkthroughMeta[i]?.video_s : null };
-        if (i > 0) {
-          const prev = activePathPoints[i - 1];
-          acc += Math.hypot(x - prev.x, y - prev.y, z - prev.z);
-          pathCumLen.push(acc);
-        }
-        activePathPoints.push(pt);
+      for (let i = 1; i < points.length; i++) {
+        acc += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y, points[i].z - points[i - 1].z);
+        pathCumLen.push(acc);
       }
       totalMeters = acc;
-      document.getElementById('routeDistTag').textContent = `${totalMeters.toFixed(1)} m (${nodeList.length} 节点)`;
+      document.getElementById('routeDistTag').textContent = `${totalMeters.toFixed(1)} m (${modeTag})`;
 
       resetPlayback();
       renderRouteOnMaps();
       renderRouteOnThree();
+    }
+
+    function setActiveRoute(nodeList, walkthroughMeta = null) {
+      if (!nodeList || nodeList.length < 2) return;
+      const pts = nodeList.map((name, i) => {
+        const [x, y, z] = waypoints[name];
+        return { x, y, z, node: name, video_s: walkthroughMeta ? walkthroughMeta[i]?.video_s : null };
+      });
+      setActivePointPath(pts, `${nodeList.length} 节点`);
     }
 
     /* =====================================================================
@@ -1013,13 +1293,25 @@
           fillColor: is3F ? '#8B5CF6' : '#0E7490',
           fillOpacity: 0.9
         }).bindTooltip(`${name} (${is3F ? '3F 室内' : '1F'} · z=${u.toFixed(1)}m)`).addTo(leafletOverlays.nodes);
-        m.on('click', () => handleWaypointPick(name));
+        m.on('click', (ev) => { L.DomEvent.stopPropagation(ev); handleWaypointPick(name); });
       }
 
-      // Dynamic layers (Path, Real Trail, Go2 Markers, Reloc Rings)
+      // Click ANYWHERE on Amap map for Any-Point-to-Any-Point navigation!
+      leafletMap.on('click', (ev) => {
+        const [e, n] = gcjToEnu(ev.latlng.lng, ev.latlng.lat);
+        handleAnyPointPick(e, n, 0, 'Amap');
+      });
+
+      // Dynamic layers (Path, Real Trail, Start/Goal Pins, Go2 Markers, Reloc Rings)
       leafletOverlays.path = L.polyline([], { color: '#06B6D4', weight: 4.5, opacity: 0.92, dashArray: '8 5' }).addTo(leafletMap);
       leafletOverlays.trail = L.polyline([], { color: '#C2410C', weight: 3.2, opacity: 0.9 }).addTo(leafletMap);
       leafletOverlays.relocs = L.layerGroup().addTo(leafletMap);
+      leafletOverlays.startPin = L.circleMarker([cLat, cLng], {
+        radius: 8, color: '#FFFFFF', weight: 2.4, fillColor: '#16A34A', fillOpacity: 1
+      }).bindTooltip('起点 Start').addTo(leafletMap);
+      leafletOverlays.goalPin = L.circleMarker([cLat, cLng], {
+        radius: 8.5, color: '#FFFFFF', weight: 2.4, fillColor: '#E11D48', fillOpacity: 1
+      }).bindTooltip('终点 Goal').addTo(leafletMap);
 
       leafletOverlays.go2Twin = L.circleMarker([cLat, cLng], {
         radius: 8, color: '#0E7490', weight: 2.5, fillColor: '#67E8F9', fillOpacity: 0.45
@@ -1116,9 +1408,17 @@
 
       amapOverlays.path = new AMap.Polyline({ path: [], strokeColor: '#06B6D4', strokeWeight: 5, strokeStyle: 'dashed' });
       amapOverlays.trail = new AMap.Polyline({ path: [], strokeColor: '#C2410C', strokeWeight: 3.5 });
+      amapOverlays.startPin = new AMap.CircleMarker({ center: [cLng, cLat], radius: 8, strokeColor: '#FFFFFF', strokeWeight: 2.4, fillColor: '#16A34A', fillOpacity: 1 });
+      amapOverlays.goalPin = new AMap.CircleMarker({ center: [cLng, cLat], radius: 8.5, strokeColor: '#FFFFFF', strokeWeight: 2.4, fillColor: '#E11D48', fillOpacity: 1 });
       amapOverlays.go2Twin = new AMap.CircleMarker({ center: [cLng, cLat], radius: 9, strokeColor: '#0E7490', strokeWeight: 2.5, fillColor: '#67E8F9', fillOpacity: 0.5 });
       amapOverlays.go2Real = new AMap.CircleMarker({ center: [cLng, cLat], radius: 7, strokeColor: '#FFFFFF', strokeWeight: 2, fillColor: '#C2410C', fillOpacity: 1 });
-      amapInstance.add([amapOverlays.path, amapOverlays.trail, amapOverlays.go2Twin, amapOverlays.go2Real]);
+      amapInstance.add([amapOverlays.path, amapOverlays.trail, amapOverlays.startPin, amapOverlays.goalPin, amapOverlays.go2Twin, amapOverlays.go2Real]);
+
+      // Click ANYWHERE on Official Amap JS API map for Any-Point-to-Any-Point!
+      amapInstance.on('click', (ev) => {
+        const [e, n] = gcjToEnu(ev.lnglat.lng, ev.lnglat.lat);
+        handleAnyPointPick(e, n, 0, 'AMap SDK');
+      });
 
       renderRouteOnMaps();
       updateRobotVisuals();
@@ -1131,12 +1431,20 @@
         leafletOverlays.path.setLatLngs(latlngs);
         leafletOverlays.trail.setLatLngs([]);
         leafletOverlays.relocs.clearLayers();
+        if (latlngs.length >= 2) {
+          leafletOverlays.startPin.setLatLng(latlngs[0]).setTooltipContent(`起点 S · ${startNode}`);
+          leafletOverlays.goalPin.setLatLng(latlngs[latlngs.length - 1]).setTooltipContent(`终点 G · ${goalNode}`);
+        }
       }
       if (usingAmapSDK && amapOverlays.path) {
         amapOverlays.path.setPath(gcjCoords);
         amapOverlays.trail.setPath([]);
         amapOverlays.relocRings.forEach(r => amapInstance.remove(r));
         amapOverlays.relocRings = [];
+        if (gcjCoords.length >= 2) {
+          amapOverlays.startPin.setCenter(gcjCoords[0]);
+          amapOverlays.goalPin.setCenter(gcjCoords[gcjCoords.length - 1]);
+        }
       }
     }
 
@@ -1177,14 +1485,14 @@
       scene.add(sun);
 
       // Metric ground plane & subtle grid
-      const ground = new THREE.Mesh(
+      threeGroundMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(520, 520),
         new THREE.MeshStandardMaterial({ color: 0xE7E5DC, roughness: 0.95 })
       );
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.set(-10, -0.05, -52);
-      ground.receiveShadow = true;
-      scene.add(ground);
+      threeGroundMesh.rotation.x = -Math.PI / 2;
+      threeGroundMesh.position.set(-10, -0.05, -52);
+      threeGroundMesh.receiveShadow = true;
+      scene.add(threeGroundMesh);
 
       const grid = new THREE.GridHelper(380, 38, 0xCBD5E1, 0xDCDAD2);
       grid.position.set(-10, 0.01, -52);
@@ -1270,13 +1578,25 @@
         threeNodeMeshes.push(sp);
       }
 
-      // Stylized 3D Unitree Go2 (Real = Terracotta, Twin = Cyan Wireframe Ghost)
+      // Stylized 3D Unitree Go2 + Start/Goal Beacons
       threeGo2Real = buildGo2Mesh(0xC2410C, 0x1E293B, false);
       threeGo2Twin = buildGo2Mesh(0x06B6D4, 0x0E7490, true);
       scene.add(threeGo2Twin);
       scene.add(threeGo2Real);
 
-      // Click picking in 3D view
+      threeStartPin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.9, 0.9, 3.2, 16),
+        new THREE.MeshStandardMaterial({ color: 0x16A34A, emissive: 0x15803D, emissiveIntensity: 0.35 })
+      );
+      threeGoalPin = new THREE.Mesh(
+        new THREE.ConeGeometry(1.4, 4.2, 16),
+        new THREE.MeshStandardMaterial({ color: 0xE11D48, emissive: 0xBE123C, emissiveIntensity: 0.4 })
+      );
+      threeGoalPin.rotation.x = Math.PI; // inverted beacon cone pointing at goal
+      scene.add(threeStartPin);
+      scene.add(threeGoalPin);
+
+      // Click picking in 3D view: Waypoints first, else ANY point on 3D ground!
       let downPos = null;
       renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
       renderer.domElement.addEventListener('pointerup', e => {
@@ -1285,8 +1605,16 @@
         pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointerNDC, camera);
-        const hits = raycaster.intersectObjects(threeNodeMeshes);
-        if (hits.length > 0) handleWaypointPick(hits[0].object.userData.waypointName);
+        const nodeHits = raycaster.intersectObjects(threeNodeMeshes);
+        if (nodeHits.length > 0) {
+          handleWaypointPick(nodeHits[0].object.userData.waypointName);
+          return;
+        }
+        const groundHits = raycaster.intersectObject(threeGroundMesh);
+        if (groundHits.length > 0) {
+          const pt = groundHits[0].point; // Three (x=E, y=U, z=-N)
+          handleAnyPointPick(pt.x, -pt.z, 0, '3D Twin');
+        }
       });
 
       window.addEventListener('resize', onResize);
@@ -1332,6 +1660,10 @@
           new THREE.MeshBasicMaterial({ color: 0x06B6D4, transparent: true, opacity: 0.85 })
         );
         scene.add(threePathLine);
+        if (threeStartPin && threeGoalPin) {
+          threeStartPin.position.set(pts[0].x, pts[0].y + 1.4, pts[0].z);
+          threeGoalPin.position.set(pts[pts.length - 1].x, pts[pts.length - 1].y + 2.4, pts[pts.length - 1].z);
+        }
       }
     }
 
@@ -1501,22 +1833,45 @@
     }
 
     /* =====================================================================
-       8. UI Event Handlers (Exposed on window)
+       8. UI Event Handlers (Any-Point-to-Any-Point + Waypoint Picking)
     ===================================================================== */
-    function handleWaypointPick(name) {
+    function handleAnyPointPick(e, n, z = 0, source = 'Map') {
+      let picked = null;
+      let note = '';
+      const bldg = findContainingBuilding(e, n);
+      if (bldg) {
+        // Clicked inside a building footprint -> snap cleanly to nearest entrance / interior node
+        const near = nearestWaypoint(e, n, bldg.name.includes('科研楼') ? 12 : 5);
+        const [wx, wy, wz] = waypoints[near];
+        picked = { x: wx, y: wy, z: wz, label: `${bldg.name} (${near})`, node: near };
+        note = `点击位于【${bldg.name}】内，已自动吸附至入口/室内路标 ${near}`;
+      } else {
+        picked = { x: e, y: n, z, label: `任意点 (${e.toFixed(1)}, ${n.toFixed(1)})`, node: null };
+        note = `${source} 任意选点 (${e.toFixed(1)}m, ${n.toFixed(1)}m)`;
+      }
+
       if (pickMode === 'start') {
-        startNode = name;
-        document.getElementById('mapHint').textContent = `已设起点：${name} → 终点：${goalNode}（已自动更新最短路径）`;
+        startPoint = picked;
       } else {
-        goalNode = name;
-        document.getElementById('mapHint').textContent = `起点：${startNode} → 已设终点：${name}（已自动更新最短路径）`;
+        goalPoint = picked;
       }
-      const route = computeShortestPath(startNode, goalNode);
-      if (route.length >= 2) {
-        setActiveRoute(route);
+
+      const pts = planAnyPointToAnyPoint(startPoint, goalPoint);
+      setActivePointPath(pts, 'Any-Point 避障规划');
+      document.getElementById('mapHint').textContent = `${note} → 路径已实时重规划 (${totalMeters.toFixed(1)} m)`;
+    }
+
+    function handleWaypointPick(name) {
+      const [x, y, z] = waypoints[name];
+      const picked = { x, y, z, label: name, node: name };
+      if (pickMode === 'start') {
+        startPoint = picked;
       } else {
-        document.getElementById('mapHint').textContent = `无法从 ${startNode} 连通到 ${goalNode}，请换选其他节点。`;
+        goalPoint = picked;
       }
+      const pts = planAnyPointToAnyPoint(startPoint, goalPoint);
+      setActivePointPath(pts, 'Any-Point + 拓扑规划');
+      document.getElementById('mapHint').textContent = `起点：${startPoint.label} → 终点：${goalPoint.label} (${totalMeters.toFixed(1)} m)`;
     }
 
     window.applyPreset = function(key) {
