@@ -1,0 +1,10739 @@
+{
+  "schema_version": "1.0",
+  "site": "深圳清华信息港 / Tsinghua Information Harbor",
+  "address": "深圳市南山区松坪山新东路1号",
+  "frame": {
+    "units": "metre",
+    "handedness": "right",
+    "axes": [
+      "east",
+      "north",
+      "up"
+    ],
+    "origin": "central plaza finished surface",
+    "extent_xy_m": [
+      [
+        -130,
+        -100
+      ],
+      [
+        130,
+        100
+      ]
+    ],
+    "approximate_lat_lon_from_brief": [
+      22.553,
+      113.9471
+    ],
+    "glb_coordinates": "glTF Y-up, (x,y,z) = (east, up, -north)"
+  },
+  "provenance": {
+    "status": "Procedural approximation. No surveyed coordinates or registration.",
+    "assumptions": "Block dimensions, entrances, annex, landscaping and routes are modeled. Beihuan is north per brief. A published site description places it south of B.",
+    "references": [
+      "https://hi-tech.org.cn/aldetail24_420",
+      "https://image.dxhbsz.com/storage/8495/file/20231117/1700184640882623.pdf#page=25",
+      "https://www.unitree.com/go2/"
+    ]
+  },
+  "buildings": [
+    {
+      "id": "R",
+      "name_zh": "科研楼",
+      "name_en": "RESEARCH",
+      "floors": 12,
+      "footprint_m": [
+        [
+          -24.0,
+          26.0
+        ],
+        [
+          48.0,
+          26.0
+        ],
+        [
+          48.0,
+          54.0
+        ],
+        [
+          -24.0,
+          54.0
+        ]
+      ],
+      "height_m": 47.73,
+      "max_height_m": 49.83,
+      "entrance_m": [
+        12.0,
+        26.0,
+        0
+      ],
+      "lobby_m": [
+        12.0,
+        29.0,
+        0
+      ],
+      "outward_xy": [
+        0,
+        -1
+      ],
+      "portal_width_m": 8,
+      "accessible_depth_m": 6,
+      "graph_node": "door_R"
+    },
+    {
+      "id": "A",
+      "name_zh": "研发楼 A 座",
+      "name_en": "R&D  A",
+      "floors": 11,
+      "footprint_m": [
+        [
+          -66.0,
+          -15.0
+        ],
+        [
+          -38.0,
+          -15.0
+        ],
+        [
+          -38.0,
+          37.0
+        ],
+        [
+          -66.0,
+          37.0
+        ]
+      ],
+      "height_m": 43.95,
+      "max_height_m": 46.05,
+      "entrance_m": [
+        -38.0,
+        11.0,
+        0
+      ],
+      "lobby_m": [
+        -41.0,
+        11.0,
+        0
+      ],
+      "outward_xy": [
+        1,
+        0
+      ],
+      "portal_width_m": 8,
+      "accessible_depth_m": 6,
+      "graph_node": "door_A"
+    },
+    {
+      "id": "B",
+      "name_zh": "研发楼 B 座",
+      "name_en": "R&D  B",
+      "floors": 10,
+      "footprint_m": [
+        [
+          -81.0,
+          -49.0
+        ],
+        [
+          -27.0,
+          -49.0
+        ],
+        [
+          -27.0,
+          -27.0
+        ],
+        [
+          -81.0,
+          -27.0
+        ]
+      ],
+      "height_m": 40.17,
+      "max_height_m": 42.27,
+      "entrance_m": [
+        -54.0,
+        -27.0,
+        0
+      ],
+      "lobby_m": [
+        -54.0,
+        -30.0,
+        0
+      ],
+      "outward_xy": [
+        0,
+        1
+      ],
+      "portal_width_m": 8,
+      "accessible_depth_m": 6,
+      "graph_node": "door_B"
+    },
+    {
+      "id": "C",
+      "name_zh": "综合楼",
+      "name_en": "INCUBATOR",
+      "floors": 9,
+      "footprint_m": [
+        [
+          49.0,
+          -6.0
+        ],
+        [
+          81.0,
+          -6.0
+        ],
+        [
+          81.0,
+          50.0
+        ],
+        [
+          49.0,
+          50.0
+        ]
+      ],
+      "height_m": 36.39,
+      "max_height_m": 38.49,
+      "entrance_m": [
+        49.0,
+        22.0,
+        0
+      ],
+      "lobby_m": [
+        52.0,
+        22.0,
+        0
+      ],
+      "outward_xy": [
+        -1,
+        0
+      ],
+      "portal_width_m": 8,
+      "accessible_depth_m": 6,
+      "graph_node": "door_C"
+    },
+    {
+      "id": "D",
+      "name_zh": "学术交流中心",
+      "name_en": "CONFERENCE",
+      "floors": 3,
+      "footprint_m": [
+        [
+          28.0,
+          -48.0
+        ],
+        [
+          82.0,
+          -48.0
+        ],
+        [
+          82.0,
+          -26.0
+        ],
+        [
+          28.0,
+          -26.0
+        ]
+      ],
+      "height_m": 13.71,
+      "max_height_m": 15.81,
+      "entrance_m": [
+        55.0,
+        -26.0,
+        0
+      ],
+      "lobby_m": [
+        55.0,
+        -29.0,
+        0
+      ],
+      "outward_xy": [
+        0,
+        1
+      ],
+      "portal_width_m": 8,
+      "accessible_depth_m": 6,
+      "graph_node": "door_D"
+    }
+  ],
+  "roads": {
+    "internal_ring_width_m": 10,
+    "surface_z_m": -0.15,
+    "north": "北环大道",
+    "east_south": "松坪山新东路",
+    "main_gate_m": [
+      0,
+      -79,
+      -0.15
+    ]
+  },
+  "ramps": [
+    {
+      "start": [
+        0,
+        -55,
+        -0.15
+      ],
+      "end": [
+        0,
+        -52,
+        0
+      ],
+      "width_m": 8
+    },
+    {
+      "start": [
+        92,
+        0,
+        -0.15
+      ],
+      "end": [
+        89,
+        0,
+        0
+      ],
+      "width_m": 12
+    },
+    {
+      "start": [
+        -5.8,
+        -33,
+        0
+      ],
+      "end": [
+        -13,
+        -33,
+        0.45
+      ],
+      "width_m": 3
+    },
+    {
+      "start": [
+        5.8,
+        -33,
+        0
+      ],
+      "end": [
+        13,
+        -33,
+        0.45
+      ],
+      "width_m": 3
+    }
+  ],
+  "steps": {
+    "risers": 3,
+    "rise_m": 0.15,
+    "tread_m": 0.4,
+    "width_m": 5,
+    "lower_landings_m": [
+      [
+        18,
+        -27.5,
+        0
+      ],
+      [
+        -18,
+        -27.5,
+        0
+      ]
+    ]
+  },
+  "obstacles": [
+    {
+      "kind": "curb",
+      "bounds_m": [
+        -92.0,
+        -55.12,
+        -4.0,
+        -54.88
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        4.0,
+        -55.12,
+        92.0,
+        -54.88
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        -92.0,
+        57.88,
+        92.0,
+        58.12
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        -102.0,
+        -65.12,
+        -11.0,
+        -64.88
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        11.0,
+        -65.12,
+        102.0,
+        -64.88
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        -102.0,
+        67.88,
+        102.0,
+        68.12
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        -102.12,
+        -55.0,
+        -101.88,
+        58.0
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        -92.12,
+        -55.0,
+        -91.88,
+        58.0
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        91.88,
+        -55.0,
+        92.12,
+        -6.0
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        91.88,
+        6.0,
+        92.12,
+        58.0
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        101.88,
+        -55.0,
+        102.12,
+        -6.0
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curb",
+      "bounds_m": [
+        101.88,
+        6.0,
+        102.12,
+        58.0
+      ],
+      "z_range_m": [
+        -0.15,
+        0.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -52.425000000000004,
+        -83.7,
+        -50.775
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -49.62500000000001,
+        -83.7,
+        -47.975
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -46.825,
+        -83.7,
+        -45.175
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -44.025000000000006,
+        -83.7,
+        -42.375
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -41.22500000000001,
+        -83.7,
+        -39.575
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -38.425000000000004,
+        -83.7,
+        -36.775
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -35.62500000000001,
+        -83.7,
+        -33.975
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -32.825,
+        -83.7,
+        -31.175
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -30.025000000000002,
+        -83.7,
+        -28.375000000000004
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -27.225,
+        -83.7,
+        -25.575000000000003
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -24.425,
+        -83.7,
+        -22.775000000000002
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -21.625000000000004,
+        -83.7,
+        -19.975000000000005
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -18.825000000000006,
+        -83.7,
+        -17.175000000000008
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -16.025000000000002,
+        -83.7,
+        -14.375000000000004
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        -13.225000000000005,
+        -83.7,
+        -11.575000000000006
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        11.575,
+        -83.7,
+        13.224999999999998
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        14.375,
+        -83.7,
+        16.025
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        17.175,
+        -83.7,
+        18.825
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        19.974999999999998,
+        -83.7,
+        21.624999999999996
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        22.775,
+        -83.7,
+        24.424999999999997
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        25.575,
+        -83.7,
+        27.224999999999998
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        28.374999999999996,
+        -83.7,
+        30.024999999999995
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        31.174999999999997,
+        -83.7,
+        32.824999999999996
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        33.974999999999994,
+        -83.7,
+        35.625
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        36.77499999999999,
+        -83.7,
+        38.425
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        39.574999999999996,
+        -83.7,
+        41.225
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        42.37499999999999,
+        -83.7,
+        44.025
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        45.17499999999999,
+        -83.7,
+        46.824999999999996
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        47.974999999999994,
+        -83.7,
+        49.625
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        -83.89999999999999,
+        50.77499999999999,
+        -83.7,
+        52.425
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -52.425000000000004,
+        83.89999999999999,
+        -50.775
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -49.62500000000001,
+        83.89999999999999,
+        -47.975
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -46.825,
+        83.89999999999999,
+        -45.175
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -44.025000000000006,
+        83.89999999999999,
+        -42.375
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -41.22500000000001,
+        83.89999999999999,
+        -39.575
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -38.425000000000004,
+        83.89999999999999,
+        -36.775
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -35.62500000000001,
+        83.89999999999999,
+        -33.975
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -32.825,
+        83.89999999999999,
+        -31.175
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -30.025000000000002,
+        83.89999999999999,
+        -28.375000000000004
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -27.225,
+        83.89999999999999,
+        -25.575000000000003
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -24.425,
+        83.89999999999999,
+        -22.775000000000002
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -21.625000000000004,
+        83.89999999999999,
+        -19.975000000000005
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -18.825000000000006,
+        83.89999999999999,
+        -17.175000000000008
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -16.025000000000002,
+        83.89999999999999,
+        -14.375000000000004
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        -13.225000000000005,
+        83.89999999999999,
+        -11.575000000000006
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        11.575,
+        83.89999999999999,
+        13.224999999999998
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        14.375,
+        83.89999999999999,
+        16.025
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        17.175,
+        83.89999999999999,
+        18.825
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        19.974999999999998,
+        83.89999999999999,
+        21.624999999999996
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        22.775,
+        83.89999999999999,
+        24.424999999999997
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        25.575,
+        83.89999999999999,
+        27.224999999999998
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        28.374999999999996,
+        83.89999999999999,
+        30.024999999999995
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        31.174999999999997,
+        83.89999999999999,
+        32.824999999999996
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        33.974999999999994,
+        83.89999999999999,
+        35.625
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        36.77499999999999,
+        83.89999999999999,
+        38.425
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        39.574999999999996,
+        83.89999999999999,
+        41.225
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        42.37499999999999,
+        83.89999999999999,
+        44.025
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        45.17499999999999,
+        83.89999999999999,
+        46.824999999999996
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        47.974999999999994,
+        83.89999999999999,
+        49.625
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wheel stop",
+      "bounds_m": [
+        83.7,
+        50.77499999999999,
+        83.89999999999999,
+        52.425
+      ],
+      "z_range_m": [
+        0.01,
+        0.13
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vehicle",
+      "bounds_m": [
+        -88.225,
+        17.07,
+        -83.775,
+        18.93
+      ],
+      "z_range_m": [
+        0.21,
+        0.97
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vehicle",
+      "bounds_m": [
+        -88.225,
+        -32.93,
+        -83.775,
+        -31.07
+      ],
+      "z_range_m": [
+        0.21,
+        0.97
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vehicle",
+      "bounds_m": [
+        83.775,
+        28.07,
+        88.225,
+        29.93
+      ],
+      "z_range_m": [
+        0.21,
+        0.97
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vehicle",
+      "bounds_m": [
+        83.775,
+        33.67,
+        88.225,
+        35.53
+      ],
+      "z_range_m": [
+        0.21,
+        0.97
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vehicle",
+      "bounds_m": [
+        83.775,
+        -18.93,
+        88.225,
+        -17.07
+      ],
+      "z_range_m": [
+        0.21,
+        0.97
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vehicle",
+      "bounds_m": [
+        -88.225,
+        36.67,
+        -83.775,
+        38.53
+      ],
+      "z_range_m": [
+        0.21,
+        0.97
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vehicle",
+      "bounds_m": [
+        83.775,
+        -41.33,
+        88.225,
+        -39.47
+      ],
+      "z_range_m": [
+        0.21,
+        0.97
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope R",
+      "bounds_m": [
+        -23.450000000000003,
+        32.55,
+        47.45,
+        53.45
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope R",
+      "bounds_m": [
+        -23.450000000000003,
+        26.55,
+        7.999999999999998,
+        32.55
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        8.0,
+        26.025,
+        8.100000000000001,
+        31.975
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        5.275,
+        21.875,
+        5.725,
+        22.325000000000003
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        5.185,
+        21.785,
+        5.815,
+        22.415000000000003
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        7.795000000000001,
+        25.8,
+        8.085,
+        26.400000000000002
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope R",
+      "bounds_m": [
+        16.0,
+        26.55,
+        47.45,
+        32.55
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        15.899999999999999,
+        26.025,
+        16.0,
+        31.975
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        18.275,
+        21.875,
+        18.725,
+        22.325000000000003
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        18.185,
+        21.785,
+        18.815,
+        22.415000000000003
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        15.915,
+        25.8,
+        16.205,
+        26.400000000000002
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "reception screen",
+      "bounds_m": [
+        8.05,
+        31.925,
+        15.95,
+        32.075
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -23.990000000000002,
+        26.005000000000003,
+        -23.270000000000003,
+        26.835
+      ],
+      "z_range_m": [
+        0,
+        46.93
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        47.27,
+        26.005000000000003,
+        47.99,
+        26.835
+      ],
+      "z_range_m": [
+        0,
+        46.93
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -23.409999999999997,
+        26.345000000000002,
+        8.0,
+        26.495
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        16.0,
+        26.345000000000002,
+        47.41,
+        26.495
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -23.730000000000004,
+        25.65,
+        -23.17,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -16.640000000000004,
+        25.65,
+        -16.080000000000002,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -9.550000000000002,
+        25.65,
+        -8.990000000000004,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -2.4600000000000017,
+        25.65,
+        -1.9000000000000015,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        4.629999999999999,
+        25.65,
+        5.1899999999999995,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        18.81,
+        25.65,
+        19.37,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        25.9,
+        25.65,
+        26.46,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        32.99,
+        25.65,
+        33.550000000000004,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        40.08,
+        25.65,
+        40.64,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        47.17,
+        25.65,
+        47.730000000000004,
+        26.509999999999998
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        47.165,
+        26.009999999999998,
+        47.995,
+        26.729999999999997
+      ],
+      "z_range_m": [
+        0,
+        46.93
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        47.165,
+        53.27,
+        47.995,
+        53.99
+      ],
+      "z_range_m": [
+        0,
+        46.93
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        47.504999999999995,
+        26.59,
+        47.655,
+        53.41
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        47.49,
+        26.27,
+        48.35,
+        26.830000000000002
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        47.49,
+        32.995,
+        48.35,
+        33.555
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        47.49,
+        39.72,
+        48.35,
+        40.28
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        47.49,
+        46.445,
+        48.35,
+        47.005
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        47.49,
+        53.17,
+        48.35,
+        53.730000000000004
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        47.27,
+        53.165,
+        47.99,
+        53.995
+      ],
+      "z_range_m": [
+        0,
+        46.93
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -23.990000000000002,
+        53.165,
+        -23.270000000000003,
+        53.995
+      ],
+      "z_range_m": [
+        0,
+        46.93
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -23.409999999999997,
+        53.504999999999995,
+        47.41,
+        53.655
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        47.17,
+        53.49,
+        47.730000000000004,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        40.08,
+        53.49,
+        40.64,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        32.99,
+        53.49,
+        33.550000000000004,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        25.9,
+        53.49,
+        26.46,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        18.81,
+        53.49,
+        19.37,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        11.72,
+        53.49,
+        12.28,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        4.629999999999999,
+        53.49,
+        5.1899999999999995,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -2.4600000000000017,
+        53.49,
+        -1.9000000000000015,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -9.550000000000002,
+        53.49,
+        -8.990000000000004,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -16.640000000000004,
+        53.49,
+        -16.080000000000002,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -23.730000000000004,
+        53.49,
+        -23.17,
+        54.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -23.994999999999997,
+        53.27,
+        -23.165,
+        53.99
+      ],
+      "z_range_m": [
+        0,
+        46.93
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -23.994999999999997,
+        26.009999999999998,
+        -23.165,
+        26.729999999999997
+      ],
+      "z_range_m": [
+        0,
+        46.93
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -23.654999999999998,
+        26.59,
+        -23.505,
+        53.41
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -24.35,
+        53.17,
+        -23.490000000000002,
+        53.730000000000004
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -24.35,
+        46.445,
+        -23.490000000000002,
+        47.005
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -24.35,
+        39.72,
+        -23.490000000000002,
+        40.28
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -24.35,
+        32.995,
+        -23.490000000000002,
+        33.555
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -24.35,
+        26.27,
+        -23.490000000000002,
+        26.830000000000002
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope A",
+      "bounds_m": [
+        -65.45,
+        -14.45,
+        -44.55,
+        36.45
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope A",
+      "bounds_m": [
+        -44.55,
+        -14.45,
+        -38.55,
+        7.0
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        -43.975,
+        7.0,
+        -38.025,
+        7.1
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        -34.325,
+        4.275,
+        -33.875,
+        4.725
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        -34.415,
+        4.185,
+        -33.785000000000004,
+        4.815
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        -38.4,
+        6.795000000000001,
+        -37.800000000000004,
+        7.085
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope A",
+      "bounds_m": [
+        -44.55,
+        15.000000000000002,
+        -38.55,
+        36.45
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        -43.975,
+        14.899999999999999,
+        -38.025,
+        15.0
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        -34.325,
+        17.275,
+        -33.875,
+        17.725
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        -34.415,
+        17.185,
+        -33.785000000000004,
+        17.815
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        -38.4,
+        14.915,
+        -37.800000000000004,
+        15.204999999999998
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "reception screen",
+      "bounds_m": [
+        -44.075,
+        7.05,
+        -43.925,
+        14.95
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -65.99,
+        -14.995,
+        -65.27,
+        -14.165000000000001
+      ],
+      "z_range_m": [
+        0,
+        43.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -38.73,
+        -14.995,
+        -38.01,
+        -14.165000000000001
+      ],
+      "z_range_m": [
+        0,
+        43.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -65.41,
+        -14.655,
+        -38.59,
+        -14.505
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -65.73,
+        -15.35,
+        -65.17,
+        -14.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -59.005,
+        -15.35,
+        -58.445,
+        -14.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -52.28,
+        -15.35,
+        -51.72,
+        -14.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -45.555,
+        -15.35,
+        -44.995,
+        -14.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.83,
+        -15.35,
+        -38.269999999999996,
+        -14.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -38.835,
+        -14.989999999999998,
+        -38.005,
+        -14.27
+      ],
+      "z_range_m": [
+        0,
+        43.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -38.835,
+        36.269999999999996,
+        -38.005,
+        36.989999999999995
+      ],
+      "z_range_m": [
+        0,
+        43.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -38.495000000000005,
+        -14.41,
+        -38.345,
+        7.0
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -38.495000000000005,
+        14.999999999999998,
+        -38.345,
+        36.41
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.51,
+        -14.729999999999999,
+        -37.65,
+        -14.17
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.51,
+        -7.943333333333331,
+        -37.65,
+        -7.38333333333333
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.51,
+        -1.1566666666666652,
+        -37.65,
+        -0.5966666666666651
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.51,
+        5.63,
+        -37.65,
+        6.19
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.51,
+        19.203333333333333,
+        -37.65,
+        19.763333333333335
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.51,
+        25.99,
+        -37.65,
+        26.55
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.51,
+        32.776666666666664,
+        -37.65,
+        33.336666666666666
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -38.73,
+        36.165,
+        -38.01,
+        36.995
+      ],
+      "z_range_m": [
+        0,
+        43.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -65.99,
+        36.165,
+        -65.27,
+        36.995
+      ],
+      "z_range_m": [
+        0,
+        43.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -65.41,
+        36.504999999999995,
+        -38.59,
+        36.655
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.83,
+        36.49,
+        -38.269999999999996,
+        37.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -45.555,
+        36.49,
+        -44.995,
+        37.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -52.28,
+        36.49,
+        -51.72,
+        37.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -59.005,
+        36.49,
+        -58.445,
+        37.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -65.73,
+        36.49,
+        -65.17,
+        37.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -65.995,
+        36.269999999999996,
+        -65.16499999999999,
+        36.989999999999995
+      ],
+      "z_range_m": [
+        0,
+        43.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -65.995,
+        -14.989999999999998,
+        -65.16499999999999,
+        -14.27
+      ],
+      "z_range_m": [
+        0,
+        43.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -65.655,
+        -14.41,
+        -65.505,
+        36.41
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -66.35000000000001,
+        36.17,
+        -65.49,
+        36.730000000000004
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -66.35000000000001,
+        29.38333333333333,
+        -65.49,
+        29.94333333333333
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -66.35000000000001,
+        22.596666666666664,
+        -65.49,
+        23.156666666666666
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -66.35000000000001,
+        15.81,
+        -65.49,
+        16.37
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -66.35000000000001,
+        9.023333333333333,
+        -65.49,
+        9.583333333333332
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -66.35000000000001,
+        2.2366666666666672,
+        -65.49,
+        2.7966666666666677
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -66.35000000000001,
+        -4.55,
+        -65.49,
+        -3.9899999999999993
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -66.35000000000001,
+        -11.336666666666664,
+        -65.49,
+        -10.776666666666666
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope B",
+      "bounds_m": [
+        -80.45,
+        -48.45,
+        -27.55,
+        -33.55
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope B",
+      "bounds_m": [
+        -50.0,
+        -33.55,
+        -27.549999999999997,
+        -27.55
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        -50.099999999999994,
+        -32.975,
+        -50.0,
+        -27.025
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        -47.725,
+        -23.325000000000003,
+        -47.275,
+        -22.875
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        -47.815,
+        -23.415000000000003,
+        -47.185,
+        -22.785
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        -50.085,
+        -27.400000000000002,
+        -49.794999999999995,
+        -26.8
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope B",
+      "bounds_m": [
+        -80.44999999999999,
+        -33.55,
+        -57.99999999999999,
+        -27.55
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        -58.0,
+        -32.975,
+        -57.900000000000006,
+        -27.025
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        -60.725,
+        -23.325000000000003,
+        -60.275,
+        -22.875
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        -60.815,
+        -23.415000000000003,
+        -60.185,
+        -22.785
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        -58.205000000000005,
+        -27.400000000000002,
+        -57.915,
+        -26.8
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "reception screen",
+      "bounds_m": [
+        -57.95,
+        -33.075,
+        -50.05,
+        -32.925
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -80.99,
+        -48.995,
+        -80.27,
+        -48.165
+      ],
+      "z_range_m": [
+        0,
+        39.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -27.73,
+        -48.995,
+        -27.01,
+        -48.165
+      ],
+      "z_range_m": [
+        0,
+        39.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -80.41,
+        -48.655,
+        -27.59,
+        -48.504999999999995
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -80.73,
+        -49.35,
+        -80.17,
+        -48.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -73.67666666666666,
+        -49.35,
+        -73.11666666666666,
+        -48.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -66.62333333333333,
+        -49.35,
+        -66.06333333333333,
+        -48.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -59.57,
+        -49.35,
+        -59.01,
+        -48.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -52.516666666666666,
+        -49.35,
+        -51.95666666666666,
+        -48.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -45.46333333333334,
+        -49.35,
+        -44.903333333333336,
+        -48.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -38.410000000000004,
+        -49.35,
+        -37.85,
+        -48.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -31.35666666666667,
+        -49.35,
+        -30.796666666666667,
+        -48.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -27.835,
+        -48.99,
+        -27.005000000000003,
+        -48.27
+      ],
+      "z_range_m": [
+        0,
+        39.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -27.835,
+        -27.729999999999997,
+        -27.005000000000003,
+        -27.009999999999998
+      ],
+      "z_range_m": [
+        0,
+        39.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -27.495,
+        -48.41,
+        -27.345000000000002,
+        -27.59
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -27.509999999999998,
+        -48.730000000000004,
+        -26.65,
+        -48.17
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -27.509999999999998,
+        -41.763333333333335,
+        -26.65,
+        -41.20333333333333
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -27.509999999999998,
+        -34.79666666666667,
+        -26.65,
+        -34.236666666666665
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -27.509999999999998,
+        -27.830000000000002,
+        -26.65,
+        -27.27
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -27.73,
+        -27.835,
+        -27.01,
+        -27.005000000000003
+      ],
+      "z_range_m": [
+        0,
+        39.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -80.99,
+        -27.835,
+        -80.27,
+        -27.005000000000003
+      ],
+      "z_range_m": [
+        0,
+        39.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -50.0,
+        -27.495,
+        -27.590000000000003,
+        -27.345000000000002
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -80.41,
+        -27.495,
+        -58.0,
+        -27.345000000000002
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -27.830000000000002,
+        -27.509999999999998,
+        -27.27,
+        -26.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -34.88333333333334,
+        -27.509999999999998,
+        -34.32333333333334,
+        -26.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -41.93666666666667,
+        -27.509999999999998,
+        -41.376666666666665,
+        -26.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -48.99,
+        -27.509999999999998,
+        -48.43,
+        -26.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -63.096666666666664,
+        -27.509999999999998,
+        -62.53666666666666,
+        -26.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -70.15,
+        -27.509999999999998,
+        -69.59,
+        -26.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -77.20333333333333,
+        -27.509999999999998,
+        -76.64333333333333,
+        -26.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -80.995,
+        -27.729999999999997,
+        -80.16499999999999,
+        -27.009999999999998
+      ],
+      "z_range_m": [
+        0,
+        39.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        -80.995,
+        -48.99,
+        -80.16499999999999,
+        -48.27
+      ],
+      "z_range_m": [
+        0,
+        39.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        -80.655,
+        -48.41,
+        -80.505,
+        -27.59
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -81.35000000000001,
+        -27.830000000000002,
+        -80.49,
+        -27.27
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -81.35000000000001,
+        -34.79666666666667,
+        -80.49,
+        -34.236666666666665
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -81.35000000000001,
+        -41.763333333333335,
+        -80.49,
+        -41.20333333333333
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        -81.35000000000001,
+        -48.730000000000004,
+        -80.49,
+        -48.17
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope C",
+      "bounds_m": [
+        55.55,
+        -5.449999999999999,
+        80.45,
+        49.45
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope C",
+      "bounds_m": [
+        49.55,
+        26.0,
+        55.55,
+        49.45
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        49.025,
+        25.9,
+        54.975,
+        26.0
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        44.875,
+        28.275,
+        45.325,
+        28.725
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        44.785000000000004,
+        28.185,
+        45.415,
+        28.815
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        48.800000000000004,
+        25.915,
+        49.4,
+        26.205
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope C",
+      "bounds_m": [
+        49.55,
+        -5.449999999999999,
+        55.55,
+        18.0
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        49.025,
+        18.0,
+        54.975,
+        18.1
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        44.875,
+        15.275,
+        45.325,
+        15.725
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        44.785000000000004,
+        15.185,
+        45.415,
+        15.815
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        48.800000000000004,
+        17.795,
+        49.4,
+        18.085
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "reception screen",
+      "bounds_m": [
+        54.925,
+        18.05,
+        55.075,
+        25.95
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        49.01,
+        -5.995,
+        49.73,
+        -5.165
+      ],
+      "z_range_m": [
+        0,
+        35.59
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        80.27,
+        -5.995,
+        80.99,
+        -5.165
+      ],
+      "z_range_m": [
+        0,
+        35.59
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        49.59,
+        -5.655,
+        80.41,
+        -5.505
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        49.269999999999996,
+        -6.35,
+        49.83,
+        -5.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        56.13666666666667,
+        -6.35,
+        56.69666666666667,
+        -5.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        63.00333333333333,
+        -6.35,
+        63.56333333333333,
+        -5.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        69.87,
+        -6.35,
+        70.43,
+        -5.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        76.73666666666666,
+        -6.35,
+        77.29666666666667,
+        -5.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        80.16499999999999,
+        -5.989999999999999,
+        80.995,
+        -5.269999999999999
+      ],
+      "z_range_m": [
+        0,
+        35.59
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        80.16499999999999,
+        49.269999999999996,
+        80.995,
+        49.989999999999995
+      ],
+      "z_range_m": [
+        0,
+        35.59
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        80.505,
+        -5.41,
+        80.655,
+        49.41
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.49,
+        -5.7299999999999995,
+        81.35000000000001,
+        -5.169999999999999
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.49,
+        1.1325000000000014,
+        81.35000000000001,
+        1.6925000000000014
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.49,
+        7.995,
+        81.35000000000001,
+        8.555
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.49,
+        14.8575,
+        81.35000000000001,
+        15.417499999999999
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.49,
+        21.72,
+        81.35000000000001,
+        22.28
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.49,
+        28.5825,
+        81.35000000000001,
+        29.142500000000002
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.49,
+        35.445,
+        81.35000000000001,
+        36.005
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.49,
+        42.3075,
+        81.35000000000001,
+        42.8675
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.49,
+        49.17,
+        81.35000000000001,
+        49.730000000000004
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        80.27,
+        49.165,
+        80.99,
+        49.995
+      ],
+      "z_range_m": [
+        0,
+        35.59
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        49.01,
+        49.165,
+        49.73,
+        49.995
+      ],
+      "z_range_m": [
+        0,
+        35.59
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        49.59,
+        49.504999999999995,
+        80.41,
+        49.655
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        80.17,
+        49.49,
+        80.73,
+        50.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        73.30333333333333,
+        49.49,
+        73.86333333333333,
+        50.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        66.43666666666667,
+        49.49,
+        66.99666666666667,
+        50.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        59.57,
+        49.49,
+        60.13,
+        50.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        52.70333333333333,
+        49.49,
+        53.263333333333335,
+        50.35
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        49.005,
+        49.269999999999996,
+        49.835,
+        49.989999999999995
+      ],
+      "z_range_m": [
+        0,
+        35.59
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        49.005,
+        -5.989999999999999,
+        49.835,
+        -5.269999999999999
+      ],
+      "z_range_m": [
+        0,
+        35.59
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        49.345,
+        26.0,
+        49.495000000000005,
+        49.41
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        49.345,
+        -5.41,
+        49.495000000000005,
+        18.0
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        48.65,
+        49.17,
+        49.51,
+        49.730000000000004
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        48.65,
+        42.3075,
+        49.51,
+        42.8675
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        48.65,
+        35.445,
+        49.51,
+        36.005
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        48.65,
+        28.5825,
+        49.51,
+        29.142500000000002
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        48.65,
+        14.8575,
+        49.51,
+        15.417499999999999
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        48.65,
+        7.995,
+        49.51,
+        8.555
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        48.65,
+        1.1325000000000014,
+        49.51,
+        1.6925000000000014
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        48.65,
+        -5.7299999999999995,
+        49.51,
+        -5.169999999999999
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope D",
+      "bounds_m": [
+        28.55,
+        -47.45,
+        81.45,
+        -32.55
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope D",
+      "bounds_m": [
+        58.99999999999999,
+        -32.55,
+        81.44999999999999,
+        -26.55
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        58.900000000000006,
+        -31.975,
+        59.0,
+        -26.025
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        61.275,
+        -22.325000000000003,
+        61.725,
+        -21.875
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        61.185,
+        -22.415000000000003,
+        61.815,
+        -21.785
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        58.915,
+        -26.400000000000002,
+        59.205000000000005,
+        -25.8
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "envelope D",
+      "bounds_m": [
+        28.549999999999997,
+        -32.55,
+        51.0,
+        -26.55
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "vestibule glazing",
+      "bounds_m": [
+        51.0,
+        -31.975,
+        51.099999999999994,
+        -26.025
+      ],
+      "z_range_m": [
+        0.01,
+        5.140000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy post",
+      "bounds_m": [
+        48.275,
+        -22.325000000000003,
+        48.725,
+        -21.875
+      ],
+      "z_range_m": [
+        0,
+        4.37
+      ],
+      "collision": true
+    },
+    {
+      "kind": "canopy footing",
+      "bounds_m": [
+        48.185,
+        -22.415000000000003,
+        48.815,
+        -21.785
+      ],
+      "z_range_m": [
+        0.06,
+        0.52
+      ],
+      "collision": true
+    },
+    {
+      "kind": "jamb",
+      "bounds_m": [
+        50.794999999999995,
+        -26.400000000000002,
+        51.085,
+        -25.8
+      ],
+      "z_range_m": [
+        0,
+        4.8
+      ],
+      "collision": true
+    },
+    {
+      "kind": "reception screen",
+      "bounds_m": [
+        51.05,
+        -32.075,
+        58.95,
+        -31.925
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        28.01,
+        -47.995,
+        28.73,
+        -47.165
+      ],
+      "z_range_m": [
+        0,
+        12.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        81.27,
+        -47.995,
+        81.99,
+        -47.165
+      ],
+      "z_range_m": [
+        0,
+        12.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        28.59,
+        -47.655,
+        81.41,
+        -47.504999999999995
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        28.27,
+        -48.35,
+        28.830000000000002,
+        -47.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        35.32333333333334,
+        -48.35,
+        35.88333333333334,
+        -47.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        42.376666666666665,
+        -48.35,
+        42.93666666666667,
+        -47.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        49.43,
+        -48.35,
+        49.99,
+        -47.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        56.483333333333334,
+        -48.35,
+        57.04333333333334,
+        -47.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        63.53666666666666,
+        -48.35,
+        64.09666666666666,
+        -47.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        70.59,
+        -48.35,
+        71.15,
+        -47.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        77.64333333333333,
+        -48.35,
+        78.20333333333333,
+        -47.49
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        81.16499999999999,
+        -47.99,
+        81.995,
+        -47.27
+      ],
+      "z_range_m": [
+        0,
+        12.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        81.16499999999999,
+        -26.729999999999997,
+        81.995,
+        -26.009999999999998
+      ],
+      "z_range_m": [
+        0,
+        12.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        81.505,
+        -47.41,
+        81.655,
+        -26.59
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        81.49,
+        -47.730000000000004,
+        82.35000000000001,
+        -47.17
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        81.49,
+        -40.763333333333335,
+        82.35000000000001,
+        -40.20333333333333
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        81.49,
+        -33.79666666666667,
+        82.35000000000001,
+        -33.236666666666665
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        81.49,
+        -26.830000000000002,
+        82.35000000000001,
+        -26.27
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        81.27,
+        -26.835,
+        81.99,
+        -26.005000000000003
+      ],
+      "z_range_m": [
+        0,
+        12.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        28.01,
+        -26.835,
+        28.73,
+        -26.005000000000003
+      ],
+      "z_range_m": [
+        0,
+        12.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        59.0,
+        -26.495,
+        81.41,
+        -26.345000000000002
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        28.590000000000003,
+        -26.495,
+        51.0,
+        -26.345000000000002
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        81.17,
+        -26.509999999999998,
+        81.73,
+        -25.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        74.11666666666666,
+        -26.509999999999998,
+        74.67666666666666,
+        -25.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        67.06333333333333,
+        -26.509999999999998,
+        67.62333333333333,
+        -25.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        60.01,
+        -26.509999999999998,
+        60.57,
+        -25.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        45.903333333333336,
+        -26.509999999999998,
+        46.46333333333334,
+        -25.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        38.85,
+        -26.509999999999998,
+        39.410000000000004,
+        -25.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        31.796666666666667,
+        -26.509999999999998,
+        32.35666666666667,
+        -25.65
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        28.005000000000003,
+        -26.729999999999997,
+        28.835,
+        -26.009999999999998
+      ],
+      "z_range_m": [
+        0,
+        12.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "corner pier",
+      "bounds_m": [
+        28.005000000000003,
+        -47.99,
+        28.835,
+        -47.27
+      ],
+      "z_range_m": [
+        0,
+        12.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "curtain wall",
+      "bounds_m": [
+        28.345000000000002,
+        -47.41,
+        28.495,
+        -26.59
+      ],
+      "z_range_m": [
+        0.13,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        27.65,
+        -26.830000000000002,
+        28.509999999999998,
+        -26.27
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        27.65,
+        -33.79666666666667,
+        28.509999999999998,
+        -33.236666666666665
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        27.65,
+        -40.763333333333335,
+        28.509999999999998,
+        -40.20333333333333
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "facade pier",
+      "bounds_m": [
+        27.65,
+        -47.730000000000004,
+        28.509999999999998,
+        -47.17
+      ],
+      "z_range_m": [
+        0,
+        5.15
+      ],
+      "collision": true
+    },
+    {
+      "kind": "gate pier",
+      "bounds_m": [
+        -10.7,
+        -79.8,
+        -9.3,
+        -76.2
+      ],
+      "z_range_m": [
+        -0.15,
+        6.0
+      ],
+      "collision": true
+    },
+    {
+      "kind": "gate pier",
+      "bounds_m": [
+        9.3,
+        -79.8,
+        10.7,
+        -76.2
+      ],
+      "z_range_m": [
+        -0.15,
+        6.0
+      ],
+      "collision": true
+    },
+    {
+      "kind": "traffic island",
+      "bounds_m": [
+        -6.7,
+        -78.0,
+        -4.3,
+        -70.0
+      ],
+      "z_range_m": [
+        -0.15,
+        0.11000000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "gatehouse",
+      "bounds_m": [
+        -6.5,
+        -75.8,
+        -4.5,
+        -72.2
+      ],
+      "z_range_m": [
+        0.1,
+        1.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "traffic island",
+      "bounds_m": [
+        4.3,
+        -78.0,
+        6.7,
+        -70.0
+      ],
+      "z_range_m": [
+        -0.15,
+        0.11000000000000001
+      ],
+      "collision": true
+    },
+    {
+      "kind": "gatehouse",
+      "bounds_m": [
+        4.5,
+        -75.8,
+        6.5,
+        -72.2
+      ],
+      "z_range_m": [
+        0.1,
+        1.07
+      ],
+      "collision": true
+    },
+    {
+      "kind": "monument",
+      "bounds_m": [
+        -30.5,
+        -81.55,
+        -13.5,
+        -80.45
+      ],
+      "z_range_m": [
+        0,
+        2.3
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -34.25,
+        -20.42,
+        -33.91,
+        -20.08
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -34.339999999999996,
+        -20.51,
+        -33.82,
+        -19.99
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -30.090000000000003,
+        -20.42,
+        -29.75,
+        -20.08
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -30.180000000000003,
+        -20.51,
+        -29.66,
+        -19.99
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -34.25,
+        -14.42,
+        -33.91,
+        -14.08
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -34.339999999999996,
+        -14.51,
+        -33.82,
+        -13.99
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -30.090000000000003,
+        -14.42,
+        -29.75,
+        -14.08
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -30.180000000000003,
+        -14.51,
+        -29.66,
+        -13.99
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -34.25,
+        -8.42,
+        -33.91,
+        -8.08
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -34.339999999999996,
+        -8.51,
+        -33.82,
+        -7.99
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -30.090000000000003,
+        -8.42,
+        -29.75,
+        -8.08
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -30.180000000000003,
+        -8.51,
+        -29.66,
+        -7.99
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -34.25,
+        -2.42,
+        -33.91,
+        -2.08
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -34.339999999999996,
+        -2.51,
+        -33.82,
+        -1.99
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -30.090000000000003,
+        -2.42,
+        -29.75,
+        -2.08
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -30.180000000000003,
+        -2.51,
+        -29.66,
+        -1.99
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -34.25,
+        3.58,
+        -33.91,
+        3.92
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -34.339999999999996,
+        3.49,
+        -33.82,
+        4.01
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -30.090000000000003,
+        3.58,
+        -29.75,
+        3.92
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -30.180000000000003,
+        3.49,
+        -29.66,
+        4.01
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -34.25,
+        7.58,
+        -33.91,
+        7.92
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -34.339999999999996,
+        7.49,
+        -33.82,
+        8.01
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -30.090000000000003,
+        7.58,
+        -29.75,
+        7.92
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -30.180000000000003,
+        7.49,
+        -29.66,
+        8.01
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -34.25,
+        15.58,
+        -33.91,
+        15.92
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -34.339999999999996,
+        15.49,
+        -33.82,
+        16.01
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -30.090000000000003,
+        15.58,
+        -29.75,
+        15.92
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -30.180000000000003,
+        15.49,
+        -29.66,
+        16.01
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -28.17,
+        18.75,
+        -27.83,
+        19.090000000000003
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -28.26,
+        18.66,
+        -27.74,
+        19.180000000000003
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -28.17,
+        22.909999999999997,
+        -27.83,
+        23.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -28.26,
+        22.819999999999997,
+        -27.74,
+        23.34
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -22.17,
+        18.75,
+        -21.83,
+        19.090000000000003
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -22.26,
+        18.66,
+        -21.74,
+        19.180000000000003
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -22.17,
+        22.909999999999997,
+        -21.83,
+        23.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -22.26,
+        22.819999999999997,
+        -21.74,
+        23.34
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -16.17,
+        18.75,
+        -15.83,
+        19.090000000000003
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -16.26,
+        18.66,
+        -15.74,
+        19.180000000000003
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -16.17,
+        22.909999999999997,
+        -15.83,
+        23.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -16.26,
+        22.819999999999997,
+        -15.74,
+        23.34
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -10.17,
+        18.75,
+        -9.83,
+        19.090000000000003
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -10.26,
+        18.66,
+        -9.74,
+        19.180000000000003
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -10.17,
+        22.909999999999997,
+        -9.83,
+        23.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -10.26,
+        22.819999999999997,
+        -9.74,
+        23.34
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -4.17,
+        18.75,
+        -3.83,
+        19.090000000000003
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -4.26,
+        18.66,
+        -3.74,
+        19.180000000000003
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -4.17,
+        22.909999999999997,
+        -3.83,
+        23.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -4.26,
+        22.819999999999997,
+        -3.74,
+        23.34
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        1.83,
+        18.75,
+        2.17,
+        19.090000000000003
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        1.74,
+        18.66,
+        2.26,
+        19.180000000000003
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        1.83,
+        22.909999999999997,
+        2.17,
+        23.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        1.74,
+        22.819999999999997,
+        2.26,
+        23.34
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        7.83,
+        18.75,
+        8.17,
+        19.090000000000003
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        7.74,
+        18.66,
+        8.26,
+        19.180000000000003
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        7.83,
+        22.909999999999997,
+        8.17,
+        23.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        7.74,
+        22.819999999999997,
+        8.26,
+        23.34
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -51.42,
+        -26.75,
+        -51.08,
+        -26.409999999999997
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -51.51,
+        -26.84,
+        -50.99,
+        -26.319999999999997
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -51.42,
+        -22.590000000000003,
+        -51.08,
+        -22.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -51.51,
+        -22.680000000000003,
+        -50.99,
+        -22.16
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -45.42,
+        -26.75,
+        -45.08,
+        -26.409999999999997
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -45.51,
+        -26.84,
+        -44.99,
+        -26.319999999999997
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -45.42,
+        -22.590000000000003,
+        -45.08,
+        -22.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -45.51,
+        -22.680000000000003,
+        -44.99,
+        -22.16
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -39.42,
+        -26.75,
+        -39.08,
+        -26.409999999999997
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -39.51,
+        -26.84,
+        -38.99,
+        -26.319999999999997
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        -39.42,
+        -22.590000000000003,
+        -39.08,
+        -22.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        -39.51,
+        -22.680000000000003,
+        -38.99,
+        -22.16
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        40.75,
+        -20.92,
+        41.09,
+        -20.58
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        40.660000000000004,
+        -21.01,
+        41.18,
+        -20.49
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        44.91,
+        -20.92,
+        45.25,
+        -20.58
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        44.82,
+        -21.01,
+        45.339999999999996,
+        -20.49
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        40.75,
+        -14.92,
+        41.09,
+        -14.58
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        40.660000000000004,
+        -15.01,
+        41.18,
+        -14.49
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        44.91,
+        -14.92,
+        45.25,
+        -14.58
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        44.82,
+        -15.01,
+        45.339999999999996,
+        -14.49
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        40.75,
+        -8.92,
+        41.09,
+        -8.58
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        40.660000000000004,
+        -9.01,
+        41.18,
+        -8.49
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        44.91,
+        -8.92,
+        45.25,
+        -8.58
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        44.82,
+        -9.01,
+        45.339999999999996,
+        -8.49
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        40.75,
+        -3.92,
+        41.09,
+        -3.58
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        40.660000000000004,
+        -4.01,
+        41.18,
+        -3.49
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        44.91,
+        -3.92,
+        45.25,
+        -3.58
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        44.82,
+        -4.01,
+        45.339999999999996,
+        -3.49
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        40.75,
+        4.08,
+        41.09,
+        4.42
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        40.660000000000004,
+        3.99,
+        41.18,
+        4.51
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        44.91,
+        4.08,
+        45.25,
+        4.42
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        44.82,
+        3.99,
+        45.339999999999996,
+        4.51
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        40.75,
+        10.08,
+        41.09,
+        10.42
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        40.660000000000004,
+        9.99,
+        41.18,
+        10.51
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        44.91,
+        10.08,
+        45.25,
+        10.42
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        44.82,
+        9.99,
+        45.339999999999996,
+        10.51
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        40.75,
+        16.08,
+        41.09,
+        16.42
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        40.660000000000004,
+        15.99,
+        41.18,
+        16.51
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        44.91,
+        16.08,
+        45.25,
+        16.42
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        44.82,
+        15.99,
+        45.339999999999996,
+        16.51
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        40.75,
+        19.08,
+        41.09,
+        19.42
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        40.660000000000004,
+        18.99,
+        41.18,
+        19.51
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        44.91,
+        19.08,
+        45.25,
+        19.42
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        44.82,
+        18.99,
+        45.339999999999996,
+        19.51
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        50.08,
+        -25.75,
+        50.42,
+        -25.409999999999997
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        49.99,
+        -25.84,
+        50.51,
+        -25.319999999999997
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "colonnade",
+      "bounds_m": [
+        50.08,
+        -21.590000000000003,
+        50.42,
+        -21.25
+      ],
+      "z_range_m": [
+        0,
+        3.55
+      ],
+      "collision": true
+    },
+    {
+      "kind": "column foot",
+      "bounds_m": [
+        49.99,
+        -21.680000000000003,
+        50.51,
+        -21.16
+      ],
+      "z_range_m": [
+        0,
+        0.47
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        -20.52,
+        -12.52,
+        -7.48,
+        -7.48
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -17.53519473141654,
+        -10.285194731416539,
+        -16.96480526858346,
+        -9.714805268583461
+      ],
+      "z_range_m": [
+        0.71,
+        6.3998531614348835
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -11.04399110080351,
+        -10.29399110080351,
+        -10.45600889919649,
+        -9.70600889919649
+      ],
+      "z_range_m": [
+        0.71,
+        7.549732653354629
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        -27.52,
+        -3.0199999999999996,
+        -22.48,
+        5.02
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -25.311505777699537,
+        0.6884942223004625,
+        -24.688494222300463,
+        1.3115057776995376
+      ],
+      "z_range_m": [
+        0.71,
+        7.0951635762070975
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        -13.52,
+        10.98,
+        -2.4800000000000004,
+        15.02
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -11.051307337271322,
+        12.698692662728678,
+        -10.448692662728678,
+        13.301307337271322
+      ],
+      "z_range_m": [
+        0.71,
+        7.7839037630726216
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -5.494284096411415,
+        12.755715903588586,
+        -5.005715903588585,
+        13.244284096411414
+      ],
+      "z_range_m": [
+        0.71,
+        5.774611074254565
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        27.48,
+        -15.52,
+        32.52,
+        3.5199999999999996
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        29.704531559112,
+        -12.628801774221333,
+        30.295468440888,
+        -12.037864892445334
+      ],
+      "z_range_m": [
+        0.71,
+        6.494507481985777
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        29.710769571308994,
+        -6.289230428691005,
+        30.289230428691006,
+        -5.710769571308995
+      ],
+      "z_range_m": [
+        0.71,
+        7.204894830215345
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        29.70079530545198,
+        0.03412863878531358,
+        30.29920469454802,
+        0.6325380278813543
+      ],
+      "z_range_m": [
+        0.71,
+        7.547656421448019
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        24.98,
+        10.48,
+        37.019999999999996,
+        15.52
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        27.692786572167407,
+        12.692786572167407,
+        28.307213427832593,
+        13.307213427832593
+      ],
+      "z_range_m": [
+        0.71,
+        6.3434978605245
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        33.74905871107645,
+        12.749058711076453,
+        34.25094128892355,
+        13.250941288923547
+      ],
+      "z_range_m": [
+        0.71,
+        6.032493166937152
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        -34.52,
+        34.980000000000004,
+        -27.48,
+        51.019999999999996
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -31.274451183597133,
+        38.72554881640287,
+        -30.725548816402867,
+        39.27445118359713
+      ],
+      "z_range_m": [
+        0.71,
+        6.895155044951164
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -31.306910123522627,
+        46.69308987647737,
+        -30.693089876477373,
+        47.30691012352263
+      ],
+      "z_range_m": [
+        0.71,
+        6.996089737552345
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        -77.52,
+        -8.02,
+        -70.48,
+        34.019999999999996
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -74.26622868383011,
+        -4.066228683830111,
+        -73.73377131616989,
+        -3.5337713161698905
+      ],
+      "z_range_m": [
+        0.71,
+        6.51857252635375
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -74.2309489501543,
+        4.369051049845698,
+        -73.7690510498457,
+        4.830948950154301
+      ],
+      "z_range_m": [
+        0.71,
+        4.904487197175095
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -74.23579710953796,
+        12.764202890462046,
+        -73.76420289046204,
+        13.235797109537954
+      ],
+      "z_range_m": [
+        0.71,
+        6.0918711080829056
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -74.25451834540688,
+        21.14548165459312,
+        -73.74548165459312,
+        21.654518345406878
+      ],
+      "z_range_m": [
+        0.71,
+        5.704940957720132
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -74.29413591258053,
+        29.505864087419475,
+        -73.70586408741947,
+        30.094135912580526
+      ],
+      "z_range_m": [
+        0.71,
+        6.817678413807689
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        -64.52,
+        43.98,
+        -39.480000000000004,
+        50.02
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -60.56209600973567,
+        46.77123732359767,
+        -60.104570656931,
+        47.22876267640233
+      ],
+      "z_range_m": [
+        0.71,
+        5.036474615109795
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -52.289293179044265,
+        46.710706820955735,
+        -51.710706820955735,
+        47.289293179044265
+      ],
+      "z_range_m": [
+        0.71,
+        6.951046345383712
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -43.95020684231958,
+        46.71645982434708,
+        -43.38312649101375,
+        47.28354017565292
+      ],
+      "z_range_m": [
+        0.71,
+        6.560973685925631
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        53.480000000000004,
+        -15.52,
+        76.52,
+        -10.48
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        57.033572532188174,
+        -13.299760801145151,
+        57.63309413447848,
+        -12.700239198854849
+      ],
+      "z_range_m": [
+        0.71,
+        6.2112488086032975
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        64.76267159979881,
+        -13.237328400201196,
+        65.23732840020119,
+        -12.762671599798804
+      ],
+      "z_range_m": [
+        0.71,
+        5.093939204368628
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        72.3691348764553,
+        -13.297531790211371,
+        72.96419845687804,
+        -12.702468209788629
+      ],
+      "z_range_m": [
+        0.71,
+        7.770381739212695
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        -20.02,
+        -48.02,
+        -7.98,
+        -41.98
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -17.266636842610254,
+        -45.266636842610254,
+        -16.733363157389746,
+        -44.733363157389746
+      ],
+      "z_range_m": [
+        0.71,
+        5.8218298597062
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -11.28140423545347,
+        -45.28140423545347,
+        -10.71859576454653,
+        -44.71859576454653
+      ],
+      "z_range_m": [
+        0.71,
+        6.114633832020381
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        8.98,
+        -48.02,
+        21.02,
+        -41.98
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        11.71071079852164,
+        -45.28928920147836,
+        12.28928920147836,
+        -44.71071079852164
+      ],
+      "z_range_m": [
+        0.71,
+        6.652492945396465
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        17.75670993478939,
+        -45.24329006521061,
+        18.24329006521061,
+        -44.75670993478939
+      ],
+      "z_range_m": [
+        0.71,
+        6.455437058916913
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        28.48,
+        -52.52,
+        35.52,
+        -47.48
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        31.73492136694025,
+        -50.26507863305975,
+        32.26507863305975,
+        -49.73492136694025
+      ],
+      "z_range_m": [
+        0.71,
+        6.900222070181665
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        54.480000000000004,
+        -52.52,
+        73.52,
+        -49.48
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        58.97420275011641,
+        -51.27579724988359,
+        59.52579724988359,
+        -50.72420275011641
+      ],
+      "z_range_m": [
+        0.71,
+        6.20514012679741
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        68.52479663338788,
+        -51.22520336661212,
+        68.97520336661212,
+        -50.77479663338788
+      ],
+      "z_range_m": [
+        0.71,
+        5.975157421863233
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        -24.52,
+        -23.02,
+        -11.48,
+        -18.98
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -21.549622469852526,
+        -21.299622469852526,
+        -20.950377530147474,
+        -20.700377530147474
+      ],
+      "z_range_m": [
+        0.71,
+        7.839281634814931
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -15.014828476109455,
+        -21.264828476109457,
+        -14.485171523890545,
+        -20.735171523890543
+      ],
+      "z_range_m": [
+        0.71,
+        6.595321602149384
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        12.98,
+        -23.02,
+        25.02,
+        -18.98
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        15.699156915275676,
+        -21.300843084724324,
+        16.300843084724324,
+        -20.699156915275676
+      ],
+      "z_range_m": [
+        0.71,
+        6.354776949931755
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        21.689169771129936,
+        -21.310830228870064,
+        22.310830228870064,
+        -20.689169771129936
+      ],
+      "z_range_m": [
+        0.71,
+        7.928244537020715
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        -59.019999999999996,
+        -20.52,
+        -46.980000000000004,
+        -17.48
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -53.232223243089635,
+        -19.232223243089635,
+        -52.767776756910365,
+        -18.767776756910365
+      ],
+      "z_range_m": [
+        0.71,
+        5.693261415344611
+      ],
+      "collision": true
+    },
+    {
+      "kind": "raised planter",
+      "bounds_m": [
+        35.48,
+        3.48,
+        38.52,
+        8.52
+      ],
+      "z_range_m": [
+        0,
+        0.895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        36.71763711529149,
+        5.717637115291492,
+        37.28236288470851,
+        6.282362884708508
+      ],
+      "z_range_m": [
+        0.71,
+        6.453770879104909
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -125.27123011846659,
+        75.73892279387658,
+        -124.72876988153341,
+        76.28138303080976
+      ],
+      "z_range_m": [
+        0,
+        5.671494060886455
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -125.2418,
+        -71.95751876690338,
+        -124.7582,
+        -71.47391876690338
+      ],
+      "z_range_m": [
+        0,
+        5.6949540500722575
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -117.31025842187198,
+        76.9510762709183,
+        -116.68974157812802,
+        77.57159311466226
+      ],
+      "z_range_m": [
+        0,
+        7.351486146291615
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -117.2418,
+        -72.941255731269,
+        -116.7582,
+        -72.457655731269
+      ],
+      "z_range_m": [
+        0,
+        4.614499460153072
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -109.25429320857772,
+        76.0217657376214,
+        -108.74570679142228,
+        76.53035215477684
+      ],
+      "z_range_m": [
+        0,
+        5.94868333821603
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -109.2418,
+        -72.9514637816045,
+        -108.7582,
+        -72.4678637816045
+      ],
+      "z_range_m": [
+        0,
+        4.853537860502526
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -101.30957307063177,
+        75.90041917354606,
+        -100.69042692936823,
+        76.5195653148096
+      ],
+      "z_range_m": [
+        0,
+        6.729425245139421
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -101.2418,
+        -71.64859546901903,
+        -100.7582,
+        -71.16499546901903
+      ],
+      "z_range_m": [
+        0,
+        4.389468858753714
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -93.30962394946543,
+        74.64034447581541,
+        -92.69037605053457,
+        75.25959237474628
+      ],
+      "z_range_m": [
+        0,
+        5.980265649510771
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -93.2418,
+        -71.75573967519225,
+        -92.7582,
+        -71.27213967519225
+      ],
+      "z_range_m": [
+        0,
+        5.373974289277395
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -85.34983438481227,
+        75.08749850098877,
+        -84.65016561518773,
+        75.78716727061331
+      ],
+      "z_range_m": [
+        0,
+        6.775831441342281
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -85.2418,
+        -72.31431552762855,
+        -84.7582,
+        -71.83071552762856
+      ],
+      "z_range_m": [
+        0,
+        5.674441722927393
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -77.29031193167748,
+        75.36443721624036,
+        -76.70968806832252,
+        75.94506107959532
+      ],
+      "z_range_m": [
+        0,
+        6.319582200004421
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -77.2418,
+        -71.57436558632247,
+        -76.7582,
+        -71.09076558632248
+      ],
+      "z_range_m": [
+        0,
+        4.854308253158015
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -69.31864591732422,
+        76.68665104367825,
+        -68.68135408267578,
+        77.32394287832669
+      ],
+      "z_range_m": [
+        0,
+        5.860969011618796
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -69.2418,
+        -71.34763677686637,
+        -68.7582,
+        -70.86403677686637
+      ],
+      "z_range_m": [
+        0,
+        4.864865709199209
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -61.32186224657429,
+        74.86844985715197,
+        -60.67813775342571,
+        75.51217435030054
+      ],
+      "z_range_m": [
+        0,
+        7.260133495024766
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -61.2418,
+        -72.22952854634346,
+        -60.7582,
+        -71.74592854634346
+      ],
+      "z_range_m": [
+        0,
+        4.629846296473082
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -53.32249937033174,
+        74.95780788430216,
+        -52.67750062966826,
+        75.60280662496564
+      ],
+      "z_range_m": [
+        0,
+        7.144943459970917
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -53.2418,
+        -71.77187732575848,
+        -52.7582,
+        -71.28827732575849
+      ],
+      "z_range_m": [
+        0,
+        5.740282104736138
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -45.32958763693863,
+        76.76515037126754,
+        -44.67041236306137,
+        77.42432564514482
+      ],
+      "z_range_m": [
+        0,
+        7.1094307446024
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -45.2418,
+        -72.47404496163763,
+        -44.7582,
+        -71.99044496163764
+      ],
+      "z_range_m": [
+        0,
+        4.528942273932181
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -37.288363674650476,
+        75.25103318599837,
+        -36.711636325349524,
+        75.8277605352993
+      ],
+      "z_range_m": [
+        0,
+        6.299935647516625
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -37.2418,
+        -72.88470433726341,
+        -36.7582,
+        -72.40110433726342
+      ],
+      "z_range_m": [
+        0,
+        5.5752608201326765
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -29.33707146178175,
+        76.4768298730994,
+        -28.66292853821825,
+        77.1509727966629
+      ],
+      "z_range_m": [
+        0,
+        6.710898907300354
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -29.2418,
+        -71.5759760800442,
+        -28.7582,
+        -71.0923760800442
+      ],
+      "z_range_m": [
+        0,
+        5.167680591941308
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -21.256650492684923,
+        76.14035472969749,
+        -20.743349507315077,
+        76.65365571506734
+      ],
+      "z_range_m": [
+        0,
+        5.121859514272037
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -21.2418,
+        -71.94699875408517,
+        -20.7582,
+        -71.46339875408518
+      ],
+      "z_range_m": [
+        0,
+        5.224750910445057
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -13.30724504763028,
+        74.95753679981506,
+        -12.69275495236972,
+        75.57202689507561
+      ],
+      "z_range_m": [
+        0,
+        5.8963241233167345
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -5.324190145019908,
+        76.32567513782733,
+        -4.675809854980092,
+        76.97405542786716
+      ],
+      "z_range_m": [
+        0,
+        6.403759944483092
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        2.678040724183415,
+        75.97189951574312,
+        3.321959275816585,
+        76.61581806737628
+      ],
+      "z_range_m": [
+        0,
+        5.996168019081684
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        10.724172583567883,
+        75.55690072085605,
+        11.275827416432117,
+        76.1085555537203
+      ],
+      "z_range_m": [
+        0,
+        5.2999104310512895
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        18.660492648331058,
+        76.32587842855858,
+        19.339507351668942,
+        77.00489313189647
+      ],
+      "z_range_m": [
+        0,
+        6.543161857815595
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        18.7582,
+        -72.90720516407413,
+        19.2418,
+        -72.42360516407413
+      ],
+      "z_range_m": [
+        0,
+        4.712998058484247
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        26.65677854052979,
+        74.97886526166,
+        27.34322145947021,
+        75.66530818060043
+      ],
+      "z_range_m": [
+        0,
+        7.925249551814303
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        26.7582,
+        -72.67047941531152,
+        27.2418,
+        -72.18687941531152
+      ],
+      "z_range_m": [
+        0,
+        5.113196887431258
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        34.70132317851345,
+        75.11412307637744,
+        35.29867682148655,
+        75.71147671935054
+      ],
+      "z_range_m": [
+        0,
+        5.9223505318211656
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        34.7582,
+        -72.58588420825168,
+        35.2418,
+        -72.10228420825169
+      ],
+      "z_range_m": [
+        0,
+        5.521105444155138
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        42.664159078466554,
+        76.70940650086301,
+        43.335840921533446,
+        77.3810883439299
+      ],
+      "z_range_m": [
+        0,
+        7.400483742910526
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        42.7582,
+        -72.43846519946116,
+        43.2418,
+        -71.95486519946117
+      ],
+      "z_range_m": [
+        0,
+        5.2472092040124725
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        50.638034281786986,
+        74.50896095448779,
+        51.361965718213014,
+        75.23289239091382
+      ],
+      "z_range_m": [
+        0,
+        6.90505937827785
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        50.7582,
+        -72.1510592895805,
+        51.2418,
+        -71.6674592895805
+      ],
+      "z_range_m": [
+        0,
+        5.754640971801459
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        58.70356113131051,
+        76.26537021965062,
+        59.29643886868949,
+        76.8582479570296
+      ],
+      "z_range_m": [
+        0,
+        6.115652274097356
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        58.7582,
+        -71.36400767768296,
+        59.2418,
+        -70.88040767768297
+      ],
+      "z_range_m": [
+        0,
+        5.347420218457395
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        66.69101322101251,
+        75.12122814895662,
+        67.30898677898749,
+        75.7392017069316
+      ],
+      "z_range_m": [
+        0,
+        6.808444197148009
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        66.7582,
+        -71.50695369567151,
+        67.2418,
+        -71.02335369567152
+      ],
+      "z_range_m": [
+        0,
+        5.584654379631088
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        74.67449690294077,
+        76.42101600794739,
+        75.32550309705923,
+        77.07202220206584
+      ],
+      "z_range_m": [
+        0,
+        7.111655651843877
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        74.7582,
+        -71.44541766838434,
+        75.2418,
+        -70.96181766838434
+      ],
+      "z_range_m": [
+        0,
+        5.749209942393486
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        82.68058404253819,
+        74.49090255234596,
+        83.31941595746181,
+        75.12973446726959
+      ],
+      "z_range_m": [
+        0,
+        7.315369225708705
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        82.7582,
+        -72.21080085689421,
+        83.2418,
+        -71.72720085689421
+      ],
+      "z_range_m": [
+        0,
+        5.2439861778068995
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        90.64969653396514,
+        75.46537958187501,
+        91.35030346603486,
+        76.16598651394473
+      ],
+      "z_range_m": [
+        0,
+        7.074225715016237
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        90.7582,
+        -71.47350625115688,
+        91.2418,
+        -70.98990625115688
+      ],
+      "z_range_m": [
+        0,
+        4.68563205656579
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        98.65999298489082,
+        76.36529869282677,
+        99.34000701510918,
+        77.04531272304513
+      ],
+      "z_range_m": [
+        0,
+        6.81657949974797
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        98.7582,
+        -71.37444470028717,
+        99.2418,
+        -70.89084470028718
+      ],
+      "z_range_m": [
+        0,
+        5.324830207489327
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        106.64904290896537,
+        75.2523188763304,
+        107.35095709103463,
+        75.95423305839967
+      ],
+      "z_range_m": [
+        0,
+        6.899673598796276
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        106.7582,
+        -72.45134480160921,
+        107.2418,
+        -71.96774480160921
+      ],
+      "z_range_m": [
+        0,
+        5.309268310361767
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        114.73562418069451,
+        74.89220639810294,
+        115.26437581930549,
+        75.42095803671391
+      ],
+      "z_range_m": [
+        0,
+        6.211803812487663
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        122.6419347850249,
+        74.46887439774652,
+        123.3580652149751,
+        75.18500482769672
+      ],
+      "z_range_m": [
+        0,
+        7.400095270818979
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        -57.286,
+        -107.714,
+        -56.714
+      ],
+      "z_range_m": [
+        0,
+        6.29682637557011
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        -55.3484,
+        -120.6516,
+        -54.6516
+      ],
+      "z_range_m": [
+        0,
+        8.179166380628748
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        -57.26,
+        108.26,
+        -56.74
+      ],
+      "z_range_m": [
+        0,
+        4.906879433338113
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        -49.286,
+        -107.714,
+        -48.714
+      ],
+      "z_range_m": [
+        0,
+        5.4554438381330295
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        -47.3484,
+        -120.6516,
+        -46.6516
+      ],
+      "z_range_m": [
+        0,
+        7.764863335382805
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        -49.26,
+        108.26,
+        -48.74
+      ],
+      "z_range_m": [
+        0,
+        6.087127142406477
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        -41.286,
+        -107.714,
+        -40.714
+      ],
+      "z_range_m": [
+        0,
+        6.308511191465826
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        -39.3484,
+        -120.6516,
+        -38.6516
+      ],
+      "z_range_m": [
+        0,
+        7.755604014662514
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        -41.26,
+        108.26,
+        -40.74
+      ],
+      "z_range_m": [
+        0,
+        4.986535266861984
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        -33.286,
+        -107.714,
+        -32.714
+      ],
+      "z_range_m": [
+        0,
+        6.79217331649903
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        -31.3484,
+        -120.6516,
+        -30.6516
+      ],
+      "z_range_m": [
+        0,
+        8.007693905085972
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        -33.26,
+        108.26,
+        -32.74
+      ],
+      "z_range_m": [
+        0,
+        5.38575649515417
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        -25.286,
+        -107.714,
+        -24.714
+      ],
+      "z_range_m": [
+        0,
+        5.464439782502312
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        -23.3484,
+        -120.6516,
+        -22.6516
+      ],
+      "z_range_m": [
+        0,
+        7.186460040583209
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        -25.26,
+        108.26,
+        -24.74
+      ],
+      "z_range_m": [
+        0,
+        5.786632281219301
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        -17.286,
+        -107.714,
+        -16.714
+      ],
+      "z_range_m": [
+        0,
+        6.413724618608758
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        -15.3484,
+        -120.6516,
+        -14.6516
+      ],
+      "z_range_m": [
+        0,
+        7.569444293875271
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        -17.26,
+        108.26,
+        -16.74
+      ],
+      "z_range_m": [
+        0,
+        5.74691064743957
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        -9.286,
+        -107.714,
+        -8.714
+      ],
+      "z_range_m": [
+        0,
+        5.55791497407658
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        -7.3484,
+        -120.6516,
+        -6.6516
+      ],
+      "z_range_m": [
+        0,
+        7.829403109984446
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        -9.26,
+        108.26,
+        -8.74
+      ],
+      "z_range_m": [
+        0,
+        5.911550520911806
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        -1.286,
+        -107.714,
+        -0.714
+      ],
+      "z_range_m": [
+        0,
+        6.569469950288751
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        0.6516,
+        -120.6516,
+        1.3484
+      ],
+      "z_range_m": [
+        0,
+        7.318503543588111
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        6.714,
+        -107.714,
+        7.286
+      ],
+      "z_range_m": [
+        0,
+        6.589729727094909
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        8.6516,
+        -120.6516,
+        9.3484
+      ],
+      "z_range_m": [
+        0,
+        8.229276320082
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        14.714,
+        -107.714,
+        15.286
+      ],
+      "z_range_m": [
+        0,
+        5.876287060718122
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        16.6516,
+        -120.6516,
+        17.3484
+      ],
+      "z_range_m": [
+        0,
+        7.340047295392595
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        14.74,
+        108.26,
+        15.26
+      ],
+      "z_range_m": [
+        0,
+        4.949115003324594
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        22.714,
+        -107.714,
+        23.286
+      ],
+      "z_range_m": [
+        0,
+        6.727515601673714
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        24.6516,
+        -120.6516,
+        25.3484
+      ],
+      "z_range_m": [
+        0,
+        6.801902137568953
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        22.74,
+        108.26,
+        23.26
+      ],
+      "z_range_m": [
+        0,
+        5.655676155340672
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        30.714,
+        -107.714,
+        31.286
+      ],
+      "z_range_m": [
+        0,
+        5.323476525689664
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        32.6516,
+        -120.6516,
+        33.3484
+      ],
+      "z_range_m": [
+        0,
+        7.316318194135803
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        30.74,
+        108.26,
+        31.26
+      ],
+      "z_range_m": [
+        0,
+        6.120759759073763
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        38.714,
+        -107.714,
+        39.286
+      ],
+      "z_range_m": [
+        0,
+        6.502992462315252
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        40.6516,
+        -120.6516,
+        41.3484
+      ],
+      "z_range_m": [
+        0,
+        7.58227791092955
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        38.74,
+        108.26,
+        39.26
+      ],
+      "z_range_m": [
+        0,
+        5.954405975473548
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        46.714,
+        -107.714,
+        47.286
+      ],
+      "z_range_m": [
+        0,
+        5.968737654715473
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        48.6516,
+        -120.6516,
+        49.3484
+      ],
+      "z_range_m": [
+        0,
+        7.573160023306098
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        46.74,
+        108.26,
+        47.26
+      ],
+      "z_range_m": [
+        0,
+        4.87690480679172
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        54.714,
+        -107.714,
+        55.286
+      ],
+      "z_range_m": [
+        0,
+        5.581227365670986
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        56.6516,
+        -120.6516,
+        57.3484
+      ],
+      "z_range_m": [
+        0,
+        7.532994684462418
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        54.74,
+        108.26,
+        55.26
+      ],
+      "z_range_m": [
+        0,
+        5.905686871758167
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -108.286,
+        62.714,
+        -107.714,
+        63.286
+      ],
+      "z_range_m": [
+        0,
+        5.760133337541523
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        -121.3484,
+        64.6516,
+        -120.6516,
+        65.3484
+      ],
+      "z_range_m": [
+        0,
+        7.729631661822932
+      ],
+      "collision": true
+    },
+    {
+      "kind": "tree trunk",
+      "bounds_m": [
+        107.74,
+        62.74,
+        108.26,
+        63.26
+      ],
+      "z_range_m": [
+        0,
+        5.731046457867604
+      ],
+      "collision": true
+    },
+    {
+      "kind": "water basin",
+      "bounds_m": [
+        5.0,
+        -16.0,
+        23.0,
+        10.0
+      ],
+      "z_range_m": [
+        0,
+        0.29
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -5.84,
+        -34.47,
+        -5.76,
+        -34.39
+      ],
+      "z_range_m": [
+        0.0,
+        0.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -7.64,
+        -34.47,
+        -7.56,
+        -34.39
+      ],
+      "z_range_m": [
+        0.1125,
+        1.0225
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -9.44,
+        -34.47,
+        -9.360000000000001,
+        -34.39
+      ],
+      "z_range_m": [
+        0.225,
+        1.135
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -11.239999999999998,
+        -34.47,
+        -11.16,
+        -34.39
+      ],
+      "z_range_m": [
+        0.3375,
+        1.2475
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -13.04,
+        -34.47,
+        -12.96,
+        -34.39
+      ],
+      "z_range_m": [
+        0.45,
+        1.36
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -5.84,
+        -31.61,
+        -5.76,
+        -31.53
+      ],
+      "z_range_m": [
+        0.0,
+        0.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -7.64,
+        -31.61,
+        -7.56,
+        -31.53
+      ],
+      "z_range_m": [
+        0.1125,
+        1.0225
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -9.44,
+        -31.61,
+        -9.360000000000001,
+        -31.53
+      ],
+      "z_range_m": [
+        0.225,
+        1.135
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -11.239999999999998,
+        -31.61,
+        -11.16,
+        -31.53
+      ],
+      "z_range_m": [
+        0.3375,
+        1.2475
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        -13.04,
+        -31.61,
+        -12.96,
+        -31.53
+      ],
+      "z_range_m": [
+        0.45,
+        1.36
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        -3.025,
+        -48.125,
+        -2.775,
+        -47.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        -4.125,
+        -48.125,
+        -3.875,
+        -47.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        -3.025,
+        -39.125,
+        -2.775,
+        -38.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        -4.125,
+        -39.125,
+        -3.875,
+        -38.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        -3.025,
+        -29.125,
+        -2.775,
+        -28.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        -4.125,
+        -29.125,
+        -3.875,
+        -28.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        -3.025,
+        -18.125,
+        -2.775,
+        -17.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        -4.125,
+        -18.125,
+        -3.875,
+        -17.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        5.76,
+        -34.47,
+        5.84,
+        -34.39
+      ],
+      "z_range_m": [
+        0.0,
+        0.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        7.56,
+        -34.47,
+        7.64,
+        -34.39
+      ],
+      "z_range_m": [
+        0.1125,
+        1.0225
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        9.360000000000001,
+        -34.47,
+        9.44,
+        -34.39
+      ],
+      "z_range_m": [
+        0.225,
+        1.135
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        11.16,
+        -34.47,
+        11.239999999999998,
+        -34.39
+      ],
+      "z_range_m": [
+        0.3375,
+        1.2475
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        12.96,
+        -34.47,
+        13.04,
+        -34.39
+      ],
+      "z_range_m": [
+        0.45,
+        1.36
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        5.76,
+        -31.61,
+        5.84,
+        -31.53
+      ],
+      "z_range_m": [
+        0.0,
+        0.91
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        7.56,
+        -31.61,
+        7.64,
+        -31.53
+      ],
+      "z_range_m": [
+        0.1125,
+        1.0225
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        9.360000000000001,
+        -31.61,
+        9.44,
+        -31.53
+      ],
+      "z_range_m": [
+        0.225,
+        1.135
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        11.16,
+        -31.61,
+        11.239999999999998,
+        -31.53
+      ],
+      "z_range_m": [
+        0.3375,
+        1.2475
+      ],
+      "collision": true
+    },
+    {
+      "kind": "handrail",
+      "bounds_m": [
+        12.96,
+        -31.61,
+        13.04,
+        -31.53
+      ],
+      "z_range_m": [
+        0.45,
+        1.36
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        2.775,
+        -48.125,
+        3.025,
+        -47.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        3.875,
+        -48.125,
+        4.125,
+        -47.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        2.775,
+        -39.125,
+        3.025,
+        -38.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        3.875,
+        -39.125,
+        4.125,
+        -38.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        2.775,
+        -29.125,
+        3.025,
+        -28.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        3.875,
+        -29.125,
+        4.125,
+        -28.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        2.775,
+        -18.125,
+        3.025,
+        -17.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bollard",
+      "bounds_m": [
+        3.875,
+        -18.125,
+        4.125,
+        -17.875
+      ],
+      "z_range_m": [
+        0,
+        0.65
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        -15.455,
+        -7.035,
+        -15.264999999999999,
+        -6.465
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        -12.735000000000001,
+        -7.035,
+        -12.545,
+        -6.465
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench",
+      "bounds_m": [
+        -15.825,
+        -7.12,
+        -12.175,
+        -6.38
+      ],
+      "z_range_m": [
+        0,
+        0.53
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        -10.455,
+        10.015,
+        -10.264999999999999,
+        10.585
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        -7.734999999999999,
+        10.015,
+        -7.545,
+        10.585
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench",
+      "bounds_m": [
+        -10.825,
+        9.930000000000001,
+        -7.175,
+        10.67
+      ],
+      "z_range_m": [
+        0,
+        0.53
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        27.545,
+        9.365,
+        27.735,
+        9.935
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        30.265,
+        9.365,
+        30.455,
+        9.935
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench",
+      "bounds_m": [
+        27.175,
+        9.280000000000001,
+        30.825,
+        10.02
+      ],
+      "z_range_m": [
+        0,
+        0.53
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        -19.455,
+        -35.285,
+        -19.265,
+        -34.715
+      ],
+      "z_range_m": [
+        0.45,
+        0.88
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        -16.735,
+        -35.285,
+        -16.545,
+        -34.715
+      ],
+      "z_range_m": [
+        0.45,
+        0.88
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench",
+      "bounds_m": [
+        -19.825,
+        -35.37,
+        -16.175,
+        -34.63
+      ],
+      "z_range_m": [
+        0.45,
+        0.98
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        16.545,
+        -35.285,
+        16.735,
+        -34.715
+      ],
+      "z_range_m": [
+        0.45,
+        0.88
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        19.265,
+        -35.285,
+        19.455,
+        -34.715
+      ],
+      "z_range_m": [
+        0.45,
+        0.88
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench",
+      "bounds_m": [
+        16.175,
+        -35.37,
+        19.825,
+        -34.63
+      ],
+      "z_range_m": [
+        0.45,
+        0.98
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        16.545,
+        -17.385,
+        16.735,
+        -16.815
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        19.265,
+        -17.385,
+        19.455,
+        -16.815
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench",
+      "bounds_m": [
+        16.175,
+        -17.470000000000002,
+        19.825,
+        -16.73
+      ],
+      "z_range_m": [
+        0,
+        0.53
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        -18.455,
+        -18.235,
+        -18.265,
+        -17.665
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench foot",
+      "bounds_m": [
+        -15.735000000000001,
+        -18.235,
+        -15.545,
+        -17.665
+      ],
+      "z_range_m": [
+        0,
+        0.43
+      ],
+      "collision": true
+    },
+    {
+      "kind": "bench",
+      "bounds_m": [
+        -18.825,
+        -18.32,
+        -15.175,
+        -17.58
+      ],
+      "z_range_m": [
+        0,
+        0.53
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        -7.11,
+        -49.11,
+        -6.89,
+        -48.89
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        -7.11,
+        -26.11,
+        -6.89,
+        -25.89
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        6.89,
+        -49.11,
+        7.11,
+        -48.89
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        6.89,
+        -26.11,
+        7.11,
+        -25.89
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        -20.11,
+        -4.11,
+        -19.89,
+        -3.89
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        25.89,
+        -12.11,
+        26.11,
+        -11.89
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        25.89,
+        6.89,
+        26.11,
+        7.11
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        -21.11,
+        16.89,
+        -20.89,
+        17.11
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        -36.11,
+        2.89,
+        -35.89,
+        3.11
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        37.89,
+        -16.11,
+        38.11,
+        -15.89
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "lamp post",
+      "bounds_m": [
+        36.89,
+        17.89,
+        37.11,
+        18.11
+      ],
+      "z_range_m": [
+        0,
+        4.12
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wayfinding",
+      "bounds_m": [
+        -6.45,
+        -13.11,
+        -4.95,
+        -12.89
+      ],
+      "z_range_m": [
+        0,
+        2.38
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wayfinding",
+      "bounds_m": [
+        -28.75,
+        5.89,
+        -27.25,
+        6.11
+      ],
+      "z_range_m": [
+        0,
+        2.38
+      ],
+      "collision": true
+    },
+    {
+      "kind": "wayfinding",
+      "bounds_m": [
+        5.25,
+        16.89,
+        6.75,
+        17.11
+      ],
+      "z_range_m": [
+        0,
+        2.38
+      ],
+      "collision": true
+    }
+  ],
+  "obstacle_convention": "Low-level no-go AABBs. bounds_m = xmin,ymin,xmax,ymax. Keep out of every XY envelope, including water and planters. Vertical ranges describe local blocking elements, not overhead geometry.",
+  "waypoint_graph": {
+    "directed": false,
+    "nodes_m": {
+      "door_R": [
+        12.0,
+        26.0,
+        0
+      ],
+      "lobby_R": [
+        12.0,
+        29.0,
+        0
+      ],
+      "door_A": [
+        -38.0,
+        11.0,
+        0
+      ],
+      "lobby_A": [
+        -41.0,
+        11.0,
+        0
+      ],
+      "door_B": [
+        -54.0,
+        -27.0,
+        0
+      ],
+      "lobby_B": [
+        -54.0,
+        -30.0,
+        0
+      ],
+      "door_C": [
+        49.0,
+        22.0,
+        0
+      ],
+      "lobby_C": [
+        52.0,
+        22.0,
+        0
+      ],
+      "door_D": [
+        55.0,
+        -26.0,
+        0
+      ],
+      "lobby_D": [
+        55.0,
+        -29.0,
+        0
+      ],
+      "south": [
+        0,
+        -60,
+        -0.15
+      ],
+      "SW": [
+        -97,
+        -60,
+        -0.15
+      ],
+      "NW": [
+        -97,
+        63,
+        -0.15
+      ],
+      "NE": [
+        97,
+        63,
+        -0.15
+      ],
+      "east": [
+        97,
+        0,
+        -0.15
+      ],
+      "SE": [
+        97,
+        -60,
+        -0.15
+      ],
+      "gate": [
+        0,
+        -79,
+        -0.15
+      ],
+      "gate_apron": [
+        0,
+        -65,
+        -0.15
+      ],
+      "south_cut": [
+        0,
+        -55,
+        -0.15
+      ],
+      "south_walk": [
+        0,
+        -52,
+        0
+      ],
+      "decks": [
+        0,
+        -33,
+        0
+      ],
+      "forecourt": [
+        0,
+        -25,
+        0
+      ],
+      "Go2": [
+        0,
+        -8,
+        0
+      ],
+      "plaza": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        -10,
+        0,
+        0
+      ],
+      "approach": [
+        -21,
+        11,
+        0
+      ],
+      "arcade": [
+        -32,
+        11,
+        0
+      ],
+      "exit_A": [
+        -41,
+        13,
+        0
+      ],
+      "threshold_A": [
+        -38,
+        13,
+        0
+      ],
+      "arcade_n": [
+        -32,
+        13,
+        0
+      ],
+      "elbow": [
+        -32,
+        21,
+        0
+      ],
+      "north_link": [
+        0,
+        21,
+        0
+      ],
+      "R_porch": [
+        12,
+        21,
+        0
+      ],
+      "B_link": [
+        -32,
+        -24.5,
+        0
+      ],
+      "B_porch": [
+        -54,
+        -24.5,
+        0
+      ],
+      "east_turn": [
+        35,
+        -25,
+        0
+      ],
+      "east_walk": [
+        35,
+        0,
+        0
+      ],
+      "C_link": [
+        43,
+        0,
+        0
+      ],
+      "C_south": [
+        43,
+        -7.6,
+        0
+      ],
+      "carpark": [
+        85,
+        -7.6,
+        0
+      ],
+      "east_cut_top": [
+        89,
+        0,
+        0
+      ],
+      "C_porch": [
+        43,
+        22,
+        0
+      ],
+      "D_link": [
+        43,
+        -23.5,
+        0
+      ],
+      "D_porch": [
+        55,
+        -23.5,
+        0
+      ],
+      "east_cut": [
+        92,
+        0,
+        -0.15
+      ],
+      "east_gate": [
+        102,
+        0,
+        -0.15
+      ],
+      "xindong": [
+        113,
+        0,
+        -0.15
+      ],
+      "Efoot": [
+        5.8,
+        -33,
+        0
+      ],
+      "Etop": [
+        13,
+        -33,
+        0.45
+      ],
+      "Edeck": [
+        18,
+        -33,
+        0.45
+      ],
+      "Estair": [
+        18,
+        -30.3,
+        0.45
+      ],
+      "Elanding": [
+        18,
+        -27.5,
+        0
+      ],
+      "Ejoin": [
+        18,
+        -25,
+        0
+      ],
+      "Wfoot": [
+        -5.8,
+        -33,
+        0
+      ],
+      "Wtop": [
+        -13,
+        -33,
+        0.45
+      ],
+      "Wdeck": [
+        -18,
+        -33,
+        0.45
+      ],
+      "Wstair": [
+        -18,
+        -30.3,
+        0.45
+      ],
+      "Wlanding": [
+        -18,
+        -27.5,
+        0
+      ],
+      "Wjoin": [
+        -18,
+        -25,
+        0
+      ]
+    },
+    "edges": [
+      {
+        "u": "door_R",
+        "v": "lobby_R",
+        "surface": "lobby",
+        "length_m": 3.0,
+        "step_free": true
+      },
+      {
+        "u": "door_A",
+        "v": "lobby_A",
+        "surface": "lobby",
+        "length_m": 3.0,
+        "step_free": true
+      },
+      {
+        "u": "door_B",
+        "v": "lobby_B",
+        "surface": "lobby",
+        "length_m": 3.0,
+        "step_free": true
+      },
+      {
+        "u": "door_C",
+        "v": "lobby_C",
+        "surface": "lobby",
+        "length_m": 3.0,
+        "step_free": true
+      },
+      {
+        "u": "door_D",
+        "v": "lobby_D",
+        "surface": "lobby",
+        "length_m": 3.0,
+        "step_free": true
+      },
+      {
+        "u": "south",
+        "v": "SW",
+        "surface": "ring road",
+        "length_m": 97.0,
+        "step_free": true
+      },
+      {
+        "u": "SW",
+        "v": "NW",
+        "surface": "ring road",
+        "length_m": 123.0,
+        "step_free": true
+      },
+      {
+        "u": "NW",
+        "v": "NE",
+        "surface": "ring road",
+        "length_m": 194.0,
+        "step_free": true
+      },
+      {
+        "u": "NE",
+        "v": "east",
+        "surface": "ring road",
+        "length_m": 63.0,
+        "step_free": true
+      },
+      {
+        "u": "east",
+        "v": "SE",
+        "surface": "ring road",
+        "length_m": 60.0,
+        "step_free": true
+      },
+      {
+        "u": "SE",
+        "v": "south",
+        "surface": "ring road",
+        "length_m": 97.0,
+        "step_free": true
+      },
+      {
+        "u": "gate",
+        "v": "gate_apron",
+        "surface": "access",
+        "length_m": 14.0,
+        "step_free": true
+      },
+      {
+        "u": "gate_apron",
+        "v": "south",
+        "surface": "crosswalk",
+        "length_m": 5.0,
+        "step_free": true
+      },
+      {
+        "u": "south",
+        "v": "south_cut",
+        "surface": "crosswalk",
+        "length_m": 5.0,
+        "step_free": true
+      },
+      {
+        "u": "south_cut",
+        "v": "south_walk",
+        "surface": "ramp",
+        "length_m": 3.00375,
+        "step_free": true
+      },
+      {
+        "u": "south_walk",
+        "v": "decks",
+        "surface": "plaza",
+        "length_m": 19.0,
+        "step_free": true
+      },
+      {
+        "u": "decks",
+        "v": "forecourt",
+        "surface": "plaza",
+        "length_m": 8.0,
+        "step_free": true
+      },
+      {
+        "u": "forecourt",
+        "v": "Go2",
+        "surface": "plaza",
+        "length_m": 17.0,
+        "step_free": true
+      },
+      {
+        "u": "Go2",
+        "v": "plaza",
+        "surface": "plaza",
+        "length_m": 8.0,
+        "step_free": true
+      },
+      {
+        "u": "plaza",
+        "v": "turn",
+        "surface": "plaza",
+        "length_m": 10.0,
+        "step_free": true
+      },
+      {
+        "u": "turn",
+        "v": "approach",
+        "surface": "plaza",
+        "length_m": 15.55635,
+        "step_free": true
+      },
+      {
+        "u": "approach",
+        "v": "arcade",
+        "surface": "plaza",
+        "length_m": 11.0,
+        "step_free": true
+      },
+      {
+        "u": "arcade",
+        "v": "door_A",
+        "surface": "covered",
+        "length_m": 6.0,
+        "step_free": true
+      },
+      {
+        "u": "lobby_A",
+        "v": "exit_A",
+        "surface": "lobby",
+        "length_m": 2.0,
+        "step_free": true
+      },
+      {
+        "u": "exit_A",
+        "v": "threshold_A",
+        "surface": "lobby",
+        "length_m": 3.0,
+        "step_free": true
+      },
+      {
+        "u": "threshold_A",
+        "v": "arcade_n",
+        "surface": "covered",
+        "length_m": 6.0,
+        "step_free": true
+      },
+      {
+        "u": "arcade_n",
+        "v": "elbow",
+        "surface": "covered",
+        "length_m": 8.0,
+        "step_free": true
+      },
+      {
+        "u": "elbow",
+        "v": "north_link",
+        "surface": "covered",
+        "length_m": 32.0,
+        "step_free": true
+      },
+      {
+        "u": "north_link",
+        "v": "R_porch",
+        "surface": "covered",
+        "length_m": 12.0,
+        "step_free": true
+      },
+      {
+        "u": "R_porch",
+        "v": "door_R",
+        "surface": "covered",
+        "length_m": 5.0,
+        "step_free": true
+      },
+      {
+        "u": "arcade",
+        "v": "arcade_n",
+        "surface": "covered",
+        "length_m": 2.0,
+        "step_free": true
+      },
+      {
+        "u": "arcade",
+        "v": "B_link",
+        "surface": "covered",
+        "length_m": 35.5,
+        "step_free": true
+      },
+      {
+        "u": "B_link",
+        "v": "B_porch",
+        "surface": "covered",
+        "length_m": 22.0,
+        "step_free": true
+      },
+      {
+        "u": "B_porch",
+        "v": "door_B",
+        "surface": "covered",
+        "length_m": 2.5,
+        "step_free": true
+      },
+      {
+        "u": "plaza",
+        "v": "north_link",
+        "surface": "plaza",
+        "length_m": 21.0,
+        "step_free": true
+      },
+      {
+        "u": "east_turn",
+        "v": "east_walk",
+        "surface": "plaza",
+        "length_m": 25.0,
+        "step_free": true
+      },
+      {
+        "u": "east_walk",
+        "v": "C_link",
+        "surface": "plaza",
+        "length_m": 8.0,
+        "step_free": true
+      },
+      {
+        "u": "C_link",
+        "v": "C_south",
+        "surface": "plaza",
+        "length_m": 7.6,
+        "step_free": true
+      },
+      {
+        "u": "C_south",
+        "v": "carpark",
+        "surface": "plaza",
+        "length_m": 42.0,
+        "step_free": true
+      },
+      {
+        "u": "carpark",
+        "v": "east_cut_top",
+        "surface": "plaza",
+        "length_m": 8.58836,
+        "step_free": true
+      },
+      {
+        "u": "C_link",
+        "v": "C_porch",
+        "surface": "covered",
+        "length_m": 22.0,
+        "step_free": true
+      },
+      {
+        "u": "C_porch",
+        "v": "door_C",
+        "surface": "covered",
+        "length_m": 6.0,
+        "step_free": true
+      },
+      {
+        "u": "C_south",
+        "v": "D_link",
+        "surface": "covered",
+        "length_m": 15.9,
+        "step_free": true
+      },
+      {
+        "u": "D_link",
+        "v": "D_porch",
+        "surface": "covered",
+        "length_m": 12.0,
+        "step_free": true
+      },
+      {
+        "u": "D_porch",
+        "v": "door_D",
+        "surface": "covered",
+        "length_m": 2.5,
+        "step_free": true
+      },
+      {
+        "u": "east_cut_top",
+        "v": "east_cut",
+        "surface": "ramp",
+        "length_m": 3.00375,
+        "step_free": true
+      },
+      {
+        "u": "east_cut",
+        "v": "east",
+        "surface": "crosswalk",
+        "length_m": 5.0,
+        "step_free": true
+      },
+      {
+        "u": "east",
+        "v": "east_gate",
+        "surface": "crosswalk",
+        "length_m": 5.0,
+        "step_free": true
+      },
+      {
+        "u": "east_gate",
+        "v": "xindong",
+        "surface": "access",
+        "length_m": 11.0,
+        "step_free": true
+      },
+      {
+        "u": "decks",
+        "v": "Efoot",
+        "surface": "plaza",
+        "length_m": 5.8,
+        "step_free": true
+      },
+      {
+        "u": "Efoot",
+        "v": "Etop",
+        "surface": "ramp",
+        "length_m": 7.21405,
+        "step_free": true
+      },
+      {
+        "u": "Etop",
+        "v": "Edeck",
+        "surface": "terrace",
+        "length_m": 5.0,
+        "step_free": true
+      },
+      {
+        "u": "Edeck",
+        "v": "Estair",
+        "surface": "terrace",
+        "length_m": 2.7,
+        "step_free": true
+      },
+      {
+        "u": "Estair",
+        "v": "Elanding",
+        "surface": "steps",
+        "length_m": 2.83593,
+        "step_free": false
+      },
+      {
+        "u": "Elanding",
+        "v": "Ejoin",
+        "surface": "plaza",
+        "length_m": 2.5,
+        "step_free": true
+      },
+      {
+        "u": "Ejoin",
+        "v": "forecourt",
+        "surface": "plaza",
+        "length_m": 18.0,
+        "step_free": true
+      },
+      {
+        "u": "decks",
+        "v": "Wfoot",
+        "surface": "plaza",
+        "length_m": 5.8,
+        "step_free": true
+      },
+      {
+        "u": "Wfoot",
+        "v": "Wtop",
+        "surface": "ramp",
+        "length_m": 7.21405,
+        "step_free": true
+      },
+      {
+        "u": "Wtop",
+        "v": "Wdeck",
+        "surface": "terrace",
+        "length_m": 5.0,
+        "step_free": true
+      },
+      {
+        "u": "Wdeck",
+        "v": "Wstair",
+        "surface": "terrace",
+        "length_m": 2.7,
+        "step_free": true
+      },
+      {
+        "u": "Wstair",
+        "v": "Wlanding",
+        "surface": "steps",
+        "length_m": 2.83593,
+        "step_free": false
+      },
+      {
+        "u": "Wlanding",
+        "v": "Wjoin",
+        "surface": "plaza",
+        "length_m": 2.5,
+        "step_free": true
+      },
+      {
+        "u": "Wjoin",
+        "v": "forecourt",
+        "surface": "plaza",
+        "length_m": 18.0,
+        "step_free": true
+      },
+      {
+        "u": "Ejoin",
+        "v": "east_turn",
+        "surface": "plaza",
+        "length_m": 17.0,
+        "step_free": true
+      }
+    ],
+    "weight": "length_m",
+    "validated_xy_padding_m": 0.42,
+    "note": "Point-to-point centre lines. Exclude steps for step-free routing. Landing nodes bound the stair flights. No traffic simulation."
+  },
+  "navigation": {
+    "collection": "Navigation_Twin",
+    "route": [
+      "gate",
+      "gate_apron",
+      "south",
+      "south_cut",
+      "south_walk",
+      "decks",
+      "forecourt",
+      "Go2",
+      "plaza",
+      "turn",
+      "approach",
+      "arcade",
+      "door_A",
+      "lobby_A",
+      "exit_A",
+      "threshold_A",
+      "arcade_n",
+      "elbow",
+      "north_link",
+      "R_porch",
+      "door_R"
+    ],
+    "route_xyz_m": [
+      [
+        0,
+        -79,
+        -0.15
+      ],
+      [
+        0,
+        -65,
+        -0.15
+      ],
+      [
+        0,
+        -60,
+        -0.15
+      ],
+      [
+        0,
+        -55,
+        -0.15
+      ],
+      [
+        0,
+        -52,
+        0
+      ],
+      [
+        0,
+        -33,
+        0
+      ],
+      [
+        0,
+        -25,
+        0
+      ],
+      [
+        0,
+        -8,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        -10,
+        0,
+        0
+      ],
+      [
+        -21,
+        11,
+        0
+      ],
+      [
+        -32,
+        11,
+        0
+      ],
+      [
+        -38.0,
+        11.0,
+        0
+      ],
+      [
+        -41.0,
+        11.0,
+        0
+      ],
+      [
+        -41,
+        13,
+        0
+      ],
+      [
+        -38,
+        13,
+        0
+      ],
+      [
+        -32,
+        13,
+        0
+      ],
+      [
+        -32,
+        21,
+        0
+      ],
+      [
+        0,
+        21,
+        0
+      ],
+      [
+        12,
+        21,
+        0
+      ],
+      [
+        12.0,
+        26.0,
+        0
+      ]
+    ],
+    "length_m": 192.5601,
+    "anchors": [
+      {
+        "id": "GPT-01",
+        "node": "forecourt",
+        "position_m": [
+          0,
+          -25,
+          0
+        ]
+      },
+      {
+        "id": "GPT-02",
+        "node": "plaza",
+        "position_m": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "GPT-03",
+        "node": "approach",
+        "position_m": [
+          -21,
+          11,
+          0
+        ]
+      }
+    ],
+    "robot": {
+      "model": "Unitree Go2, stylized",
+      "position_m": [
+        0,
+        -8,
+        0
+      ],
+      "forward": [
+        0,
+        1,
+        0
+      ],
+      "nominal_lwh_m": [
+        0.7,
+        0.31,
+        0.4
+      ]
+    }
+  },
+  "views": {
+    "aerial": {
+      "eye": [
+        68,
+        -310,
+        252
+      ],
+      "target": [
+        0,
+        0,
+        2
+      ],
+      "ortho_width_m": 322
+    },
+    "plaza": {
+      "eye": [
+        26,
+        -24,
+        9
+      ],
+      "target": [
+        -17,
+        14,
+        10.7
+      ],
+      "lens_mm": 22
+    },
+    "go2_pov": {
+      "eye": [
+        0.52,
+        -9.38,
+        0.53
+      ],
+      "target": [
+        -0.16,
+        -7.75,
+        0.3
+      ],
+      "lens_mm": 29
+    }
+  }
+}

@@ -210,6 +210,32 @@
       color: var(--ink);
     }
 
+    /* Hero Concept Figure */
+    .hero-figure {
+      margin-top: 2rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .hero-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .hero-figure-cap {
+      padding: 0.85rem 1.25rem;
+      font-size: 0.83rem;
+      line-height: 1.6;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--border);
+      background: #FCFBF8;
+    }
+    .hero-figure-cap strong { color: var(--ink); }
+
     /* Sections */
     section {
       padding: 3.1rem 0;
@@ -554,6 +580,15 @@
           <div class="meta-v"><span class="zh-only">清华信息港（室内外）</span><span class="en-only">Tsinghua Info Harbor</span></div>
         </div>
       </div>
+
+      <figure class="hero-figure" style="margin-left: 0; margin-right: 0; margin-bottom: 0;">
+        <img src="assets/twin_as_policy_concept.png" alt="Twin as Policy Concept: Real2Sim Input via 360° camera and satellite map, GPT-6.3 Astra Coding Reconstruction to geometry-consistent Digital Twin, and Sim2Real Closed Loop on Unitree Go2 with 5G and low-frequency GPT RGB relocalization." />
+        <figcaption class="hero-figure-cap">
+          <strong>Overview.</strong>
+          <span class="zh-only">Twin as Policy 核心概念图：左（Real2Sim）通过全景相机 RGB 视频流与卫星地图采集深圳清华信息港；中（Digital Twin）由 GPT-6.3 Astra 完成仅保留几何与空间一致性的 Coding 重建并在仿真内规划路径；右（Sim2Real）Unitree Go2 依托 5G 直驱执行，并通过实时里程计与低频 GPT RGB 重定位在线修正仿真世界。</span>
+          <span class="en-only">Twin as Policy overview: 360° RGB walkthrough + satellite map (left) are lifted by GPT-6.3 Astra Coding Reconstruction into an appearance-agnostic, geometry-consistent Digital Twin for planning (center), then executed zero-shot on a 5G-enabled Unitree Go2 with real-time odometry and low-frequency GPT RGB relocalization &amp; world correction (right).</span>
+        </figcaption>
+      </figure>
     </div>
   </div>
 
