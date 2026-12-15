@@ -896,29 +896,36 @@
       <div class="twin-showcase">
         <div class="figure-head">
           <span>FIG 2. GPT-6.3 ASTRA REAL-VIDEO &amp; AMAP CALIBRATED TWIN · 深圳清华信息港（科研楼与主题园区）</span>
-          <span style="color: var(--twin);">AMAP GCJ-02 · 2-ROUND SUBAGENT REVIEWED</span>
+          <span style="color: var(--twin);">AMAP GCJ-02 · 3-ROUND SUBAGENT REVIEW · CYCLES AGX PBR</span>
         </div>
         <div class="twin-shot" style="border-bottom: 1px solid var(--border);">
           <img src="blender_tsinghua_harbor/calibration_comparison.png" style="aspect-ratio: auto;" alt="Side-by-side calibration comparison: Amap z18 Satellite vs Blender North-up Orthographic Twin, plus Real 7-min Video Frames vs Calibrated Blender Renders" />
           <div class="twin-shot-cap">
-            <span class="zh-only">真实 7 分钟实拍视频 + 高德地图（GCJ-02）空间与外观联合校准对比：上（高德卫星 vs Blender 正射 353m × 353m）；中（科研楼西入口实拍 vs 孪生）；下（园区步道实拍 vs Go2 规划路径）</span>
-            <span class="en-only">Joint Real-Video (7m39s) + Amap GCJ-02 Calibration: Top (Amap Satellite vs Blender 353m × 353m Ortho), Middle (Research Bldg West Entrance), Bottom (Garden Walkway vs Go2 Planned Path)</span>
+            <span class="zh-only">真实 7 分钟实拍视频 + 高德地图（GCJ-02）空间、光影与材质联合校准对比：上（高德卫星 vs Blender 正射 353m × 353m）；中（科研楼西入口实拍 vs Cycles AgX 孪生）；下（园区步道实拍 vs Go2 规划路径与自然树影）</span>
+            <span class="en-only">Joint Real-Video (7m39s) + Amap GCJ-02 Spatial &amp; Photorealistic Calibration: Top (Amap Satellite vs Blender 353m × 353m Ortho), Middle (Research Bldg West Entrance), Bottom (Garden Walkway vs Go2 Planned Path)</span>
           </div>
         </div>
         <div class="twin-gallery">
           <div class="twin-shot">
-            <img src="blender_tsinghua_harbor/render_aerial.png" alt="Calibrated Aerial Isometric Overview of Shenzhen Tsinghua Information Harbor Research Building and Main Campus Park" />
+            <img src="blender_tsinghua_harbor/render_research_bldg.png" alt="Photorealistic Cycles AgX render of Research Building West Entrance with natural granite paving, glass reflections, warm lobby light, and leafy foliage" />
             <div class="twin-shot-cap">
-              <span class="zh-only">校准后鸟瞰 · 科研楼、主题园区中心环岛花园、连廊与周边路网</span>
-              <span class="en-only">Calibrated Aerial · Research Building, Central Garden Roundabout &amp; Road Network</span>
+              <span class="zh-only">Round 3 光影与石材升级 · 科研楼玻璃天空反射、大厅暖光与多尺度花岗岩铺装</span>
+              <span class="en-only">Round 3 Lighting &amp; Materials · Sky Reflections, Warm Lobby Glow &amp; Procedural Granite</span>
             </div>
           </div>
           <div class="twin-shot">
-            <img src="blender_tsinghua_harbor/render_research_bldg.png" alt="Calibrated Research Building West Entrance facade with glass atrium, spiral staircase, and cantilevered canopy" />
+            <img src="blender_tsinghua_harbor/render_go2_pov.png" alt="Photorealistic ground-level view of Unitree Go2 on speckled granite walkway with dappled tree shadows and natural foliage" />
             <div class="twin-shot-cap">
-              <span class="zh-only">外观细节还原 · 科研楼玻璃中庭、悬挑格栅雨棚、旋转楼梯与相邻楼宇立面</span>
-              <span class="en-only">Appearance Fidelity · Research Bldg Glass Atrium, Canopy, Spiral Stair &amp; Facades</span>
+              <span class="zh-only">地面导航视角 · 斑驳自然树影、颗粒花岗岩步道与 Unitree Go2 规划路径</span>
+              <span class="en-only">Ground Nav View · Dappled Tree Shadows, Granite Walkway &amp; Unitree Go2 Planned Route</span>
             </div>
+          </div>
+        </div>
+        <div class="twin-shot" style="border-top: 1px solid var(--border);">
+          <img src="blender_tsinghua_harbor/review_surfaces.png" style="aspect-ratio: auto;" alt="Round 3 Ground Material Study: Real Video Frames vs Procedural Cycles Asphalt, Weathered Curbs, Herringbone Brick Paving, and Lawn Stepping Stones" />
+          <div class="twin-shot-cap">
+            <span class="zh-only">地面自然纹理专项对照（Round 3）：左（原视频 03:31 / 04:43 / 05:04 实拍）；右（Cycles 程序化柏油颗粒、风化黑黄道牙、杂色人字砖与草坪汀步）</span>
+            <span class="en-only">Ground Material Study (Round 3): Left (Original Video 03:31 / 04:43 / 05:04); Right (Procedural Asphalt, Weathered Curbs, Herringbone Brick Paving &amp; Lawn Stepping Stones)</span>
           </div>
         </div>
         <div class="twin-stats">
@@ -927,11 +934,11 @@
             <span class="stat-pill">352.96m × 352.96m Ortho</span>
             <span class="stat-pill">124 Waypoints · 130 Edges</span>
             <span class="stat-pill">5,558 Clearance Probes (0 Flags)</span>
-            <span class="stat-pill">2-Round Subagent Review</span>
+            <span class="stat-pill">3-Round Subagent Review</span>
           </div>
           <a class="twin-link" href="https://github.com/ZhiminWangSS/twin-as-policy/tree/main/blender_tsinghua_harbor" target="_blank" rel="noopener">
-            <span class="zh-only">查看 .blend / 源码 / 两轮 Review 报告 →</span>
-            <span class="en-only">View .blend / Code / Review Reports →</span>
+            <span class="zh-only">查看 .blend / 源码 / 三轮 Review 报告 →</span>
+            <span class="en-only">View .blend / Code / 3-Round Reviews →</span>
           </a>
         </div>
       </div>

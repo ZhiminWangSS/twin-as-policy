@@ -251,6 +251,20 @@ PALETTE.update({
  'stone':('BBB9B3',.85),'granite':('60615F',.6),'yellow':('F5C34D',.62),
  'violet':('663E74',.57),'roof':('DAD2BD',.9),'bark':('6A5340',.92),'concrete':('AAA79C',.9),
  'path':('00CFED',.3,.26,0,1.95),'halo':('FFF3D1',.23,0,0,6)})
+# Finish variants share the original mesh positions, faces and drawing coordinates.
+PALETTE.update({
+    'riser':('8D8D89',.59),'counter':('A4A6A3',.49,.32),
+    'kerbGold':('E9B630',.68),'kerbBlack':('242527',.72),'drain':('1D2224',.17),
+    'walkGrout':('868789',.79),'stepStone':('969695',.63),'bed':('72894B',.89),
+    'pavers':('969CA0',.54), 'walk':('9EA5A9',.55), 'grout':('818486',.84),
+    'terraceS':('B6B2A9',.55), 'terraceC':('B6B2A9',.55), 'terraceN':('B6B2A9',.55),
+    'stone':('A6A6A1',.58), 'joint':('555A5E',.63), 'granite':('55585B',.31,.08),
+    'concrete':('99968C',.69),'soil':('624832',.91),'turf':('72894B',.89),
+    'street':('44484B',.82),'asphalt':('4E5053',.8),'brick':('9C7963',.72),
+    'leaf0':('355332',.57),'leaf1':('49703A',.59),'leaf2':('648B3D',.6),'leaf3':('8DAB45',.57),
+    'reflect':('547786',.041,.78,.1),'clear':('E3E9EA',.048,.04,.97),
+    'window':('556873',.08,.56),'pane':('364852',.1,.48),'bright':('8EA5AF',.09,.55),
+    'roof':('C4BDAD',.83),'wall':('E4E1DA',.65),'path':('00CFED',.3,.26,0,1.15)})
 def fenestrate(b,p,q,z,h,n,m='wall',balcony=False,detail=False):
     # CCW polygon. Outward normal is clockwise from the tangent.
     L=dist(p,q)
@@ -343,6 +357,7 @@ F=.42
 L=F+8.4
 def pot(b,x,y,z,s=.36):
     b.rod((x,y,z),(x,y,z+s*1.4),s*.75,'trim',16,s)
+    b.slots[-17]='soil'  # upper cap of the pot
     for j in range(10):
         a=j*tau/10
         b.orb((*at((x,y),s*.65,a),z+s*(1.7+RNG.random()*.7)),(s*.64,s*.64,s*.69),'leaf'+str(j%3),6,4,.16)
@@ -484,7 +499,7 @@ def interiors():
     b.box(78.5,-15.15,F+2.45,3.55,2.82,.4,'trim')
     b.box(77.15,-15.15,F+.95,.38,2.25,1.4,'clear')
     b.box(84,-1.46,F,3.05,1.75,2.15,'trim')
-    b.box(84,-1.46,F+2.15,3.11,1.81,.052,'silver')
+    b.box(84,-1.46,F+2.15,3.11,1.81,.052,'counter')
     for j in range(3):
         b.box(83.3+j*.66,-1.03,F+2.205,.52,.13,.15,'steel')
     for j in range(2):
@@ -619,16 +634,16 @@ def lamp(b,x,y):
 def plaza():
     b=Batch(PARK,'Plaza • honed granite and banded slabs')
     b.box(67,3,-.15,26,58,.1507,'pavers')
-    grid(b,54,80,-26,32,.001,1.15,'stone',.017)
+    grid(b,54,80,-26,32,.001,1.15,'grout',.017)
     grid(b,54,80,-26,32,.004,6,'joint',.29)
     for y0,y1,x1 in [(-23,-17,80),(-17,3,76),(3,34,79.36)]:
-        wall(b,70,x1,y0,y1,0,F,'limestone')
-        grid(b,70,x1,y0,y1,F,.9,'stone',.012)
+        wall(b,70,x1,y0,y1,0,F,{-23:'terraceS',-17:'terraceC',3:'terraceN'}[y0])
+        grid(b,70,x1,y0,y1,F,.9,'grout',.012)
     for y in (-19,-7,6,15.1,24):
         end=76 if y==-7 else 79.33
         b.box((70+end)/2,y,F+.003,end-70,.148,.004,'joint')
     for i in range(3):
-        b.box(69.0+i*.4,4,0,.4,54,.14*(i+1),'stone')
+        b.box(69.0+i*.4,4,0,.4,54,.14*(i+1),'riser')
         b.box(68.81+i*.4,4,.14*i+.03,.033,54,.059,'granite')
     # Flush end of terrace via side ramp, clear of the approach and garden.
     b.box(73,34,-.1,6,2,.523,'limestone')
@@ -639,26 +654,28 @@ def plaza():
         for j in range(6):
             b.box(54-j*.44,y+k*7.45,-.04,.45,14.9,.185+j*.145,'granite')
             b.box(54.2-j*.44,y+k*7.45,.121+j*.145,.044,14.9,.027,'stone')
-        b.box(52.8,y-k*.31,-.04,3.2,.65,.058,'black')
+        b.box(52.8,y-k*.31,-.04,3.2,.65,.058,'drain')
         b.box(52.8,y-k*.645,0,3.27,.084,.103,'stone')
         b.box(51.758,y,.43,.03,.34,.42,'violet')
         sign(PARK,'小心台阶','Steps',(51.78,y,.68),(1,0),.31,.092,'trim')
         b.box(50.55,y,-.05,2.36,1.45,1.05,'granite')
+        b.slots[-5]='soil'
         hedge(b,(49.8,y),(51.2,y),1,.56,1)
         post(b,50.45,y,1,.075,1.3,'bark')
         b.orb((50.45,y,2.21),(.68,.68,.83),'leaf1',13,9,.11)
         wall(b,33,51.55,min(k*4,k*19),max(k*4,k*19),-.05,.866,'turf')
-    wall(b,18,57,-3.87,3.87,-.07,.0024,'pavers')
-    grid(b,18,55,-3.5,3.5,.005,1.25,'stone')
+    wall(b,18,57,-3.87,3.87,-.07,.0024,'walk')
+    grid(b,18,55,-3.5,3.5,.005,1.25,'walkGrout')
     for i in range(7):b.box(22+5*i,0,.007,.16,7,.004,'joint')
     for k in [-1,1]:
-        for i in range(60):b.box(20.5+i*.5,k*3.46,0,.49,.16,.16,'yellow' if i%2 else 'black')
+        for i in range(60):b.box(20.5+i*.5,k*3.46,0,.49,.16,.16,'kerbGold' if i%2 else 'kerbBlack')
         hedge(b,(21,k*4.15),(49.4,k*4.15),1.08,.7)
     for y in [-3.05,3.05]:
         b.orb((22.7,y,.32),(.33,.33,.33),'stone',18,9)
         b.ring(22.7,y,.32,.329,.012,'red',28)
     for y in [-1.38,1.38]:
         b.box(22.7,y,0,.8,1.16,.64,'concrete')
+        b.slots[-5]='soil'
         hedge(b,(22.7,y-.4),(22.7,y+.4),.79,.23,.64)
     for y in [-22,25]:
         wall(b,50,55,y-1,y+1,0,.86,'granite')
@@ -716,13 +733,13 @@ def circulation():
         b.box(k*4.59,56,.006,.095,69,.012,'yellow')
         for i in range(106):
             if 21+i*.56>74.7 or (k>0 and 49<21+i*.56<53.5):continue
-            b.box(k*4.91,21+i*.56,.01,.16,.562,.11,'black' if i%2 else 'yellow')
+            b.box(k*4.91,21+i*.56,.01,.16,.562,.11,'kerbBlack' if i%2 else 'kerbGold')
     b.box(4.6,51.35,-.06,.62,4.2,.0925,'stone',rise=(.055,0))
     for r in [15.7,22.2]:
         for i in range(200):
             a,c=tau*i/200,tau*(i+1)/200
             if r>20 and (abs(cos(a))<.27 or abs(sin(a))<.2): continue
-            strip(b,at((0,0),r,a),at((0,0),r,c),.18,0,.14,'yellow' if i%2 else 'black')
+            strip(b,at((0,0),r,a),at((0,0),r,c),.18,0,.14,'kerbGold' if i%2 else 'kerbBlack')
             strip(b,at((0,0),r+(.24 if r<20 else -.24),a),at((0,0),r+(.24 if r<20 else -.24),c),.094,.004,.01,'yellow')
     for p,q in pairs(arc((0,0),14.65,n=42)):hedge(b,p,q,1.16,.58,.12)
     for i in range(14):b.box(-4.3+i*.66,25,0,.623,.36,.029,'black' if i%2 else 'paint')
@@ -799,17 +816,17 @@ def garden():
                     strip(b,s,e,.145,.064,.012,RNG.choice(['brick','clay','ochre','stone']))
         for k in (-1,1):strip(b,add(a,mul(v,k*1.16)),add(c,mul(v,k*1.16)),.085,.37,.1,'timber')
     steps=[(22,35),(28,31),(32,27),(36,24),(43,24),(48,21),(53,19.8),(55,19.8)]
-    line(b,steps,1.85,-.11,.139,'turf')
+    line(b,steps,1.85,-.11,.139,'bed')
     for a,c in pairs(steps):
         n=round(dist(a,c)/.83)
         v=unit((a[1]-c[1],c[0]-a[0]))
         for i in range(n):
             p=mix(a,c,i/n)
-            strip(b,add(p,mul(v,-.85)),add(p,mul(v,.85)),.5,-.08,.137,'stone')
+            strip(b,add(p,mul(v,-.85)),add(p,mul(v,.85)),.5,-.08,.137,'stepStone')
     for p,q in [((28,21),(32,27)),((28,21),(31,5))]:
         for i in range(round(dist(p,q))):
             x,y=mix(p,q,i/round(dist(p,q)))
-            b.box(x,y,0,1.5,.49,.08,'stone')
+            b.box(x,y,0,1.5,.49,.08,'stepStone')
     for x,y in [(31,36),(38,32),(46,31),(26,16),(46,19.5),(11,31),(14,55),(30,42)]:
         post(b,x,y,0,.06,1.28,'bark')
         b.orb((x,y,1.42),(1.22,1.17,.98),'leaf1',10,6,.12)
@@ -978,36 +995,15 @@ def make_material(name, color, rough, metal=0, transmission=0, emission=0):
     if emission:
         p.inputs['Emission Color'].default_value = mat.diffuse_color
         p.inputs['Emission Strength'].default_value = emission
-    if name=='clear':
-        p.inputs['Emission Color'].default_value=(.33,.56,.57,1)
-        p.inputs['Emission Strength'].default_value=.041
-    if name in ('pavers','stone','granite','marble','limestone','turf','roof'):
-        nodes,links=mat.node_tree.nodes,mat.node_tree.links
-        tex=nodes.new('ShaderNodeTexNoise')
-        tex.inputs['Scale'].default_value={'turf':.6,'roof':.9,'wall':5}.get(name,19)
-        tex.inputs['Detail'].default_value=4
-        links.new(nodes.new('ShaderNodeTexCoord').outputs['Object'],tex.inputs['Vector'])
-        ramp=nodes.new('ShaderNodeValToRGB')
-        amount=.20 if name in ('turf','roof') else .14
-        for i,f in enumerate([1-amount,1+amount]):
-            el=ramp.color_ramp.elements[i]
-            el.position=.31+i*.38
-            el.color=tuple(v*f for v in linear(color)[:3])+(1,)
-        links.new(tex.outputs['Fac'],ramp.inputs[0])
-        links.new(ramp.outputs[0],p.inputs['Base Color'])
-        if name in ('turf','roof','marble','limestone'):return mat
-        bump=nodes.new('ShaderNodeBump')
-        bump.inputs['Strength'].default_value=.21
-        bump.inputs['Distance'].default_value=.014 if name!='turf' else .18
-        links.new(tex.outputs['Fac'],bump.inputs['Height'])
-        links.new(bump.outputs[0],p.inputs['Normal'])
+    from harbor_shading import Finish
+    Finish(mat,p,enu((0,0,0)),A).finish(name)
     return mat
 
 
 def glb_palette(dest):
     """The Blender exporter omits factors driven by procedural noise.
     Preserve their nominal linear base colours in the portable PBR version.
-    Only rewrite the JSON chunk. Buffer offsets are relative to BIN.
+    Add UVs and embedded ground maps after the original geometry buffer.
     """
     import struct
     raw=dest.read_bytes()
@@ -1017,10 +1013,15 @@ def glb_palette(dest):
     for mat in doc['materials']:
         name=mat['name']
         if name in PALETTE:
-            mat.setdefault('pbrMetallicRoughness',{})['baseColorFactor']=linear(PALETTE[name][0])
+            spec=PALETTE[name]
+            mat.setdefault('pbrMetallicRoughness',{}).update(baseColorFactor=linear(spec[0]),
+                roughnessFactor=spec[1],metallicFactor=spec[2] if len(spec)>2 else 0.)
+            if name.startswith('leaf'):
+                mat['alphaMode']='OPAQUE'
+    from harbor_gltf import ground_maps
+    binary=ground_maps(doc,raw[20+first:],enu((0,0,0)),A)
     data=json.dumps(doc,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()
     data+=b' '*(-len(data)%4)
-    binary=raw[20+first:]
     assert binary[4:8]==b'BIN\x00'
     out=struct.pack('<4sIII4s',magic,version,20+len(data)+len(binary),len(data),tag)
     tmp=dest.with_suffix('.glb.tmp')
@@ -1058,6 +1059,7 @@ class Model:
             lookup[key] = len(lookup)
             mesh.materials.append(self.materials[key])
         mesh.polygons.foreach_set('material_index',[lookup[k] for k in batch.slots])
+        mesh.polygons.foreach_set('use_smooth',[k.startswith('leaf') for k in batch.slots])
         mesh.update()
         obj = self.link(batch.group,batch.name,mesh)
         obj.location = origin
@@ -1176,15 +1178,8 @@ def setup_render(model):
     scene = model.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
-    scene.cycles.samples = max(1,int(os.environ.get('HARBOR_SAMPLES','6')))
-    scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = .055
-    scene.cycles.use_denoising = True
-    scene.cycles.max_bounces = 6
-    scene.cycles.diffuse_bounces = 2
-    scene.cycles.glossy_bounces = 2
-    scene.cycles.transmission_bounces = 5
-    scene.cycles.sample_clamp_indirect = 3
+    from harbor_shading import daylight
+    daylight(model,enu)
     scene.render.use_persistent_data = True
     scene.render.resolution_x = 1600
     scene.render.resolution_y = 1260
@@ -1192,41 +1187,6 @@ def setup_render(model):
     scene.render.image_settings.file_format = 'PNG'
     scene.render.image_settings.color_mode = 'RGB'
     scene.render.film_transparent = False
-    scene.view_settings.view_transform = 'AgX'
-    try:
-        scene.view_settings.look = 'AgX - Medium High Contrast'
-    except (TypeError,ValueError):
-        pass
-    world = bpy.data.worlds.new('Pearl daylight')
-    scene.world = world
-    if world.node_tree is None:
-        world.use_nodes = True
-    nodes, links = world.node_tree.nodes, world.node_tree.links
-    bg = next(n for n in nodes if n.type=='BACKGROUND')
-    # Independent backdrop value keeps the model base legible at the edges.
-    lightpath = nodes.new('ShaderNodeLightPath')
-    mix = nodes.new('ShaderNodeMixRGB')
-    mix.inputs[1].default_value = (.75,.84,1,1)
-    mix.inputs[2].default_value = (.48,.98,1.87,1)
-    links.new(lightpath.outputs['Is Camera Ray'],mix.inputs[0])
-    links.new(mix.outputs[0],bg.inputs['Color'])
-    bg.inputs['Strength'].default_value = .88
-    lamp = bpy.data.lights.new('Late morning','SUN')
-    lamp.energy = 4.4
-    lamp.color = (1,.895,.76)
-    lamp.angle = math.radians(6)
-    sun = model.link('06  Cameras and sun','Southwest daylight',lamp,False)
-    sun.location = (-48,-92,140)
-    sun.rotation_euler = (-sun.location).to_track_quat('-Z','Y').to_euler()
-    for i,(x,y,z,power,size) in enumerate([(84,-6,12.18,2500,10),(81,-12,8.3,940,6),
-                (93,-4,12,1300,6),(96,12,11.48,850,10),(90,21,11.6,750,6),(72,-7,7.33,490,7)]):
-        light=bpy.data.lights.new('Atrium bounce','AREA')
-        light.energy=power
-        light.shape='DISK'
-        light.size=size
-        light.color=(1,.961,.885)
-        source=model.link('Lighting','Skylight fill %02d'%i,light,False)
-        source.location=enu((x,y,z))
     cameras = {}
     for key,view in VIEWS.items():
         data = bpy.data.cameras.new(key)
@@ -1290,6 +1250,7 @@ def validate_graph(record):
         q,_,_,_=tree.ray_cast((x,y,z+.085),(0,0,-1),.18)
         assert q is not None and abs(q.z-z)<.01, ('tread mismatch',i,q,z)
         tread_offsets.append(abs(q.z-z))
+    assert (len(NODES),len(EDGES),tests)==(124,130,5558)
     assert not failures, failures
     record['navigation']['validation']=dict(checked_points=tests,flags=failures,
         stair_center_rays=len(tread_offsets),max_tread_center_z_error_m=max(tread_offsets),
@@ -1326,6 +1287,7 @@ def run_blender(record):
                 area.spaces.active.overlay.show_overlays = False
                 area.spaces.active.shading.color_type = 'MATERIAL'
     bpy.context.preferences.filepaths.save_version = 0
+    bpy.context.preferences.filepaths.file_preview_type = 'NONE'
     scene.render.filepath = '//render_aerial.png'
     # Include the full campus, including the highest roofs, in the aerial.
     from bpy_extras.object_utils import world_to_camera_view
@@ -1335,6 +1297,40 @@ def run_blender(record):
                 framing=world_to_camera_view(scene,scene.camera,Vector((x,y,z)))
                 assert .01<framing.x<.99 and .01<framing.y<.99,(building['name'],framing)
 
+    preview=int(os.getenv('HARBOR_PREVIEW','0'))
+    folder=OUT/'work'/'preview' if preview else OUT
+    folder.mkdir(parents=True,exist_ok=True)
+    if not preview:
+        save_campus(record,model)
+    selected=os.getenv('HARBOR_VIEWS','').split(',')
+    for key,cam in cameras.items():
+        if selected!=[''] and key not in selected:continue
+        scene.camera=cam
+        scene.render.resolution_x,scene.render.resolution_y=VIEWS[key]['resolution_px']
+        scene.render.resolution_percentage=preview or 100
+        model.route_object.hide_render = key!='go2_pov'
+        bpy.data.objects['Unitree Go2 • articulated study'].hide_render = key!='go2_pov'
+        scene.cycles.samples=int(os.environ.get('HARBOR_SAMPLES',{'ortho_amap':16,'aerial':24,'atrium':56}.get(key,40)))
+        dest=folder/('render_'+key+'.png')
+        scene.render.filepath=str(dest)
+        print('Rendering',key,scene.cycles.samples,flush=True)
+        if 'FINISHED' not in bpy.ops.render.render(write_still=True):
+            raise RuntimeError('Render failed: '+key)
+        with dest.open('rb') as f:
+            header=f.read(24)
+            assert header[:8]==b'\x89PNG\r\n\x1a\n'
+            assert tuple(int.from_bytes(header[i:i+4],'big') for i in (16,20))==tuple(
+                n*scene.render.resolution_percentage//100 for n in VIEWS[key]['resolution_px'])
+    print('Verified campus outputs in',folder,flush=True)
+    if not preview and selected==['']:
+        import subprocess, shutil
+        helper=OUT/'calibration_sheet.py'
+        py=shutil.which('python3')
+        if helper.exists() and py:
+            subprocess.run([py,str(helper)],cwd=OUT,check=True)
+
+
+def save_campus(record,model):
     blend = OUT/'tsinghua_info_harbor.blend'
     if 'FINISHED' not in bpy.ops.wm.save_as_mainfile(filepath=str(blend)):
         raise RuntimeError('Scene save failed')
@@ -1343,29 +1339,6 @@ def run_blender(record):
     path.write_text(record,encoding='utf-8')
     json.loads(path.read_text(encoding='utf-8'))
     model.export(OUT/'tsinghua_info_harbor.glb')
-    selected=os.getenv('HARBOR_VIEWS','').split(',')
-    for key,cam in cameras.items():
-        if selected!=[''] and key not in selected:continue
-        scene.camera = cam
-        scene.render.resolution_x,scene.render.resolution_y=VIEWS[key]['resolution_px']
-        model.route_object.hide_render = key!='go2_pov'
-        bpy.data.objects['Unitree Go2 • articulated study'].hide_render = key!='go2_pov'
-        scene.cycles.samples = 3 if key=='ortho_amap' else int(os.environ.get('HARBOR_SAMPLES','6'))
-        dest = OUT/('render_'+key+'.png')
-        scene.render.filepath = str(dest)
-        if 'FINISHED' not in bpy.ops.render.render(write_still=True):
-            raise RuntimeError('Render failed: '+key)
-        with dest.open('rb') as f:
-            header = f.read(24)
-            assert header[:8]==b'\x89PNG\r\n\x1a\n'
-            assert tuple(int.from_bytes(header[i:i+4],'big') for i in (16,20))==(scene.render.resolution_x,scene.render.resolution_y)
-    print('Verified campus outputs in',OUT,flush=True)
-    # Pillow is available in the host Python, independently of Blender.
-    import subprocess, shutil
-    helper=OUT/'calibration_sheet.py'
-    py=shutil.which('python3')
-    if helper.exists() and py:
-        subprocess.run([py,str(helper)],cwd=OUT,check=True)
 
 
 def verify_exports():
@@ -1373,6 +1346,7 @@ def verify_exports():
     import bpy
     record=json.loads((OUT/'campus_manifest.json').read_text())
     nav=record['navigation']
+    assert (len(nav['waypoints_m']),len(nav['edges']),nav['validation']['checked_points'])==(124,130,5558)
     assert not nav['validation']['flags']
     assert nav['validation']['stair_center_rays']==56
     plan=nav['planned_path']
@@ -1405,7 +1379,8 @@ def verify_exports():
     bpy.context.view_layer.update()
     imported=check_meshes()
     assert names<=imported and 'Planned path' in imported, names-imported
-    assert dist(bpy.data.materials['turf'].diffuse_color[:3],linear(PALETTE['turf'][0])[:3])<.001
+    for name in ('turf','pavers','brick','asphalt','granite'):
+        assert sum(n.type=='TEX_IMAGE' and n.image is not None for n in bpy.data.materials[name].node_tree.nodes)>=2,name
     print('GLB reimport verified.',len(imported),'meshes',flush=True)
 
 
@@ -1417,6 +1392,7 @@ elif __name__ == '__main__':
     assert all(a['video_s'] < b['video_s'] for a,b in pairs(WALK))
     if '--check' not in sys.argv:
         import bpy
+        sys.path.insert(0,str(OUT))
         from mathutils import Vector
         validate_graph(record)
         if os.getenv('HARBOR_PROBE_ONLY'):
