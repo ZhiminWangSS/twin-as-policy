@@ -502,6 +502,54 @@
     }
     .twin-link:hover { text-decoration: underline; }
 
+    /* Real-Time Deployment Specs Strip */
+    .deploy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.95rem;
+      margin-top: 1.25rem;
+    }
+
+    .deploy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.05rem 1.15rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .deploy-card-k {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+
+    .deploy-card h4 {
+      margin: 0 0 0.35rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .deploy-card p {
+      margin: 0;
+      font-size: 0.83rem;
+      line-height: 1.58;
+      color: var(--ink-muted);
+    }
+
+    .deploy-card code {
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      background: var(--surface-warm);
+      padding: 0.06rem 0.3rem;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
     /* Tomorrow's Plan */
     .plan-list {
       list-style: none;
@@ -593,7 +641,7 @@
     @media (max-width: 720px) {
       .nav-links { display: none; }
       .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .problem-grid, .stage-grid, .twin-gallery { grid-template-columns: 1fr; }
+      .problem-grid, .stage-grid, .twin-gallery, .deploy-grid { grid-template-columns: 1fr; }
       .hero { padding: 3rem 0 2.2rem; }
     }
   </style>
@@ -617,6 +665,7 @@
       <nav class="nav-links" aria-label="Section navigation">
         <a href="#motivation"><span class="zh-only">研究动机</span><span class="en-only">Motivation</span></a>
         <a href="#method"><span class="zh-only">实施方案</span><span class="en-only">Method</span></a>
+        <a href="#deploy-arch"><span class="zh-only">实时部署</span><span class="en-only">Deployment</span></a>
         <a href="#plan"><span class="zh-only">明日计划</span><span class="en-only">Next Steps</span></a>
       </nav>
 
@@ -881,10 +930,69 @@
     </div>
   </section>
 
-  <!-- 03. Tomorrow's Plan -->
+  <!-- 03. Real-Time Deployment Architecture -->
+  <section id="deploy-arch">
+    <div class="wrap">
+      <span class="sec-tag">03 / REAL-TIME DEPLOYMENT ARCHITECTURE</span>
+      <h2>
+        <span class="zh-only">实时真机部署系统框架（yxgn-go2 · 双频闭环）</span>
+        <span class="en-only">Real-Time Deployment System (yxgn-go2 · Dual-Rate Loop)</span>
+      </h2>
+      <p>
+        <span class="zh-only">面向大范围室内外真机部署，系统复用 <code>yxgn-go2</code> 现有的 <strong>Unitree SDK2 + CasADi MPC</strong> 底层链路，将控制拆分为<strong>高频里程计/规划内环（10–50 Hz）</strong>与<strong>低频 GPT 视觉重定位校准外环（约 5 s 间隔）</strong>——无需高频大模型推理即可在长距离运行中持续锚定全局位姿。</span>
+        <span class="en-only">Built directly atop the onboard <code>yxgn-go2</code> <strong>Unitree SDK2 + CasADi MPC</strong> bridge, deployment decouples execution into a <strong>fast odometry/planning inner loop (10–50 Hz)</strong> and a <strong>slow GPT visual relocalization outer loop (~5 s interval)</strong>, bounding long-horizon drift without high-frequency VLM overhead.</span>
+      </p>
+
+      <div class="figure-frame">
+        <div class="figure-head">
+          <span>FIG 3. REAL-TIME DUAL-RATE DEPLOYMENT ARCHITECTURE</span>
+          <span style="color: var(--vlm);">FAST LOOP 10–50 Hz · SLOW GPT CALIBRATION ~5 s</span>
+        </div>
+        <div style="background: #FAF9F6;">
+          <img src="assets/realtime_deploy_arch.png" alt="Twin as Policy Real-Time Dual-Rate Deployment Architecture connecting Onboard Unitree Go2 (yxgn-go2), GPT-6.3 Astra 5-second visual relocalization loop, and Host Workstation Digital Twin World with classical planner." style="display: block; width: 100%; height: auto;" />
+        </div>
+        <div class="figure-cap">
+          <strong>Figure 3.</strong>
+          <span class="zh-only">基于 <code>yxgn-go2</code>（5G / Tailscale）的双频实时部署架构：Go2 机载端以 50 Hz 回传 <code>sportmodestate</code> 里程计，主机 Twin World 融合全局锚点 <code>W_T_O(t_k)</code> 并通过传统规划器下发 <code>move_to</code> 给机载 CasADi MPC 执行；同时每隔约 5 秒回传一帧实时 RGB，由 GPT-6.3 Astra 在 Twin World 中异步完成视觉重定位校准并在线修正仿真世界。</span>
+          <span class="en-only">Dual-rate deployment on <code>yxgn-go2</code> over 5G/Tailscale: Go2 streams 50 Hz <code>sportmodestate</code> odometry into the host Twin World for classical path planning and <code>move_to</code> dispatch to onboard CasADi MPC, while live front RGB frames trigger asynchronous GPT-6.3 Astra relocalization &amp; online world correction every ~5 s.</span>
+        </div>
+      </div>
+
+      <div class="deploy-grid">
+        <div class="deploy-card">
+          <div class="deploy-card-k" style="color: var(--real);">ONBOARD · YXGN-GO2</div>
+          <h4><span class="zh-only">机载感知与安全执行</span><span class="en-only">Sensing &amp; Safe Execution</span></h4>
+          <p>
+            <span class="zh-only">直连 Unitree SDK2（无 ROS 依赖），经 <code>astra_go2.sdk_bridge</code> 提供前视 <code>observe()</code> RGB、50 Hz <code>sportmodestate</code> 位姿，并由机载 CasADi MPC 与 <code>RemoteGate</code> 遥控急停安全执行 <code>move_to</code>。</span>
+            <span class="en-only">Direct Unitree SDK2 backend via <code>astra_go2.sdk_bridge</code> exposing front <code>observe()</code> RGB, 50 Hz <code>sportmodestate</code> odom, and CasADi MPC + <code>RemoteGate</code> RC E-Stop execution.</span>
+          </p>
+        </div>
+
+        <div class="deploy-card">
+          <div class="deploy-card-k" style="color: var(--vlm);">SLOW LOOP · ~5 S (0.2 HZ)</div>
+          <h4><span class="zh-only">GPT 低频视觉重定位</span><span class="en-only">Periodic GPT Relocalization</span></h4>
+          <p>
+            <span class="zh-only">每约 5 秒取一帧前视 RGB 与 Twin World 渲染视角对齐，异步求解全局锚点 <code>W_T_O(t_k)</code> 消除累计漂移，并按需在线修正 Simulated World 几何偏差，不阻塞底层运动。</span>
+            <span class="en-only">Every ~5 s, live RGB frames align against Twin World views to asynchronously refresh <code>W_T_O(t_k)</code> and patch Simulated World geometry without blocking locomotion.</span>
+          </p>
+        </div>
+
+        <div class="deploy-card">
+          <div class="deploy-card-k" style="color: var(--twin);">FAST LOOP · 10–50 HZ</div>
+          <h4><span class="zh-only">Twin 规划与实时下发</span><span class="en-only">Twin Planning &amp; Dispatch</span></h4>
+          <p>
+            <span class="zh-only">主机实时融合 <code>W_T_B(t) = W_T_O(t_k) · O_T_B(t)</code>，在导航图与 ESDF 碰撞场中用传统规划器生成局部无碰撞航点，经 5G / Tailscale SSH 隧道下发 Go2 连续跟踪。</span>
+            <span class="en-only">Host fuses <code>W_T_B(t) = W_T_O(t_k) · O_T_B(t)</code>, computes collision-free waypoints via classical graph + ESDF planning, and streams commands over 5G/Tailscale SSH tunnel.</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04. Tomorrow's Plan -->
   <section id="plan">
     <div class="wrap">
-      <span class="sec-tag">03 / TOMORROW'S PLAN</span>
+      <span class="sec-tag">04 / TOMORROW'S PLAN</span>
       <h2>
         <span class="zh-only">明日推进计划</span>
         <span class="en-only">Tomorrow's Execution Plan</span>
