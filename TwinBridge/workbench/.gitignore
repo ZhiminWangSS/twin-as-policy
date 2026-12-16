@@ -1,0 +1,15 @@
+/site/
+/TwinBridge/
+/harbor360/previous/
+/harbor360/stage/
+*.jpg
+*.png
+*.json
+*.ndjson
+*.f32
+*.npy
+*.npz
+*.html
+*.log
+__pycache__/
+harbor360/shadow.js
