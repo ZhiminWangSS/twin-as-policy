@@ -44,3 +44,7 @@ python3 astra_recon_harness/run_recon.py \
 
 ## Workspace Skill
 Paired with `.agents/skills/astra-scene-recon/SKILL.md` so Antigravity acts as **Leader**, orchestrating `run_recon.py` and visually inspecting each round's comparison sheet before advancing to the next round.
+
+## Optional LiDAR metric gate
+
+See [the offline metric gate guide](metric_gate/README.md) for an RGB geometry round with a fixed registration, training-only LiDAR feedback and a final independent check. The standalone example runs locally without model calls.

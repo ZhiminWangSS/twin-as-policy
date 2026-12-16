@@ -442,7 +442,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="Comma-separated stages to run (subset of: prep,spatial,geometry,shading,export)",
     )
     parser.add_argument("--dry-run", action="store_true", help="Print commands & save prompts without running Codex/Blender")
+    parser.add_argument("--metric-config", help="Enable LiDAR supervision with an anchored metric_gate JSON")
+    parser.add_argument("--metric-refine-rounds", type=int, choices=range(4), default=0,
+                        help="Extra RGB geometry rounds using only training scans (0 to 3)")
     args = parser.parse_args(argv)
+    if args.metric_refine_rounds and not args.metric_config:
+        parser.error("--metric-refine-rounds requires --metric-config")
 
     video_path = Path(args.video).expanduser().resolve()
     if not video_path.exists():
@@ -457,6 +462,20 @@ def main(argv: Optional[List[str]] = None) -> int:
         if s not in STAGES:
             print(f"ERROR: Unknown stage '{s}'. Valid: {STAGES}", file=sys.stderr)
             return 2
+
+    metric = None
+    if args.metric_config:
+        from metric_gate.hook import MetricReview
+        metric = MetricReview(args.metric_config, out_dir, args.dry_run)
+        stages = [s for s in ("geometry", "shading", "export") if s in selected]
+        if not stages:
+            parser.error("--metric-config needs a geometry, shading or export stage")
+        final_metric_stage = stages[-1]
+        if not args.dry_run:
+            state["metric_gate"] = {"state": "PENDING"}
+            state["completed_stages"] = [s for s in state["completed_stages"]
+                                         if STAGES.index(s) < STAGES.index(stages[0])]
+            save_state(out_dir, state)
 
     # Detect 360° equirectangular automatically if not explicitly set
     is_360 = bool(args.is_360)
@@ -509,8 +528,19 @@ def main(argv: Optional[List[str]] = None) -> int:
         p2 = build_round2_geometry_prompt(
             args.site, args.focus, video_path, out_dir, args.blender, amap_summary, args.indoor, manifest_sha, is_360=is_360
         )
-        run_codex_round("geometry", p2, out_dir, video_path, args.model, args.dry_run)
-        verify_gate("geometry", out_dir, state, args.dry_run)
+        def generate_geometry(name, prompt):
+            run_codex_round(name, prompt, out_dir, video_path, args.model, args.dry_run)
+
+        def verify_geometry():
+            verify_gate("geometry", out_dir, state, args.dry_run)
+
+        if metric:
+            metric.geometry(p2, generate_geometry, verify_geometry, args.metric_refine_rounds)
+            if final_metric_stage == "geometry":
+                metric.finish("geometry", state)
+        else:
+            generate_geometry("geometry", p2)
+            verify_geometry()
         if not args.dry_run:
             if "geometry" not in state["completed_stages"]:
                 state["completed_stages"].append("geometry")
@@ -524,6 +554,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         )
         run_codex_round("shading", p3, out_dir, video_path, args.model, args.dry_run)
         verify_gate("shading", out_dir, state, args.dry_run)
+        if metric and final_metric_stage == "shading":
+            metric.finish("shading", state)
         if not args.dry_run:
             if "shading" not in state["completed_stages"]:
                 state["completed_stages"].append("shading")
@@ -532,6 +564,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     # Stage 4: Draco Web GLB + 3D BVH Traversability Export
     if "export" in selected:
         run_export_stage(out_dir, args.blender, args.dry_run)
+        if metric and final_metric_stage == "export":
+            metric.finish("export", state)
         if not args.dry_run:
             if "export" not in state["completed_stages"]:
                 state["completed_stages"].append("export")

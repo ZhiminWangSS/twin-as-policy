@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TwinBridge · 三维几何核验</title>
+<!--__LICENSE__-->
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173444;background:#eff3f4;font:14px/1.62 -apple-system,"PingFang SC",sans-serif}main{max-width:1560px;margin:auto;padding:24px 3.3vw}header,.row,nav,.bar,.legend{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}small{color:#54737f;font-size:12px}header small{font:600 11px ui-monospace,monospace;letter-spacing:2px;color:#126b70}h1{font-size:25px;margin:2px 0 0;font-weight:650}h2{font-size:16px;margin:0 0 8px}b{font-weight:620}.status{padding:7px 14px;border-radius:7px;font-weight:600;background:#ffedcf;color:#864300}.pass{background:#d3f4e9;color:#00695d}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.cards div,article,aside,details{background:white;border:1px solid #d9e3e5;border-radius:11px}.cards div{padding:13px 18px}.cards strong{display:block;font-size:27px;font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums}section{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:15px}article{overflow:hidden}aside{padding:19px}.bar,nav{justify-content:start;padding:11px 14px;gap:5px}button,select{cursor:pointer;font:inherit;font-weight:500;font-size:13px;border-radius:6px;color:#344f5d;background:#fff;padding:6px 10px;border:1px solid #d7e1e5}nav button{border:none}button:hover{background:#e4f1f1}button.on{background:#0b655f;color:white}#stage{background:#112736;height:clamp(425px,52vh,650px);position:relative}canvas{touch-action:none;display:block}#tips{position:absolute;bottom:11px;left:15px;color:#d8e7ea;font-size:12px;pointer-events:none;background:#0e253ed9;border-radius:5px;padding:5px 10px}#picture{width:100%;height:clamp(425px,52vh,650px);object-fit:contain;cursor:zoom-in}#picture.large{height:auto;cursor:zoom-out}.legend{font-size:12px;color:#496673;padding:9px 16px;justify-content:flex-start;gap:15px}.legend span:before{display:inline-block;content:"";width:10px;height:10px;background:var(--tone);border-radius:3px;margin-right:5px}label{font-size:12px;display:flex;align-items:center;gap:4px}input{accent-color:#0b7769;max-width:120px}#tools{justify-content:space-between}.row{margin:7px 0}.row b{font-variant-numeric:tabular-nums}hr{border:none;height:1px;background:#e1e8e9;margin:16px 0}.box{font-size:13px;color:#446371;background:#f2f6f7;padding:11px;border-radius:8px;margin-top:12px}.box p{margin:4px 0}ul{padding-left:19px;margin:7px 0;font-size:13px}details{margin-top:14px;padding:14px 18px}summary{cursor:pointer;font-weight:600}table{font-size:13px;width:100%;border-collapse:collapse}th,td{text-align:right;padding:7px 11px;border-bottom:1px solid #e8efef}td:first-child,th:first-child{text-align:left}.warning{color:#a54f1d}footer{padding:14px 0;color:#526d78;font-size:12px}
+[hidden]{display:none!important}@media(max-width:1020px){section{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.cards strong{font-size:23px}main{padding:12px}h1{font-size:20px}#stage{height:415px}.cards div{padding:11px}.cards{gap:7px}#picture{height:auto}.bar,nav{padding:9px}button{padding:6px 7px}}
+</style>
+<main><header><div><small>TWINBRIDGE　/　3D METRIC GATE　　V1</small><h1></h1></div><div class="status"></div></header>
+<div class="cards"></div>
+<section><article><nav></nav>
+<div id="stage"><div id="tips">拖动旋转　滚轮缩放　点击点云查看局部偏差</div></div>
+<img hidden id="picture" alt="模型核验正交图">
+<div id="tools" class="bar"><div><button id="iso">轴测</button> <button id="top">俯视</button> <button id="side">侧视</button></div>
+<select id="layer" aria-label="三维图层"><option>点云与模型</option><option>实测点偏差</option><option>模型表面偏差</option><option>高度差 ΔZ</option></select>
+<label>剖切高度<input id="cut" type="range" step=".02"><output></output></label></div>
+<div class="legend"></div></article>
+<aside><h2>观测条件</h2><div id="scope"></div><div id="issues" class="box"></div><hr>
+<h2>高度差中位数</h2><div id="levels"></div><small>模型减实测，正值表示模型偏高。地面参与整平，其残差不代表独立精度。</small>
+<div class="box" id="action"></div></aside></section>
+<details><summary>分对象误差与观测支持</summary><div style="overflow:auto"><table><thead><tr><th>模型对象</th><th>对应点数</th><th>点 → 面 P90</th><th>面 → 点 P90</th><th>支持比例</th></tr></thead><tbody></tbody></table></div></details>
+<footer></footer></main>
+<script type="importmap">{"imports":{"three":"data:text/javascript;base64,__LIB__","orbit":"data:text/javascript;base64,__CTRL__"}}</script>
+<script type="module">
+const a=__DATA__,m=a.m,roi=a.roi,$=s=>document.querySelector(s),el=id=>document.getElementById(id),cm=(x,sign=false)=>x==null?'—':(sign&&x>0?'+':'')+(x*100).toFixed(1)+' cm',num=x=>x.toLocaleString(),pct=x=>(x*100).toFixed(1)+'%';
+$('h1').textContent=a.name+'　/　几何核验';$('.status').textContent={PASS:'区域几何通过 · 离线',UNVERIFIED:'仅诊断 · 未核验',FAIL:'未通过 · 需修正'}[a.state];
+if(a.state==='PASS')$('.status').classList.add('pass');
+for(let [i,x,d] of [['实测点 → 模型',cm(m.forward.p90),'最近三角面距离 P90'],['可观测模型 → 实测点',cm(m.reverse.p90),'有射线支持的采样点 P90'],['水平偏差',cm(m.xy.p90),'中间高度非水平点 P90'],['表面观测支持',pct(m.coverage),'占区域全部采样面积的比例']]){
+ let e=document.createElement('div');e.innerHTML='<small>'+i+'</small><strong>'+x+'</strong><small>'+d+'</small>';$('.cards').append(e)}
+function row(id,n,v){let e=document.createElement('div');e.className='row';let b=document.createElement('b');b.textContent=v;e.append(n,b);el(id).append(e)}
+row('scope','区域实测点',num(m.points));row('scope','两组最近采集间距',a.flags.includes('no_ray_origin')||a.flags.includes('missing_holdout')?'未知':a.baseline<.01?'＜1 cm':cm(a.baseline));row('scope','独立控制点',a.flags.includes('independent_controls')?'未核验':'通过');
+for(const [k,s] of [['floor','地面'],['desk','桌面候选'],['overhead','上方水平面']])row('levels',s,cm(m.layers[k].median,true));
+const why={missing_holdout:"缺少独立验证组，数值仅来自拟合组",independent_controls:'缺少通过核验的独立控制点',ambiguous_pose:'存在竞争配准结果，位姿待确认',viewpoint_baseline:'两组观测视角过近',previous_level_calibration:'采集沿用了此前的整平参数',no_ray_origin:'缺少雷达观测原点',moving_merged_scan_without_per_ray_poses:'移动点云缺少逐帧原点',truncated_observations:'输入点云被截断',floor_noise:'地面拟合残差过大'};
+el('issues').textContent=a.flags.length?a.flags.map(s=>why[s]||s).join('。')+'。':a.state==='PASS'?'已通过本区域配置的指标。':'存在超限或缺少支持的项目。';
+el('action').textContent=(a.patch.accepted?'已导出修正副本，原件保留。':a.state==='UNVERIFIED'?'保留原模型。补采不同位置的数据并核对坐标后再决定是否修改。':'未改变原模型。')+' 仅用于几何核验，不连接真机。';
+$('footer').textContent='局部米制坐标 · 1 m 网格　/　模型 '+a.sha+'　/　P90 阈值 '+cm(a.limit)+'　/　灰色区域缺乏观测支持。候选位姿下的数值包含配准误差。';
+for(const v of [...m.objects].sort((x,y)=>y.forward.n-x.forward.n)){
+ let tr=document.createElement('tr');for(const val of [v.name,num(v.forward.n),cm(v.forward.p90),cm(v.reverse.p90),pct(v.coverage)]){let t=document.createElement('td');t.textContent=val;tr.append(t)}$('tbody').append(tr)}
+const stage=el('stage'),pic=el('picture'),cut=el('cut'),layer=el('layer');let refresh=()=>{};
+const modes=['三维叠加','XY 平面','ΔZ 高度','纵剖面','观测覆盖'];
+function show(i){
+ document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',i===j));
+ stage.hidden=el('tools').hidden=$('.legend').hidden=i!==0;pic.hidden=i===0;
+ if(i){pic.className='';pic.src=a.images[i-1]}else refresh()
+}
+modes.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>show(i);$('nav').append(b)});
+pic.onclick=()=>pic.classList.toggle('large');show(0);
+try{
+const T=await import('three'),{OrbitControls}=await import('orbit');
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.localClippingEnabled=true;renderer.setClearColor(0x112736);stage.append(renderer.domElement);
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(43,1,.025,1500),ctrl=new OrbitControls(cam,renderer.domElement);
+const center=new T.Vector3(...[0,1,2].map(i=>(roi[i]+roi[i+3])/2)),span=Math.max(...[0,1,2].map(i=>roi[i+3]-roi[i]));
+cam.up.set(0,0,1);const plane=new T.Plane(new T.Vector3(0,0,-1),roi[5]);
+function bytes(str){return Uint8Array.from(atob(str),x=>x.charCodeAt(0))}
+function geometry(pos,clr){
+ let geo=new T.BufferGeometry(),q=new Uint16Array(bytes(pos).buffer),p=new Float32Array(q.length);
+ for(let i=0;i<q.length;i++){let n=i%3;p[i]=roi[n]+q[i]*(roi[n+3]-roi[n])/65535}
+ geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setAttribute('color',color(clr));return geo
+}
+const LUT=Float32Array.from({length:256},(_,x)=>x<=10?x/3294.6:((x/255+.055)/1.055)**2.4);
+function color(data){return new T.BufferAttribute(Float32Array.from(bytes(data),x=>LUT[x]),3)}
+const mesh=new T.Mesh(geometry(a.mov,a.col),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,clippingPlanes:[plane],transparent:true,opacity:.28,depthWrite:false}));
+const cloud=new T.Points(geometry(a.p,a.pc),new T.PointsMaterial({vertexColors:true,size:.049,clippingPlanes:[plane]}));cloud.renderOrder=2;sc.add(mesh,cloud);
+const floor=new T.GridHelper(Math.ceil(span)+2,Math.ceil(span)+2,0x4f737b,0x2c4852);
+floor.rotation.x=Math.PI/2;floor.position.set(Math.round(center.x)+(Math.ceil(span)%2)*.5,Math.round(center.y)+(Math.ceil(span)%2)*.5,roi[2]-.006);sc.add(floor);
+const attr=cloud.geometry.getAttribute('color'),zc=color(a.zc);
+const render=()=>{if(!stage.hidden)renderer.render(sc,cam)};
+refresh=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();render()};
+function pose(x,y,z){cam.position.copy(center).addScaledVector(new T.Vector3(x,y,z).normalize(),span*1.83/Math.min(cam.aspect,1));ctrl.target.copy(center);ctrl.update();render()}
+el('iso').onclick=()=>pose(.65,-.95,.92);el('top').onclick=()=>pose(0,-.0001,1);el('side').onclick=()=>pose(0,-1,.03);
+ctrl.addEventListener('change',render);new ResizeObserver(refresh).observe(stage);refresh();el('iso').click();
+cut.min=Math.floor(roi[2]*50)/50;cut.max=roi[5]+.03;cut.value=roi[5]>.0?Math.min(roi[5],2.32):roi[5];
+cut.oninput=()=>{plane.constant=Number(cut.value);$('output').textContent=plane.constant.toFixed(2)+' m';render()};
+layer.onchange=()=>{
+ const n=layer.selectedIndex;mesh.visible=n===0||n===2;cloud.visible=n!==2;mesh.material.opacity=n===2?1:.26;mesh.material.depthWrite=n===2;
+ cloud.geometry.setAttribute('color',n===3?zc:attr);
+ if(n===3)cut.value=cut.max;
+ const items=n===3?[['#3776d8','偏低'],['#13a47e','±5 cm'],['#dc443b','偏高'],['#a8b4bf','未匹配']]:[['#13a47e','<10 cm'],['#f2a92c','10–20 cm'],['#dc443b','>20 cm'],['#a8b4bf','未知'],['#9d4dc4','冲突']];
+ $('.legend').innerHTML=items.map(([c,t])=>'<span style="--tone:'+c+'">'+t+'</span>').join('');cut.oninput()
+};
+const layerZ=new Float32Array(bytes(a.heights).buffer),ray=new T.Raycaster(),err=new Int16Array(bytes(a.err).buffer);ray.params.Points.threshold=.047;
+renderer.domElement.onclick=e=>{
+ if(!cloud.visible)return;
+ const r=stage.getBoundingClientRect();ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},cam);
+ const hit=ray.intersectObject(cloud).find(h=>h.point.z<=plane.constant);if(!hit)return;
+ if(layer.selectedIndex===3){const z=layerZ[hit.index];el('tips').textContent=Number.isFinite(z)?'同层高度差 ΔZ　'+cm(z,true):'这里缺少可匹配的水平面';return}
+ const i=hit.index*3,d=Array.from(err.slice(i,i+3),x=>(x/10).toFixed(1));el('tips').textContent='最近面 ΔX / ΔY / ΔZ　'+d.join(' / ')+' cm　·　距离 '+Math.hypot(...d).toFixed(1)+' cm'
+};
+layer.onchange();document.body.dataset.ready='yes';
+}catch(e){console.error(e);el('tips').textContent='三维视图需要 WebGL 2，仍可使用上方平面图和剖面图。';show(1)}
+</script></html>
