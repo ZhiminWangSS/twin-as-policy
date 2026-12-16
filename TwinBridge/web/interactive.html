@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TwinBridge V1.5 · 清华信息港 · Shadow</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="campus.css"><link rel="stylesheet" href="bridge.css"><link rel="stylesheet" href="pilot.css">
+<script src="vendor/leaflet.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.js","three/addons/":"./vendor/jsm/"}}</script>
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar">
+ <div class="brand-group"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M2 13 20 3 38 13 20 23Z" fill="#167887"/><path d="M2 19 20 29 38 19v7L20 36 2 26Z" fill="#e46432"/><path d="m13 13 7-4 7 4-7 4Z" fill="#fdfdfb"/></svg>
+ <div><b class="logotype">TwinBridge <sup>V1.5</sup></b><div class="eyebrow">TWIN AS POLICY</div></div>
+ <span class="divider-v"></span><b class="title">清华信息港</b><span class="mode-pill">SHADOW · 只读</span></div>
+ <div class="seg-group sources"><button id="live" class="seg-btn">真机定位</button><button id="match" class="seg-btn" title="查看最后一次通过核验的雷达定位，不连接真机">配准快照</button><button id="replay" class="seg-btn">合成回放</button></div>
+ <div class="top-actions"><a class="btn" id="pilotLink" href="http://127.0.0.1:8766/" target="_blank" rel="noopener">三楼导航 ↗</a><a href="lab-twin.html?scene=v2" class="btn" id="labMeasured" title="查看精细模型、实测点云和局部配准">局部模型 ↗</a><button class="btn" id="anchorBtn">设置锚点</button><button class="btn" id="download" disabled>↓ 轨迹 CSV</button><button class="btn primary" id="connect">断开</button></div>
+</header>
+<div class="ribbon"><b id="originLabel">等待锚点</b><span id="location"></span><span class="push" id="accuracy">未做现场定位</span><span id="monitorWarning" hidden title="独立遥控监视器的读数，见数据说明">遥控监视器 FAULT</span><span id="state" role="status">加载中</span></div>
+<main class="workspace">
+<section class="pane" aria-label="园区平面地图">
+ <div class="pane-bar">
+  <div class="pane-chip"><b id="mapTitle">园区地图</b><div class="seg-group">
+  <button class="seg-btn" id="indoor">3F 平面</button><button class="seg-btn" id="scan" title="查看本机最近一次 MID360S 点云快照" hidden>雷达快照</button><button class="seg-btn active" id="plan">园区</button><button class="seg-btn" title="通过网络加载高德地图瓦片" id="sat">高德</button></div></div>
+  <div class="pane-chip"><button class="seg-btn" id="grid">通行栅格</button><button class="seg-btn" id="locate">居中</button></div>
+ </div>
+ <div id="leafletHost"></div>
+ <div id="scanLegend" hidden><b>相对地面高度</b><span>0.12–0.75 m</span><span>0.75–1.5 m</span><span>1.5–2.3 m</span></div>
+ <div class="pane-footer-overlay"><div class="hint-pill" id="mapHint">选择起点或终点后，点击地图或模型重新规划。</div></div>
+</section>
+<section class="pane twin-pane" aria-label="三维园区孪生">
+ <div class="pane-bar twin-bar">
+  <div class="pane-chip twin-label"><b>3D 孪生</b><span id="floor">—</span><span id="stanceTag" title="根据相对高度估算腿部姿态，未读取关节角" hidden>姿态估算</span></div>
+  <div class="pane-chip cameras">
+   <div class="seg-group" aria-label="仿真视角">
+    <button class="seg-btn active" data-view="close">近景</button>
+    <button class="seg-btn" data-view="labv2" title="清华信息港科研楼三层，实验室、工位与走廊剖视">实验室</button>
+    <select id="roomView" class="seg-btn" aria-label="三层室内机位" title="仓库提供的三层室内机位，使用仿真模型渲染" hidden>
+     <option value="" disabled>室内</option><option value="indoor_lab">工位</option><option value="indoor_corridor">走廊</option><option value="lift_hall">梯厅</option>
+    </select>
+    <button class="seg-btn" data-view="follow">跟随</button>
+    <button class="seg-btn" data-view="fpv" title="模型中的模拟相机">第一视角</button>
+    <button class="seg-btn" data-view="top">正北</button>
+    <button class="seg-btn" data-view="building" title="查看完整科研楼外观">整楼</button>
+    <button class="seg-btn" data-view="orbit">鸟瞰</button>
+   </div>
+   <select id="cutaway" title="室内剖切只影响模型显示" aria-label="室内剖切">
+    <option value="auto">自动剖切</option><option value="on">开启剖切</option><option value="off">关闭剖切</option>
+   </select>
+  </div>
+ </div>
+ <button type="button" id="labTag" class="hint-pill" title="显示或隐藏本次匹配使用的静态雷达点云" hidden></button>
+ <span id="cloudTag" class="hint-pill" hidden>实测点云 · 静态快照</span>
+ <span id="fpvTag" class="hint-pill" hidden>仿真第一视角</span>
+ <details id="front" hidden>
+  <summary title="展开或收起前视画面">Go2 实拍 · 前视</summary>
+  <img id="frontImage" alt="Go2 实时前视" hidden>
+  <div id="viewStatus">等待画面</div><div id="viewStats"></div>
+ </details>
+ <div id="threeHost"></div><div class="glb-loader-badge" id="glbLoaderBadge"><span class="spinner"></span><span id="glbLoaderText">加载园区模型…</span></div>
+ <div class="pane-footer-overlay"><div class="legend-pill"><span id="routeLegend" hidden><i></i>对照路线</span><span><i></i>定位轨迹</span></div><div id="sourceTag" class="hint-pill">等待里程计</div></div>
+</section>
+</main>
+<footer class="dock">
+ <section class="dock-col">
+  <div class="dock-label"><b>路线对照</b><strong id="routeDistTag">未规划</strong></div>
+  <select class="ctrl-select" id="preset" aria-label="路线">
+    <option value="none" selected>无路线 · 选择预设或手动选点</option>
+    <option value="lab">3F 实验室 → 工位 → 实验室门</option>
+    <option value="planned">园区步道 → 环岛 → 入口</option>
+    <option value="research_hall">科研楼西入口 → 展厅</option>
+    <option value="indoor_outdoor">3F 实验室 → 园区大门</option>
+    <option value="walkthrough">实拍轨迹 · 全路线</option>
+    <option value="custom" disabled>地图自选路线</option>
+  </select>
+  <div class="mission-row"><button class="btn" id="pickStart">设起点</button><button class="btn" id="pickGoal">设终点</button><button class="btn" id="clearRoute" disabled>清空</button><button class="btn" id="saveRoute" disabled>导出路线</button></div>
+  <small>原航点仅供对照，未按新布局复核。</small>
+ </section>
+ <section class="dock-col">
+ <div class="dock-label"><b>模型投影 · ENU</b><strong id="hz">— Hz</strong></div>
+ <div class="metrics"><div><label>东 E · m</label><strong id="east">—</strong></div><div><label>北 N · m</label><strong id="north">—</strong></div><div><label>模型航向 · °</label><strong id="yaw">—</strong></div></div>
+ <div class="readline"><label>虚拟 GCJ-02</label><span id="geo">—</span></div>
+ <div class="readline"><label>相对转角</label><span id="dyaw">—</span><label>地面 U</label><span id="up">—</span></div>
+ </section>
+ <section class="dock-col">
+ <div class="dock-label"><b>轨迹检查</b><strong id="surface">等待定位</strong></div>
+ <div class="metrics"><div><label>距路线 · m</label><strong id="gap">—</strong></div><div><label>净位移 · m</label><strong id="net">—</strong></div><div><label>机载延迟 · ms</label><strong id="age">—</strong></div></div>
+ <div class="readline"><span id="level">前向偏移 29.5 cm</span><button id="about">数据说明 ↗</button></div>
+ <div id="timeline"><div></div></div>
+ </section>
+</footer>
+</div>
+<dialog id="anchorDialog"><form id="config">
+<div class="modal-head"><h3>设置机身位置与朝向</h3><button class="btn" type="button" id="cancel">取消</button></div>
+<div class="modal-body">
+<p>位置和朝向均为人工参考。应用时把下一帧的机身中心对齐到填写的坐标。正东为 0°，正北为 90°，逆时针为正。不会修改机载定位。</p>
+<div class="mission-row" id="places"><button class="btn" id="default" type="button">3F 实验室</button>
+<button class="btn" type="button" data-site="desks">工位过道</button><button class="btn" type="button" data-site="suite door">实验室门</button><button class="btn" type="button" id="route" disabled>按路线</button></div>
+<button type="button" class="btn" id="useFusion" hidden>恢复雷达配准</button><button type="button" class="btn" id="pickPose">在三楼平面点选机身中心和朝向</button>
+<div class="fields">
+<div class="field"><label for="e">东 E / m</label><input type="number" step="any" id="e" required></div>
+<div class="field"><label for="n">北 N / m</label><input type="number" step="any" id="n" required></div>
+<div class="field"><label for="u">地面高度 U / m</label><input type="number" min="-5" max="50" step="any" id="u" required></div>
+<div class="field"><label for="deg">初始航向 / °</label><input type="number" min="-360" max="360" step="any" id="deg" required></div>
+</div><p class="note">应用后会开启新一段轨迹。如需保留当前数据，请先导出 CSV。</p><p id="formError" role="alert"></p></div>
+<div class="modal-foot"><button class="btn primary" type="submit">应用并重新对齐</button></div>
+</form></dialog>
+<dialog id="guide"><div class="modal-head"><h3>数据说明</h3><button id="close" class="btn">关闭</button></div>
+<div class="modal-body">
+<p>仿真场景来自 GitHub 的清华信息港模型 fe525df，平面和演练栅格由同一几何生成。两组点云均未通过新版直接配准。真机标记沿用 V2 雷达参考图，通过园区 ENU 投影到新版，工位、墙体与实地可能存在偏差。真机控制预检仍使用 V2。</p>
+<p>真机模式用最近两次通过验证的扫描定锚，之后用同一周期的 FAST-LIO 跟踪。配准快照只显示采集末帧。青色点云始终为采集时的静态观测。匹配比例指筛选后距离模型 18 cm 内的特征点比例，不能表示绝对定位精度。重启 FAST-LIO 后需重新采集。</p>
+<p>模型航向以正东为零，逆时针为正。地面 U 以三层地面为基准，CSV 另存经配准的参考点高度。腿部姿态根据高度差估算。<a href="fusion/match.json" target="_blank" rel="noopener">查看完整配准记录 ↗</a></p>
+<p>近景、跟随和正北视角按所在楼层自动剖切，整楼和鸟瞰默认显示完整建筑。第一视角由模型渲染，右上角缩略图来自真机。剖切和墙面淡化只改变画面。</p>
+<p>雷达快照来自同一轮 FAST-LIO 的一次局部采样。显示时对齐当前锚点，箭头随里程计更新。空白处可能未扫描到，快照不参与路线计算。重新采样后再次点击「雷达快照」加载。切换上方仿真视角可在右侧对照原模型。</p>
+<p>桥接端先沿机身朝向后移 29.5 cm，工作台再将机身中心变换到园区坐标系。雷达配准下前视图仅用于对照，视觉平移不叠加。手动锚点优先，可从设置中恢复雷达配准。示例回放使用三层虚拟锚点。</p>
+<p>距路线为到同楼层规划折线的最短水平距离。净位移为与首帧机身中心的平面距离。延迟只包含机载消息时间至订阅接收时间。回放为约 22 秒的合成轨迹，单独标记，结束后保留最后一帧。</p>
+<p>1 米栅格来自 Blender 模型，无法验证现实通行条件。路线不产生控制指令。本地正射图无需联网，选择高德卫星会请求外部地图瓦片。</p>
+<p>同一轮里程计共用实验室参考系，刷新不会把机器狗放回起点。切换数据源、重连或改锚点会开始新轨迹。CSV 保留当前段最近 18,000 帧，切换前请先导出。手选起终点或预设后才显示蓝色对照路线，橙色轨迹来自里程计。</p>
+<p id="transform"></p><p id="health"></p><p id="endpoint">ws://127.0.0.1:8765/go2_odom</p>
+</div></dialog>
+<script type="module" src="./campus.js"></script>
+</body></html>

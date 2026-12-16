@@ -1,0 +1,42 @@
+{
+  "git": "ffbf2adc507dac741a60a309b7c8039c73db38d7",
+  "glb_sha256": "e4f1ef74cf2ab65b83da1500905e205e597ac516196d758e05d4f2cce5263604",
+  "source": "e0cfb53244466224bac9ef76792ed6b90d1f3eba93325053902500ade7802d25",
+  "model_enu_from_v2": [
+    [
+      0.9992009401321411,
+      0.039968091994524,
+      0,
+      44.37044143676758
+    ],
+    [
+      -0.039968091994524,
+      0.9992009401321411,
+      0,
+      57.70527648925781
+    ],
+    [
+      0,
+      0,
+      1,
+      8.845000267028809
+    ],
+    [
+      0,
+      0,
+      0,
+      1
+    ]
+  ],
+  "layers": {
+    "Atrium • galleries and helical stair": 57456,
+    "Atrium • spider glazing and layered threshold": 34564,
+    "Granite portal • 力合展厅": 4004,
+    "L01 • marble lobby, runners, lift cabin": 35608,
+    "L03 • lab suite and corridor": 117760,
+    "Steel canopy • laminated panes": 5684,
+    "科研楼 • north bar and east return": 41144,
+    "科研楼 • 东翼": 5832,
+    "科研楼 • 南翼": 28916
+  }
+}

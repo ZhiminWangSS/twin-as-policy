@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lab Twin · Go2 实验室数字孪生</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" fill="none"><path d="M3 13 20 3l17 10-17 10Z" fill="#61ebca"/><path d="M3 18l17 10 17-10v6L20 34 3 24Z" fill="#5b81c6"/><path d="M3 13v11l17 10V23Z" fill="#319b8c"/><path d="M37 13v11L20 34V23Z" fill="#247967"/></svg><div>Lab Twin</div><span>实验室数字孪生</span></div>
+<div class="switch" id="source"><button class="on" id="live">实时</button><button id="demo">合成回放</button></div>
+<div class="topRight"><span id="now"></span><b class="shadow"><i data-icon="lock"></i>SHADOW 只读</b></div>
+</header>
+<main>
+<section id="view">
+<div id="scene"></div>
+<div class="hud top">
+<div class="caption"><div><span id="signal" class="dot"></span><b id="state">正在连接</b></div><small id="sub">Go2 EDU　/　局部坐标</small></div>
+<div id="views" class="switch"><button id="orbit" class="on">3D 自由</button><button id="top">俯视</button><button id="follow">跟随</button></div>
+</div>
+<div class="hud tools">
+<button id="center" title="将镜头对准机身" aria-label="将镜头对准机身"><i data-icon="center"></i></button>
+<button id="plus" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
+<button id="minus" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
+<button id="home" title="恢复默认镜头" aria-label="恢复默认镜头"><i data-icon="home"></i></button>
+</div>
+<div id="notice" class="hud">正在建立与 Go2 的只读连接…</div>
+<div class="hud lower">
+<div id="preview" hidden><img id="cam" alt="OrbVi 实时全景"><span id="pmsg">正在等待图像</span><button id="closecam" aria-label="关闭预览">×</button></div>
+<div class="chips">
+<button class="selected" id="cloud"><i data-icon="dots"></i>点云 <span id="count">0</span></button>
+<button class="selected" id="trail"><span class="line"></span>机身轨迹</button>
+<button id="old"><span class="line ref"></span>20 cm 对照</button>
+<button id="reset" title="仅重设本页坐标原点，不改变机载里程计"><i data-icon="reset"></i>本地归零</button>
+</div>
+<div id="play" hidden><button id="pause">暂停</button><input aria-label="回放进度" type="range" min="0" max="220" value="0" id="seek"><span id="time"></span></div>
+</div>
+</section>
+<aside>
+<section class="pose">
+<div class="h"><h2>机身位姿</h2><span class="tag">Go2 EDU</span></div>
+<div class="posebody">
+<svg id="compass" viewBox="0 0 160 160">
+<circle cx="80" cy="80" r="62" fill="#101d29" stroke="#344552"/>
+<g id="marks"></g><path d="M24 80H136M80 24V136" stroke="#344552" stroke-dasharray="3 5"/>
+<g fill="#b2c3cd" text-anchor="middle" font-size="11"><text x="80" y="12">前</text><text x="80" y="157">后</text><text x="7" y="84">左</text><text x="153" y="84">右</text></g>
+<g id="needle"><path d="M80 24 56 110 80 96 104 110Z" fill="#5bedd1" opacity=".15"/><path d="M80 45 65 96 80 88 95 96Z" fill="#5bedd1"/><circle cx="80" cy="80" r="3" fill="#12202c"/></g>
+</svg>
+<div><div class="label">相对航向</div><div class="big" id="angle">—</div><div id="speed">— m/s</div></div>
+</div>
+<div class="coords"><div><label>前向 X · m</label><strong id="x">—</strong></div><div><label>左向 Y · m</label><strong id="y">—</strong></div></div>
+<div class="setting"><label>雷达前向偏移</label><span>29.5 cm</span></div>
+</section>
+<section class="trend">
+<div class="h"><h2>航向对比</h2><small>最近 15 秒</small></div>
+<div id="legend"><span><i></i>FAST-LIO</span><span><i></i>Go2 IMU</span><b id="delta">Δ —</b></div>
+<canvas id="graph" height="100"></canvas>
+</section>
+<section class="sensors">
+<div class="h"><h2>传感器</h2><b id="delay">— ms</b></div>
+<div class="sensor"><span><em id="ds"></em>FAST-LIO</span><span id="hz">— Hz</span></div>
+<div class="sensor"><span><em id="dc"></em>Mid-360S</span><span id="cloudstate">—</span></div>
+<div class="sensor"><span><em id="dp"></em>OrbVi 全景</span><span id="camstate">—</span></div>
+<button id="camera" disabled><i data-icon="cam"></i>打开本地全景预览</button>
+</section>
+</aside>
+</main>
+<footer><span id="note">本地坐标以起始朝向为前，左转为正。网格间距 0.5 m。</span><button id="info"><i data-icon="info"></i>数据说明</button></footer>
+<dialog id="details"><div class="h"><h2>Shadow 数据说明</h2><button id="close">关闭</button></div>
+<p>只读订阅 FAST-LIO 位姿、配准点云和 Go2 机身状态。坐标以本次连接或本地归零时的机身中心为原点，X 向前、Y 向左。方向没有对齐地理北。</p>
+<p>机身中心按雷达沿机身前轴后移 29.5 cm 估算。虚线为 20 cm 对照，两条轨迹分别从各自起点归零。偏移来自实验室轨迹拟合，未写入机器人。</p>
+<p>点云为最近约 12 秒的采样，滤除了高处和远处点，可能留下短暂残影。地面高度沿用旧标定。模型按照片近似搭建，腿部根据足端估算；没有足端数据时使用示意站姿。此视图不用于避障。</p>
+<p>航向对比采用各自的相对零点，IMU 按最近帧显示。速度是机身状态上报的水平速度。延迟是机载接收时刻与里程计时间戳的差值，不含网络和渲染。断线或重启后会重新设定本地原点。</p>
+<p>合成回放采用本地生成的轨迹，不含点云、影像或足端记录。全景预览仅在手动打开时通过 SSH 读取，不在磁盘保存。关闭所有页面约 8 秒后结束临时订阅。</p>
+<p id="calib"></p></dialog>
+<script type="module" src="./app.js"></script>
+</body></html>

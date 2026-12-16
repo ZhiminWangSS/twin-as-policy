@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.patch -whitespace
+*.yaml -text
+web/blender_tsinghua_harbor/navigation.json -text

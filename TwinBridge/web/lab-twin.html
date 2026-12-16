@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三楼实验室 · TwinBridge</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="lab-twin.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.js","three/addons/":"./vendor/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <a class="back" href="/">‹　TwinBridge</a><div class="rule"></div>
+  <div class="identity"><b>三楼实验室</b><span id="kind">实测模型</span></div>
+  <span class="pill">SHADOW · 只读</span>
+  <div class="grow"></div>
+  <div id="scenes" aria-label="模型来源">
+   <button data-scene="v2">精细 V2</button><button data-scene="overlay">点云叠加</button><button data-scene="measured" class="active">雷达实测</button>
+  </div><div class="grow"></div><button id="live">接入实时位姿</button>
+</header>
+<main>
+ <section class="viewport">
+  <div id="canvas"></div>
+  <div class="tools">
+   <nav aria-label="观察视角"><button data-view="iso" class="active">立体</button><button data-view="top">俯视</button><button data-view="all">全范围</button></nav>
+   <nav id="design" aria-label="V2 图层" hidden>
+    <select id="shots" aria-label="原模型机位"><option value="">室内机位</option></select>
+    <button id="devices" class="active">设备</button><button id="enclose">围墙</button><button id="roof">顶面</button><button id="hall">门厅</button>
+   </nav>
+   <nav id="survey" aria-label="图层"><button id="solid" class="active">重建</button><button id="cloud">点云</button><button id="diff">新增区域</button><button id="lid">顶面</button></nav>
+  </div>
+  <div class="caption"><b id="title">加载实测几何…</b><span id="time"></span></div>
+  <div class="hud">
+    <div id="key"><i></i>墙面候选　<i></i>桌面候选　<i></i>现场细节　<i></i>Go2</div>
+    <span id="legend">网格 1 m　·　空白区域未确认　·　拖动旋转，滚轮缩放</span>
+  </div>
+  <div id="info" role="status" hidden></div>
+ </section>
+ <aside>
+  <section class="pose">
+   <div class="row"><h2>机身中心</h2><span class="tag" id="mode">采集末帧</span></div>
+   <div class="numbers"><div>X / m<strong id="x">—</strong></div><div>Y / m<strong id="y">—</strong></div><div>朝向 / °<strong id="angle">—</strong></div></div>
+   <p id="frame">实验室局部坐标，X 轴沿主要墙面方向。位置和朝向未标定到园区 ENU。</p>
+  </section>
+  <section id="fit" hidden>
+   <div class="row"><h2>V2 与雷达配准</h2><span class="tag">局部估计</span></div>
+   <div class="stat"><span>R003 · 18 cm 内</span><b id="fitRatio"></b></div>
+   <div class="stat"><span>距离中位数</span><b id="fitMedian"></b></div>
+   <div class="stat"><span>独立历史帧 · 18 cm 内</span><b id="fitHoldout"></b></div>
+   <div class="stat"><span>两种解算的位姿差</span><b id="fitDelta"></b></div>
+   <p>V2 为视频复原，室内约 5.29 × 6.58 m。门厅为推测补全，未参与配准。位姿差仅表示两种解算的一致性。</p>
+   <div class="row exports"><a href="lab-v2/lab.glb" download="机器人实验室-V2.glb">V2 模型 ↓</a><a href="lab-v2/alignment.json" download>配准参数 ↓</a></div>
+  </section>
+  <section>
+   <div class="row"><h2>测量覆盖</h2><select id="version" aria-label="选择历史版本"></select></div>
+   <div class="stat"><span>观测地面</span><b id="area"></b></div>
+   <div class="stat"><span>融合点数</span><b id="count"></b></div>
+   <div class="stat"><span>墙面段 / 桌面候选</span><b id="objects"></b></div>
+   <div class="stat"><span>门口 / 走廊</span><b id="coverage" class="warn"></b></div>
+  </section>
+  <section>
+   <div class="row"><h2>盲测 · 同一帧组</h2><span class="warn" id="campus"></span></div>
+   <div class="stat"><span>原三楼模型 · 18 cm 内</span><b id="prior"></b></div>
+   <div class="stat"><span>实测 R002 · 18 cm 内</span><b id="matched"></b></div>
+   <div class="stat"><span>实测匹配距离中位数</span><b id="residual"></b></div>
+   <p id="quality"></p><button id="compare" disabled>叠加验证点云</button>
+  </section>
+  <section>
+   <div class="row"><h2>Auto-Patch Twin</h2><span class="tag" id="update">本机版本</span></div>
+   <div class="stat"><span>新增 / 移除体素</span><b id="delta"></b></div>
+   <p id="evidence"></p>
+   <div class="row exports"><a id="glb" download>下载 GLB ↓</a><a id="report" download>配准报告 ↓</a></div>
+  </section>
+ </aside>
+</main>
+<script type="module" src="lab-twin.js"></script>
+</body></html>

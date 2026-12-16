@@ -1,0 +1,14 @@
+--- mid360s_go2.original.yaml	2026-12-15 19:53:05
++++ mid360s_go2.yaml	2026-12-15 19:53:05
+@@ -36,9 +36,9 @@
+                            0.0, 0.0, 1.0 ]
+ 
+         publish:
+-            path_en: true
++            path_en: false
+             effect_map_en: false
+-            map_en: true
++            map_en: false
+             scan_publish_en: true
+             dense_publish_en: false
+             scan_bodyframe_pub_en: true

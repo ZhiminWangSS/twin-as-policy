@@ -1,0 +1,81 @@
+--- a/src/laserMapping.cpp
++++ b/src/laserMapping.cpp
+@@ -282,13 +282,16 @@
+ void standard_pcl_cbk(const sensor_msgs::msg::PointCloud2::UniquePtr msg) 
+ {
+     mtx_buffer.lock();
+-    scan_count ++;
++    // Only needed for initial diagnostics and the finite timing log.
++    if (scan_count < MAXN) ++scan_count;
+     double cur_time = get_time_sec(msg->header.stamp);
+     double preprocess_start_time = omp_get_wtime();
+     if (!is_first_lidar && cur_time < last_timestamp_lidar)
+     {
+         std::cerr << "lidar loop back, clear buffer" << std::endl;
+         lidar_buffer.clear();
++        time_buffer.clear();
++        lidar_pushed = false;
+     }
+     if (is_first_lidar)
+     {
+@@ -300,7 +303,8 @@
+     lidar_buffer.push_back(ptr);
+     time_buffer.push_back(cur_time);
+     last_timestamp_lidar = cur_time;
+-    s_plot11[scan_count] = omp_get_wtime() - preprocess_start_time;
++    if (runtime_pos_log && scan_count < MAXN)
++        s_plot11[scan_count] = omp_get_wtime() - preprocess_start_time;
+     mtx_buffer.unlock();
+     sig_buffer.notify_all();
+ }
+@@ -879,7 +883,10 @@
+ 
+         /*** ROS subscribe initialization ***/
+         sub_pcl_pc_ = this->create_subscription<sensor_msgs::msg::PointCloud2>(lid_topic, rclcpp::SensorDataQoS(), standard_pcl_cbk);
+-        sub_imu_ = this->create_subscription<sensor_msgs::msg::Imu>(imu_topic, rclcpp::SensorDataQoS(), imu_cbk);
++        // Preserve sensor reliability, allow brief single-thread executor stalls.
++        auto imu_qos = rclcpp::SensorDataQoS();
++        imu_qos.keep_last(128);
++        sub_imu_ = this->create_subscription<sensor_msgs::msg::Imu>(imu_topic, imu_qos, imu_cbk);
+         pubLaserCloudFull_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_registered", 20);
+         pubLaserCloudFull_body_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_registered_body", 20);
+         pubLaserCloudEffect_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_effected", 20);
+@@ -929,11 +936,19 @@
+             svd_time   = 0;
+             t0 = omp_get_wtime();
+ 
++            // Process() can return without writing the output. Never match an old
++            // undistorted cloud to a new timestamp after a missing IMU interval.
++            if (Measures.imu.empty()) {
++                RCLCPP_WARN(this->get_logger(), "No IMU for scan, skipping lidar update");
++                return;
++            }
++            if (!feats_undistort) return;
++            feats_undistort->clear();
+             p_imu->Process(Measures, kf, feats_undistort);
+             state_point = kf.get_x();
+             pos_lid = state_point.pos + state_point.rot * state_point.offset_T_L_I;
+ 
+-            if (feats_undistort->empty() || (feats_undistort == NULL))
++            if (!feats_undistort || feats_undistort->empty())
+             {
+                 RCLCPP_WARN(this->get_logger(), "No point, skip this scan!\n");
+                 return;
+@@ -981,7 +996,7 @@
+             feats_down_world->resize(feats_down_size);
+ 
+             V3D ext_euler = SO3ToEuler(state_point.offset_R_L_I);
+-            fout_pre<<setw(20)<<Measures.lidar_beg_time - first_lidar_time<<" "<<euler_cur.transpose()<<" "<< state_point.pos.transpose()<<" "<<ext_euler.transpose() << " "<<state_point.offset_T_L_I.transpose()<< " " << state_point.vel.transpose() \
++            if (runtime_pos_log && time_log_counter < MAXN) fout_pre<<setw(20)<<Measures.lidar_beg_time - first_lidar_time<<" "<<euler_cur.transpose()<<" "<< state_point.pos.transpose()<<" "<<ext_euler.transpose() << " "<<state_point.offset_T_L_I.transpose()<< " " << state_point.vel.transpose() \
+             <<" "<<state_point.bg.transpose()<<" "<<state_point.ba.transpose()<<" "<<state_point.grav<< endl;
+ 
+             if(0) // If you need to see map point, change to "if(1)"
+@@ -1029,7 +1044,7 @@
+             // if (map_pub_en) publish_map(pubLaserCloudMap_);
+ 
+             /*** Debug variables ***/
+-            if (runtime_pos_log)
++            if (runtime_pos_log && time_log_counter < MAXN)
+             {
+                 frame_num ++;
+                 kdtree_size_end = ikdtree.size();
