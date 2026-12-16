@@ -16,6 +16,17 @@ test('HTTP / WebSocket integration, isolated from Go2', {timeout:16000}, async t
     const ws=new WebSocket(socketRoot+path,options);
     await assert.rejects(once(ws,'open'),new RegExp('response: '+code));
   };
+  await t.test('telemetry is passive, localhost only and does not fake offline scans',async()=>{
+    const origin='http://127.0.0.1:8000';
+    const r=await get('/api/telemetry',{headers:{origin}});
+    assert.equal(r.headers.get('access-control-allow-origin'),origin);
+    const q=await r.json();
+    assert.equal(q.shadow,true);assert.equal(q.odom,null);assert.equal(q.cloud,null);
+    assert.equal((await get('/api/telemetry',{method:'POST'})).status,405);
+    assert.equal((await get('/api/telemetry',{headers:{origin:'https://zhiminwangss.github.io'}})).status,403);
+    await reject('/telemetry',503,{origin});
+    await reject('/telemetry',403,{origin:'https://example.org'});
+  });
   await t.test('only local, read-only HTTP routes are accepted',async()=>{
     const status=await (await get('/api/status')).json();
     assert.ok(status.offline&&status.shadow&&!status.reader);

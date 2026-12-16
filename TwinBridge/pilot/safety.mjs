@@ -1,6 +1,8 @@
 // A single, supervised, level-floor segment. Never infer free space from missing points.
 import {registeredPose} from '../web/fusion.js';
-export const rules=Object.freeze({min:.10,max:.20,heading:20,model:.56,lidar:.47});
+export const rules=Object.freeze({min:.10,max:2.5,heading:20,model:.56,lidar:.47});
+const eps=1e-9; // inclusive limits after ENU translation and rotation
+const staticRadius=rules.max+rules.model+.12+.04;
 const deg=180/Math.PI;
 const dist=(p,q)=>Math.hypot(q.x-p.x,q.y-p.y);
 function heading(p,q){return Math.abs(Math.atan2(Math.sin(p.yaw-q.yaw),Math.cos(p.yaw-q.yaw)))*deg}
@@ -14,7 +16,7 @@ export function relative(p,g){
   return {x,y,d:Math.hypot(x,y),angle:deg*Math.atan2(y,x)};
 }
 export function envelope(t){
-  return [t.x,t.y,t.angle,t.d].every(Number.isFinite)&&t.d>=rules.min&&t.d<=rules.max&&Math.abs(t.angle)<=rules.heading;
+  return [t.x,t.y,t.angle,t.d].every(Number.isFinite)&&t.d>=rules.min-eps&&t.d<=rules.max+eps&&Math.abs(t.angle)<=rules.heading+eps;
 }
 export function clearance(p,g,points,r){
   const u=g.x-p.x,v=g.y-p.y,n=u*u+v*v;
@@ -40,7 +42,8 @@ export class Safety {
     this.p=p;this.recent=now;
     this.poses.push(p);this.poses=this.poses.filter(q=>p.stamp-q.stamp<=1.2);
     if(!this.center||dist(this.center,p)>.12){
-      this.static=this.mesh.filter(([x,y])=>Math.abs(x-p.x)<1.6&&Math.abs(y-p.y)<1.6);
+      // Cover the full path and endpoint footprint even between cache refreshes.
+      this.static=this.mesh.filter(([x,y])=>Math.abs(x-p.x)<staticRadius&&Math.abs(y-p.y)<staticRadius);
       this.center=p;
     }
   }
@@ -54,13 +57,14 @@ export class Safety {
     if(this.cloudEpoch!==this.m.epoch||!Number.isFinite(stamp)||stamp<=(this.scanStamp||0)||!Array.isArray(xyz)||xyz.length%3||xyz.length>9000||xyz.length<1200||!xyz.every(Number.isSafeInteger))throw Error('雷达数据异常');
     const M=this.m.latest.model_from_odom,p=this.p;
     const floor=this.m.model_enu_from_v2[2][3],c=Math.cos(p.yaw),s=Math.sin(p.yaw);
-    const obs=[],patch=[];let ground=0,below=0;
+    const obs=[],patch=[],terrain=[];let ground=0,below=0;
     for(let i=0;i<xyz.length;i+=3){
       const a=xyz[i]*.001,b=xyz[i+1]*.001,d=xyz[i+2]*.001;
       const f=r=>M[r][0]*a+M[r][1]*b+M[r][2]*d+M[r][3];
       const x=f(0),y=f(1),h=f(2)-floor;
       const dx=x-p.x,dy=y-p.y;
       if(dx*dx+dy*dy<=36&&h>=.045&&h<=.97)patch.push([x,y]);
+      if(dx*dx+dy*dy<=staticRadius*staticRadius&&(Math.abs(h)<.04||h<-.08))terrain.push([x,y,h]);
       if(dx*dx+dy*dy>2.25)continue;
       const along=dx*c+dy*s,side=dy*c-dx*s;
       if(along>.35&&along<1.2&&Math.abs(side)<.36){
@@ -69,7 +73,7 @@ export class Safety {
       }
       if(h>=.045&&h<=.97)obs.push([x,y]);
     }
-    this.frames.push({stamp,obs,patch,ground,below});
+    this.frames.push({stamp,obs,patch,ground,below,terrain});
     this.frames=this.frames.filter(f=>stamp-f.stamp<1.6);
     this.scanStamp=stamp;this.scanAt=now;
     this.live=this.frames.flatMap(f=>f.obs);
@@ -106,26 +110,51 @@ export class Safety {
   ranges(){
     const arcs=[];
     for(let a=-20;a<=20;a+=2){
-      let hi=0;
-      for(let i=10;i<=20;i++){
-        if(this.segment(endpoint(this.p,i*.01,a)))break;
-        hi=i;
+      // Each longer prefix must clear the entire shorter one. Search in cm.
+      let lo=Math.round(rules.min*100)-1,hi=Math.round(rules.max*100);
+      while(lo<hi){
+        const mid=Math.ceil((lo+hi)/2);
+        if(this.segment(endpoint(this.p,mid/100,a)))hi=mid-1;
+        else lo=mid;
       }
-      arcs.push(hi);
+      arcs.push(lo>=rules.min*100?lo:0);
     }
     return arcs;
+  }
+  // The near-floor check ends at 1.2 m. Check additional 40 cm strips
+  // along the requested bearing using the same recent-scan quorum.
+  floorAhead(g){
+    const p=this.p,d=dist(p,g);
+    if(d<=1.2+eps)return true;
+    const u=(g.x-p.x)/d,v=(g.y-p.y)/d,n=Math.ceil((d-1.2-eps)/.4);
+    let observed=0;
+    for(const frame of this.frames.slice(-6)){
+      const hits=new Uint16Array(n);
+      let drops=0;
+      for(const [x,y,h] of frame.terrain||[]){
+        const a=x-p.x,b=y-p.y,along=u*a+v*b;
+        if(along<1.2||along>=1.2+.4*n||Math.abs(v*a-u*b)>=.36)continue;
+        if(h<-.08){if(++drops>=3)return false}
+        else hits[Math.floor((along-1.2)/.4)]++;
+      }
+      if(hits.every(count=>count>=5))observed++;
+    }
+    return observed>=5;
   }
   segment(g){
     if(!this.inRoom(g))return '终点超出室内范围';
     if(!clearance(this.p,g,this.static,rules.model))return '合并模型内净空不足';
     if(!clearance(this.p,g,this.live,rules.lidar))return '雷达检测到近处障碍';
+    // live is cropped at 1.5 m. The existing 6 m patch retains distant returns.
+    if(this.frames.some(f=>f.patch&&!clearance(this.p,g,f.patch,rules.lidar)))return '雷达检测到路径障碍';
+    if(!this.floorAhead(g))return '远端地面观测不足或存在落差';
     return '';
   }
   preview(g,id,now,generation){
     const p=this.p;
     if(!g||![g.x,g.y].every(Number.isFinite))throw Error('请点选终点');
     const t=relative(p,g);
-    if(!envelope(t))throw Error('请选择前方 ±20°、10–20 cm 内的终点');
+    if(!envelope(t))throw Error('请选择前方 ±20°、10 cm 至 2.5 m 内的终点');
     const problem=this.segment(g);if(problem)throw Error(problem);
     return {id,origin:{x:p.x,y:p.y,yaw:p.yaw},goal:{x:g.x,y:g.y},...t,until:now+20000,generation};
   }

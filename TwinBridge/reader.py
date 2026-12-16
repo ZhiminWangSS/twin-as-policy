@@ -57,7 +57,7 @@ def procname(d):
     try:return (d/'comm').read_text().strip()
     except OSError:return ''
 
-def status():
+def status(echo=None):
     pid=next((int(d.name) for d in Path('/proc').glob('[0-9]*') if procname(d)=='fastlio_mapping'),None)
     epoch=None
     if pid:
@@ -66,7 +66,7 @@ def status():
             epoch=hashlib.sha256((boot+start+cal_text).encode()).hexdigest()[:24]
         except (OSError,IndexError):
             pid=None
-    send('H',time.time(),pid,pid is not None and pid==cal.get('fast_lio_pid'),gate.snapshot()[0] if remote_sub else 'UNKNOWN',epoch)
+    send('H',time.time(),pid,pid is not None and pid==cal.get('fast_lio_pid'),gate.snapshot()[0] if remote_sub else 'UNKNOWN',epoch,echo)
 ChannelFactoryInitialize(0,'eth0')
 if gate:
     try:
@@ -81,9 +81,10 @@ last=time.monotonic()
 try:
     while time.monotonic()-last<10:
         if select.select([sys.stdin],[],[],1)[0]:
-            if sys.stdin.readline().strip()!='poll':break
+            cmd=sys.stdin.readline().strip().split()
+            if not cmd or cmd[0]!='poll' or len(cmd)>2:break
             last=time.monotonic()
-            status()
+            status(cmd[1] if len(cmd)==2 else None)
 finally:
     sub.Close()
     if remote_sub:remote_sub.Close()

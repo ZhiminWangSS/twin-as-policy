@@ -11,7 +11,9 @@ function draw(canvas,data){
     canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  const x=W/2,y=H-44,scale=R/.20;
+  // Keep the scale fixed as fresh scans change the green region under the pointer.
+  const radius=data.maxStepM||2.5;
+  const x=W/2,y=H-44,scale=R/radius;
   ctx.translate(x,y);
   ctx.font='12px -apple-system, sans-serif';
   function label(s,x,y,color='#41616a',align='center'){
@@ -19,8 +21,8 @@ function draw(canvas,data){
   }
   const point=(a,d)=>[-Math.sin(a*rad)*scale*d,-Math.cos(a*rad)*scale*d];
   const arc=(r,a=-20,b=20)=>ctx.arc(0,0,r*scale,-Math.PI/2+a*rad,-Math.PI/2+b*rad);
-  ctx.beginPath();arc(.20);ctx.lineTo(0,0);ctx.closePath();ctx.fillStyle='#e7eff0';ctx.fill();
-  ctx.beginPath();arc(.20);ctx.arc(0,0,.10*scale,-Math.PI/2+20*rad,-Math.PI/2-20*rad,true);ctx.closePath();
+  ctx.beginPath();arc(radius);ctx.lineTo(0,0);ctx.closePath();ctx.fillStyle='#e7eff0';ctx.fill();
+  ctx.beginPath();arc(radius);ctx.arc(0,0,.10*scale,-Math.PI/2+20*rad,-Math.PI/2-20*rad,true);ctx.closePath();
   ctx.fillStyle='#e2dad1';ctx.fill();
   const arcs=data.arcs||[];
   for(let i=0;i<arcs.length-1;i++){
@@ -31,14 +33,15 @@ function draw(canvas,data){
     ctx.closePath();ctx.fillStyle='#45ceb0';ctx.fill();
   }
   ctx.lineWidth=1;ctx.strokeStyle='#72949696';
-  for(let cm=5;cm<=20;cm+=5){
-    ctx.beginPath();arc(cm/100,-26,26);ctx.stroke();
-    const [lx,ly]=point(-26,cm/100);
-    label(cm+' cm',lx+8,ly+4,'#405f6a','left');
+  for(let i=1;i<=5;i++){
+    const d=i*radius/5;
+    ctx.beginPath();arc(d,-26,26);ctx.stroke();
+    const [lx,ly]=point(-26,d);
+    label(d.toFixed(1)+' m',lx+8,ly+4,'#405f6a','left');
   }
   for(const a of [-20,0,20]){
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(...point(a,.20));ctx.stroke();
-    const [lx,ly]=point(a,.20);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(...point(a,radius));ctx.stroke();
+    const [lx,ly]=point(a,radius);
     label(a>0?'左 20°':a<0?'右 20°':'正前方',lx,ly-12);
   }
   const plan=data.plan;
@@ -63,9 +66,9 @@ function draw(canvas,data){
 export function initPilot({getPose,scene,live,shadow=false}){
   const panel=document.createElement('div');
   panel.id='pilot';
-  panel.innerHTML='<div class="p-top"><div><b>选择终点</b><span>图上方为狗头朝向 · 单段 10–20 cm</span></div><button class="btn" id="pReset">清除</button></div>'+
-   '<canvas id="pMap" aria-label="局部终点图，点击绿色区域选择 10 至 20 厘米的前方目标"></canvas>'+
-   '<div class="p-guide"><span>可选范围</span><span>受限或未核验</span><b id="pRange">10–20 cm</b></div>'+
+  panel.innerHTML='<div class="p-top"><div><b>选择终点</b><span>图上方为狗头朝向 · 10 cm 起</span></div><button class="btn" id="pReset">清除</button></div>'+
+   '<canvas id="pMap" aria-label="局部终点图，点击绿色区域选择前方目标，距离单位为米"></canvas>'+
+   '<div class="p-guide"><span>可选范围</span><span>受限或未核验</span><b id="pRange">等待预检</b></div>'+
    '<div class="p-message" role="status"><b id="pPhase">等待预检</b><span id="pWhy">检查定位、前视和机载遥控</span></div>';
   document.querySelector('.workspace .pane').append(panel);
   const controls=document.createElement('section');
@@ -132,7 +135,7 @@ export function initPilot({getPose,scene,live,shadow=false}){
     $('pReset').disabled=!!(moving(phase)||pending||!plan);
     $('pStop').classList.toggle('active',moving(phase)||pending);
     const available=data.arcs?.length?Math.max(...data.arcs):0;
-    $('pRange').textContent=available>10?'最远约 '+available+' cm':'10–20 cm';
+    $('pRange').textContent=available>10?'最远约 '+available+' cm':plan?'已选 '+(plan.d*100).toFixed(1)+' cm':'暂无可选范围';
     $('pPhase').textContent=shadow&&phase==='preview'?'路线预览':messages[phase]||'连接中';
     const normal=inspect&&phase==='preview'?'仅作预检，已禁用运动。':phase==='preview'?'核对路径，确认后按开始 · '+data.ttl+' 秒内有效':phase==='ready'?(available>10?'点击绿色区域，起点自动取当前机身中心。':'当前没有可选终点，请检查前方净空。'):phase==='running'?'保持观察，随时可以停车。':'检查定位、前视和机载遥控';
     let explanation=(data.reason||normal).replace('client heartbeat lost','机载控制器未及时收到有效心跳，任务已中止');
@@ -150,7 +153,7 @@ export function initPilot({getPose,scene,live,shadow=false}){
     }else if(phase==='waiting'&&getPose()?.remote_state==='FAULT'){
       explanation='工作台的独立遥控监测仍处于故障锁定，需复核遥控链路。';
     }
-    $('pWhy').textContent=explanation;
+    $('pWhy').textContent=(plan?.source==='TAP'?'TAP 建议 · 需现场确认 · ':'')+explanation;
     $('pTarget').textContent=plan?(plan.d*100).toFixed(1)+' cm · '+(plan.angle<-.1?'右':plan.angle>.1?'左':'')+Math.abs(plan.angle).toFixed(1)+'°':'等待终点';
     if(moving(phase)&&Number.isFinite(data.remaining))$('pTarget').textContent='余 '+(100*data.remaining).toFixed(1)+' cm';
     $('pHealth').textContent='遥控 '+(data.remote||'—')+' · '+(data.standing?'站立':'待确认')+' · 雷达'+(data.sensor?'在线':'等待')+' · 上限 0.10 m/s';

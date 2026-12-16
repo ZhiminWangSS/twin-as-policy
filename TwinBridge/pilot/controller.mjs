@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {relative} from './safety.mjs';
+import {relative,rules} from './safety.mjs';
 const id=()=>randomBytes(16).toString('hex');
 // Only the socket that requested and received the one-use preview can start.
 // Each process serves at most one physical attempt, including a failed one.
@@ -9,8 +9,10 @@ export class Control {
     this.lastAck=-Infinity;this.pulses=new Map();this.screen=false;this.message='';
     this.phase='waiting';this.issued=new Set();this.active=null;this.plan=null;
   }
-  reason(now){
+  reason(now,plan=this.active||this.plan){
     if(this.terminal)return this.message;
+    if(plan?.source==='TAP'&&this.s.p?.level_calibration!=='current')return '整平标定失效';
+    if(plan?.source==='TAP'&&!(now-plan.clientSeen<=600))return 'TAP 客户端中断';
     if(!this.screen||now-this.lastAck>450)return '等待前台页面和实时前视图';
     if(this.agent&&this.agent.inspect!==this.inspect)return '执行模式不一致';
     return this.s.check(now,this.agent,!!this.active);
@@ -75,7 +77,7 @@ export class Control {
     if(!plan||q.id!==plan.id||this.inspect||!this.available||this.issued.has(q.id)||q.supervised!==true){
       this.message='启动无效，请重新选点';return;
     }
-    const problem=this.reason(now)||this.s.confirm(plan,now,this.agent.generation);
+    const problem=this.reason(now,plan)||this.s.confirm(plan,now,this.agent.generation);
     if(problem){this.message=problem;return}
     this.issued.add(plan.id);
     this.active=plan;this.phase='running';this.message='';
@@ -103,7 +105,7 @@ export class Control {
     this.pulses.set(pulse,now);
     const p=this.s.p,agent=this.agent;
     const arcs=p&&!reason&&!this.terminal&&!this.active?this.s.ranges():[];
-    this.send({pulse,inspect:this.inspect,phase:this.phase,reason:reason||this.message,
+    this.send({pulse,inspect:this.inspect,phase:this.phase,reason:reason||this.message,maxStepM:rules.max,
       plan:this.plan||this.active,ttl:this.plan?Math.max(0,Math.ceil((this.plan.until-now)/1000)):0,
       pose:p&&{x:p.x,y:p.y,yaw:p.yaw,stamp:p.stamp},arcs,remote:agent?.remote,standing:agent?.standing,
       sensor:!!(this.s.scanAt&&now-this.s.scanAt<340),remaining:agent?.remaining,stage:agent?.phase});

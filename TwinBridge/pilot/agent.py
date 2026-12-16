@@ -8,6 +8,19 @@ from pathlib import Path
 clock = time.monotonic
 CHALLENGE_S = .40
 APPROVAL_S = .65
+# This file runs alone over SSH. Match the TAP protocol, not a local step cap.
+MAX_STEP_M = 2.5
+EPS = 1e-9
+MAX_V = .10
+
+def motion_timeout(distance):
+    # Reserve the same 6 s for acquisition, alignment and settling as a 20 cm step.
+    return max(8., 6. + min(distance, MAX_STEP_M) / MAX_V)
+
+def motion_limits(Limits):
+    return Limits(max_distance_m=MAX_STEP_M+EPS, max_yaw_deg=20,
+                  max_duration_s=motion_timeout(MAX_STEP_M), max_v=MAX_V, max_w=.25,
+                  position_tolerance_m=.04, yaw_tolerance_deg=5, stall_timeout_s=2., client_lease_s=.70)
 
 class ClientLease:
     """One action, one producer. Only a fresh, consumed client reply can renew."""
@@ -61,9 +74,9 @@ def bounded(x, y):
         raise ValueError('invalid goal')
     d = math.hypot(x,y)
     bearing = math.degrees(math.atan2(y,x))
-    if not .10 <= d <= .20 or abs(bearing)>20:
+    if not .10-EPS <= d <= MAX_STEP_M+EPS or abs(bearing)>20+EPS:
         raise ValueError('outside pilot envelope')
-    return bearing
+    return max(-20., min(20., bearing))
 
 def stable(h):
     vel = h.get('measured_velocity') or {}
@@ -113,8 +126,7 @@ def main(inspect):
         fd=open(file,'r')
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);locks.append(fd)
     if busy():raise RuntimeError('another controller active')
-    limits=Limits(max_distance_m=.20,max_yaw_deg=20,max_duration_s=8,max_v=.10,max_w=.25,
-                  position_tolerance_m=.04,yaw_tolerance_deg=5,stall_timeout_s=2.0,client_lease_s=.70)
+    limits=motion_limits(Limits)
     lease=ClientLease()
     class Guard(SdkIO):
         wanted=None
@@ -203,7 +215,8 @@ def main(inspect):
                     io.guard()
                     io.set_motion_enabled(True)
                     io.guard()
-                    engine.move_to(q['x'],q['y'],angle,timeout_s=8,action_id=aid)
+                    timeout=motion_timeout(math.hypot(q['x'],q['y']))
+                    engine.move_to(q['x'],q['y'],angle,timeout_s=timeout,action_id=aid)
                     job=aid
                 except Exception as exc:
                     io.allow_motion=False

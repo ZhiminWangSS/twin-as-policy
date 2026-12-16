@@ -1,4 +1,6 @@
 import {go2Target} from './target.mjs';
+import {Telemetry} from './telemetry.mjs';
+import {cloud} from './pilot/transport.mjs';
 // TwinBridge V1. Single local HTTP/WS listener, no robot command publisher.
 import {Vision} from './vision.mjs';
 import {bootSync} from './boot/sync.mjs';
@@ -36,6 +38,7 @@ const auto=offline?null:bootSync(root,sshArgs);
 const cameraPayload=readFileSync(join(root,'camera.py')).toString('base64');
 const vision=new Vision();
 let remoteState='UNKNOWN',lastHealth=-Infinity;
+let roundtrip=null;
 let video=null,frame=null,nextGrab=0,waitingAt=null,keep=false,videoError=null;
 const wantsVideo=()=>[...live].some(p=>(p.local||p.console)&&p.readyState===WebSocket.OPEN);
 const freshHealth=()=>!!child&&now()-lastHealth<1300;
@@ -47,6 +50,9 @@ function cameraState(){
 }
 const health=()=>({remote_state:freshHealth()?remoteState:'UNKNOWN',
   remote_source:'independent_monitor',camera_source:'go2_front',camera:cameraState()});
+const diagnosticOrigin=o=>o==='http://127.0.0.1:8000'||o==='http://localhost:8000';
+const telemetry=new Telemetry(root,cloud,()=>({...health(),currentEpoch:freshHealth()?epoch:null,rtt:roundtrip,
+  calibration:levelOK?'current':'previous',front_stamp:frame?.stamp}));
 const runPython=(code,video=false)=>(video?
   'ulimit -c 0; export LD_LIBRARY_PATH=/home/unitree/cyclonedds_ws/install/cyclonedds/lib:$LD_LIBRARY_PATH; ':'')+
   'OPENBLAS_NUM_THREADS=1 python3 -B -u -c "import base64;exec(base64.b64decode(\''+code+'\'))"';
@@ -134,6 +140,7 @@ function odom(res,reply){
 }
 const now=()=>performance.now();
 function closeAll(reason){
+  telemetry.reset();
   stopVideo();
   latest=null;
   for(const peer of live)peer.close(4001,reason);
@@ -141,6 +148,7 @@ function closeAll(reason){
 }
 function push(peer,row){
   if(peer.readyState!==WebSocket.OPEN)return;
+  if(peer.diagnostics){peer.last=now();return}
   if(peer.bufferedAmount>32768){peer.close(4002,'slow receiver');return;}
   try{
     if(!peer.projection){
@@ -175,6 +183,7 @@ function ingest(line){
     if(proc!==null&&(proc!==row[2]||epoch!==row[5]))closeAll('FAST-LIO restarted');
     if(epoch!==row[5])vision.reset(row[5]);
     epoch=row[5];
+    roundtrip=typeof row[6]==='string'&&Number.isFinite(+row[6])?Math.round(now()-Number(row[6])):null;
     proc=row[2];levelOK=row[3]===true;remoteState=row[4];lastHealth=now();return;
   }
   if(row[0]!=='O'||proc===null)return;
@@ -186,11 +195,13 @@ function ingest(line){
     if(dt<0||dt>1.2){closeAll('odometry gap');return}
   }
   latest=row;lastReceive=now();
+  telemetry.input(body,epoch);
   vision.input(body);syncFrame();
   for(const peer of live)push(peer,row);
   for(const done of waiters)done();
 }
 function stopReader(){
+  telemetry.reset();
   stopVideo();
   if(!child)return;
   const old=child;child=null;generation++;latest=null;proc=null;levelOK=false;
@@ -211,7 +222,7 @@ function startReader(){
 const videoBeat=setInterval(cameraTick,125);
 const beat=setInterval(()=>{
   if(child&&live.size===0&&waiters.size===0&&now()>=idleUntil)stopReader();
-  if(child&&child.stdin.writable)child.stdin.write('poll\n');
+  if(child&&child.stdin.writable)child.stdin.write('poll '+now()+'\n');
   if(latest&&now()-lastReceive>1200)closeAll('stale odometry');
   for(const p of live)if(now()-p.last>9000)p.close(4003,'no odometry');
 },500);
@@ -251,6 +262,13 @@ const server=http.createServer((req,res)=>{
   let path;
   try{path=new URL(req.url,url).pathname}catch{return reply(400,{error:'bad url'})}
   const camera=path==='/api/front.jpg'&&consoleOrigin(req.headers.origin);
+  if(path==='/api/telemetry'){
+    const o=req.headers.origin;
+    if(req.method!=='GET')return reply(405,{error:'read only'});
+    if(o&&!origins.has(o)&&!diagnosticOrigin(o)||!o&&req.headers['sec-fetch-site']==='cross-site')return reply(403,{error:'local only'});
+    if(diagnosticOrigin(o)){res.setHeader('Access-Control-Allow-Origin',o);res.setHeader('Vary','Origin')}
+    return reply(200,telemetry.snapshot());
+  }
   if(camera){
     res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
     res.setHeader('Vary','Origin');
@@ -282,6 +300,14 @@ server.on('upgrade',(req,socket,head)=>{
   const origin=req.headers.origin;
   const consolePeer=consoleOrigin(origin);
   if(origin&&!origins.has(origin)&&!consolePeer)return refuse(403);
+  if(req.url==='/telemetry'){
+    if(origin&&!origins.has(origin)&&!diagnosticOrigin(origin))return refuse(403);
+    if(offline)return refuse(503);
+    return wss.handleUpgrade(req,socket,head,peer=>{
+      peer.diagnostics=true;peer.console=true;
+      subscribe(peer,'live');telemetry.connect(peer);
+    });
+  }
   let a,src,rate,key;
   try{
     const u=new URL(req.url,url);
@@ -306,6 +332,7 @@ server.listen(port,host,()=>{
   if(process.argv.includes('--open')&&process.platform==='darwin')execFile('open',[local+'/']);
 });
 function shutdown(){
+  telemetry.stop();
   auto?.stop();
   clearInterval(beat);clearInterval(videoBeat);
   for(const c of wss.clients)c.terminate();

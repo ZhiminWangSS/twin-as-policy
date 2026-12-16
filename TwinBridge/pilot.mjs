@@ -7,6 +7,7 @@ import {validMatch} from './web/fusion.js';
 import {agent,cloud} from './pilot/transport.mjs';
 import {Safety} from './pilot/safety.mjs';
 import {Control} from './pilot/controller.mjs';
+import {listenForProposals} from './pilot/tap-link.mjs';
 import {CAMPUS,NAV,verifyMap,checkProjection} from './web/official.js';
 import {Shadow} from './pilot/shadow.mjs';
 const raw=f=>readFileSync(new URL(f,import.meta.url)),json=f=>JSON.parse(raw(f));
@@ -15,6 +16,9 @@ const inspect=!(process.argv.length===3&&process.argv[2]==='--operator');
 const origin='http://127.0.0.1:8766';
 const clock=()=>performance.now();
 let session=null,previewSession=null;
+let siteOperator=null;
+const socketPath=process.env.TWINBRIDGE_TAP_SOCKET;
+const proposals=!inspect&&socketPath?listenForProposals(socketPath,()=>siteOperator):null;
 const server=http.createServer((req,res)=>{
   const reject=()=>{res.writeHead(403);res.end()};
   if(req.headers.host!=='127.0.0.1:8766'||req.method!=='GET'||(req.headers.origin&&req.headers.origin!==origin))return reject();
@@ -142,11 +146,14 @@ function open(peer){
   function dispose(){
     if(disposed)return;
     disposed=true;clearInterval(timer);
+    proposals?.update(operator,true);
+    if(siteOperator===operator)siteOperator=null;
     operator.stop('页面已关闭');rx.close();lidar.close();odom.close();
     if(agentClosed&&session===dispose)session=null;
     if(peer.readyState===WebSocket.OPEN)peer.close(1000);
   }
   session=dispose;
+  siteOperator=operator;
   let lastSend=0,expired=0;
   const timer=setInterval(()=>{
     const now=clock();
@@ -154,6 +161,7 @@ function open(peer){
     if(now-started>18000&&!operator.agent)fail('机载预检超时');
     if(now-lastSend>=90){operator.update(now);lastSend=now}
     else operator.watch(now);
+    proposals?.update(operator);
     if(operator.terminal){
       expired||=now;
       if(now-expired>500)dispose();
@@ -164,10 +172,11 @@ function open(peer){
       const q=JSON.parse(b);
       if(q.op==='ack')noClient=clock();
       operator.fromPage(q,clock());
+      proposals?.update(operator);
     }catch{fail('通信数据异常')}
   });
   peer.on('error',dispose);peer.on('close',dispose);
 }
 server.listen(8766,'127.0.0.1',()=>console.log('TwinBridge Pilot · '+(inspect?'只读预检':'操作员点选后手动启动')+' · http://127.0.0.1:8766/'));
-function shutdown(){session?.();previewSession?.();for(const peer of wss.clients)peer.terminate();server.close();wss.close()}
+function shutdown(){session?.();previewSession?.();proposals?.close();for(const peer of wss.clients)peer.terminate();server.close();wss.close()}
 process.once('SIGINT',shutdown);process.once('SIGTERM',shutdown);

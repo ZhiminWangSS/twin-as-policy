@@ -69,7 +69,7 @@ test('pilot: reject stale previews, unsafe goals, old anchors, moved origins, mi
     const f=fixture();mutate(f);f.ctrl.fromPage(f.start,f.N+10);assert.equal(f.writes.length,0);
   }
   const {safe,p,packet,N}=fixture();
-  for(const [d,a] of [[.09,0],[.21,0],[.17,23],[.15,180],[NaN,0]])assert.throws(()=>safe.preview(endpoint(p,d,a),'x',N,2));
+  for(const [d,a] of [[.09,0],[2.50001,0],[.17,23],[.15,180],[NaN,0]])assert.throws(()=>safe.preview(endpoint(p,d,a),'x',N,2));
   assert.throws(()=>safe.input({...packet,stamp:p.stamp+.1,odom_epoch:'old'},N+100));
   assert.throws(()=>safe.cloud({epoch:'wrong'},N));
 });
@@ -194,4 +194,121 @@ test('live origin advances trigger re-planning, intermediate obstacles force a d
   safe.p.y+=.18;
   plan=f.frame(N+650).plan;
   assert.equal(plan.revision,3);assert.equal(plan.origin.y,safe.p.y);
+});
+
+import {propose,listenForProposals} from '../pilot/tap-link.mjs';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {spawn} from 'node:child_process';
+import {setTimeout as wait} from 'node:timers/promises';
+
+function tapFixture(){
+  const f=fixture();
+  f.ctrl.fromPage({op:'clear'},f.N+10);
+  f.p.level_calibration='current';
+  f.req={dx:.15,dy:0,dtheta:0,stamp:f.p.stamp,epoch:f.safe.m.epoch};
+  return f;
+}
+test('TAP uses real preview gates, allows no start and cannot override a manual plan',()=>{
+  const f=tapFixture(),p=propose(f.ctrl,f.req,f.N+12);
+  assert.equal(p.source,'TAP');assert.deepEqual(f.writes,[]);
+  assert.throws(()=>propose(f.ctrl,f.req,f.N+13));
+  f.p.level_calibration='previous';
+  f.ctrl.fromPage({...f.start,id:p.id},f.N+14);
+  assert.deepEqual(f.writes,[]);
+  for(const mutate of [x=>x.req.dx=2.51,x=>x.req.dtheta=.15,x=>x.req.stamp-=2,x=>x.req.epoch='old',
+      x=>x.safe.scanAt=0,x=>x.ctrl.inspect=true,x=>x.p.remote_state='FAULT',
+      x=>x.safe.live=[[x.p.x+.2,x.p.y]],x=>x.ctrl.screen=false]){
+    const x=tapFixture();mutate(x);
+    assert.throws(()=>propose(x.ctrl,x.req,x.N+12));
+    assert.deepEqual(x.writes,[]);
+  }
+});
+
+test('60 cm becomes a single supervised start, with the same stop checks in flight',()=>{
+  const {ctrl,p,safe,req,N,start,writes,events}=tapFixture();
+  Object.assign(p,floor.world(4,5.1));
+  safe.poses=[...Array(12)].map(()=>({...p}));
+  safe.live=[[p.x,p.y+1]];
+  ctrl.update(N+11);
+  assert.equal(events.at(-1).maxStepM,2.5);
+  assert.ok(events.at(-1).arcs[10]>=60);
+  const plan=propose(ctrl,{...req,dx:.6},N+12);
+  assert.ok(Math.abs(plan.d-.60)<1e-9);
+  assert.deepEqual(writes,[]);
+  ctrl.fromPage({...start,id:plan.id},N+15);
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].op,'start');
+  assert.ok(Math.abs(writes[0].x-.60)<1e-9);
+  safe.live=[[plan.goal.x,plan.goal.y]];
+  ctrl.watch(N+25);
+  assert.deepEqual(writes.map(w=>w.op),['start','stop']);
+});
+
+test('TAP covers full corridor including distant returns, drops, ground gaps and room boundaries',()=>{
+  const {safe,p,N}=tapFixture();
+  Object.assign(p,floor.world(4.55,3.3),{yaw:floor.rotation+Math.PI/2});
+  const point=(d,a=0)=>{const {x,y}=endpoint(p,d,a);return [x,y]};
+  safe.static=[point(-1)];safe.live=[point(-1)];
+  const target=endpoint(p,2.5,0);
+  assert.match(safe.segment(target),/地面/);
+  const ground=Array.from({length:40},(_,i)=>[...point(1.23+i*.04),0]);
+  safe.frames=safe.frames.map(f=>({...f,terrain:ground,patch:[]}));
+  assert.equal(safe.ranges()[10],250);
+  const plan=safe.preview(target,'p',N,2);
+  assert.equal(safe.confirm(plan,N+10,2),'');
+  safe.frames[1].patch=[point(2.15)];
+  assert.match(safe.confirm(plan,N+15,2),/雷达/);
+  assert.match(safe.monitor(plan),/雷达/);
+  assert.ok(safe.ranges()[10]<170);
+  safe.frames[1].patch=[];
+  safe.static=[point(2.3)];
+  assert.match(safe.segment(target),/模型/);
+  safe.static=[point(-1)];
+  safe.frames.at(-1).terrain=ground.concat(Array(3).fill([...point(1.8),-.2]));
+  assert.match(safe.segment(target),/落差/);
+  assert.match(safe.segment(endpoint(p,2.5,-20)),/室内/);
+  for(const d of [.10,.20,.21,.60,2.5]){
+    for(const a of [-20,0,20])assert.ok(envelope(relative(p,endpoint(p,d,a))));
+  }
+  for(const [d,a] of [[2.50001,0],[.6,20.001],[.099,0]])assert.ok(!envelope(relative(p,endpoint(p,d,a))));
+});
+
+test('Python executor → private socket → Pilot → simulated receipts and stop',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'tap-')),path=join(dir,'p');
+  let f=tapFixture();
+  const link=listenForProposals(path,()=>f.ctrl,()=>f.N+20);
+  t.after(()=>{link.close();rmSync(dir,{recursive:true,force:true})});
+  await once(link.server,'listening');
+  for(const mode of ['done','unreleased','cancel','lost','deadline']){
+    f=tapFixture();
+    const {ctrl,N,writes}=f;
+    const code=[
+      'import json,threading,sys',
+      'from tap_go2.executor import move_to,stop',
+      "if sys.argv[1]=='cancel': threading.Timer(.25,stop).start()",
+      'print(json.dumps(move_to(.15,0,0)))'
+    ].join('\n');
+    const proc=spawn('python3',['-B','-c',code,mode],{cwd:new URL('../',import.meta.url),
+      env:{...process.env,TWINBRIDGE_TAP_SOCKET:path},stdio:['ignore','pipe','inherit']});
+    const result=once(proc,'exit');
+    let out='';proc.stdout.on('data',data=>out+=data);
+    for(let i=0;i<180&&!ctrl.plan;i++)await wait(10);
+    assert.equal(ctrl.plan?.source,'TAP');assert.equal(writes.length,0);
+    const id=ctrl.plan.id;
+    // Only the test's fake operator issues a Start. The agent is an in-memory event list.
+    ctrl.fromPage({...f.start,id},N+30);assert.equal(writes[0].op,'start');
+    if(mode==='lost')proc.kill();
+    if(mode==='deadline'){f.N+=900;link.update(ctrl)}
+    if(['lost','cancel','deadline'].includes(mode)){
+      for(let i=0;i<160&&writes.length<2;i++)await wait(10);
+      assert.equal(writes.at(-1).op,'stop');
+    }
+    ctrl.fromRobot({op:'result',id,state:'succeeded',remaining:.01,released:mode!=='unreleased'},N+80);
+    link.update(ctrl);
+    await result;
+    if(mode!=='lost')assert.equal(JSON.parse(out),mode==='done');
+  }
 });

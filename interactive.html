@@ -534,6 +534,87 @@
     #livePip img { width:100%; vertical-align:bottom; }
     #livePip span { padding:12px; display:block; color:#bae6ed; }
     #livePip img:not([hidden]) + span { display:none; }
+    .tb-sensors { position:absolute; left:10px; top:56px; z-index:408; width:min(307px,53%);
+      max-height:calc(100% - 126px); overflow:auto; background:#102734fa; color:#d2e6ee;
+      border:1px solid #ffffff28; border-radius:12px; font:12px/1.35 system-ui; box-shadow:0 6px 20px #10242d29;
+      scrollbar-width:thin; scrollbar-color:#416579 transparent; overscroll-behavior:contain; }
+    .tb-sensors summary { padding:5px 11px; cursor:pointer; font-weight:600; background:#1a3545; }
+    .tb-sensors summary b { float:right; font-size:11px; }
+    .tb-body { padding:0 10px 4px; font-variant-numeric:tabular-nums; }
+    .tb-row { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:2px; margin:1px 0; font-size:11.5px; }
+    .tb-row b { color:white; font-weight:500; }
+    .tb-warn { font-size:11px; color:#ffce8b; padding-top:2px; }
+    .tb-cloud { color:#daf1fa; padding:6px 0; display:flex; flex-direction:column; gap:5px; min-width:0;
+      font:12px/1.35 var(--font-sans); font-variant-numeric:tabular-nums; border-bottom:1px solid #ffffff24; }
+    .tb-cloud [hidden] { display:none!important; }
+    .tb-cloud-head,.tb-cloud-foot,.tb-legend,.tb-tabs { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+    .tb-cloud-head strong { color:#f4fbff; font-size:1.05em; }
+    .tb-cloud-head span,.tb-cloud-foot span { font-size:.94em; color:#afcbd8; }
+    .tb-cloud-head span { margin-left:4px; }
+    .tb-cloud button { border:0; cursor:pointer; font:inherit; border-radius:6px; background:#224756; color:#bde7f4; padding:4px 8px; }
+    .tb-cloud button:hover { color:white; background:#306579; }
+    .tb-cloud button:focus-visible { outline:2px solid #94ede1; outline-offset:1px; }
+    .tb-cloud button[data-expand] { margin-left:auto; color:#8ff1de; }
+    .tb-tabs { gap:3px; }
+    .tb-tabs button { flex:1 0 auto; padding:4px 6px; background:#1c3b4b; }
+    .tb-tabs button[aria-pressed=true] { background:#80e3d1; color:#093036; font-weight:600; }
+    .tb-stage { position:relative; width:100%; height:clamp(135px,20vh,205px); overflow:hidden;
+      background:#081b29; border-radius:7px; isolation:isolate; }
+    .tb-stage canvas { display:block; position:absolute; inset:0; height:100%; width:100%; cursor:grab; }
+    .tb-stage canvas:active { cursor:grabbing; }
+    .tb-overlay,.tb-scale,.tb-readout,.tb-empty { pointer-events:none; }
+    .tb-scale,.tb-readout,.tb-empty { position:absolute; background:#0a1b29db; border-radius:5px; padding:3px 6px; }
+    .tb-scale { left:4px; bottom:4px; font-size:11px; color:#b7d6df; }
+    .tb-readout { left:8px; top:8px; max-width:calc(100% - 63px); }
+    .tb-empty { top:50%; left:50%; transform:translate(-50%,-50%); white-space:nowrap; }
+    .tb-zoom { position:absolute; right:5px; top:50%; transform:translateY(-50%); display:grid; gap:3px; }
+    .tb-zoom button { width:24px; height:24px; padding:0; font-size:15px; background:#1f4151df; }
+    .tb-cloud-foot { justify-content:space-between; }
+    .tb-cloud-foot label { display:flex; align-items:center; gap:5px; cursor:pointer; }
+    .tb-cloud-foot input { accent-color:#80e3d1; margin:0; }
+    .tb-legend { column-gap:10px; font-size:.92em; }
+    .tb-legend span::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%;
+      margin-right:4px; vertical-align:1px; background:var(--ink-point); }
+    .tb-note,.tb-expanded-only { color:#a6c5d5; font-size:.9em; }
+    .tb-expanded-only { display:none; }
+    .tb-slot .tb-cloud { padding:4px 0; gap:4px; }
+    .tb-slot .tb-note { display:none; }
+    .tb-slot .tb-stage { height:clamp(122px,calc(100vh - 539px),210px); }
+    .tb-slot .tb-cloud-foot { font-size:11px; }
+    .tb-slot .tb-cloud button:not(.tb-zoom button) { padding:3px 5px; }
+    .tb-cloud-dialog { background:#102734; border:1px solid #486d7e; padding:0; width:min(1160px,96vw);
+      height:min(860px,94dvh); max-width:none; max-height:none; border-radius:16px; box-shadow:0 25px 80px #0005; }
+    .tb-cloud-dialog::backdrop { background:#061320a8; backdrop-filter:blur(4px); }
+    .tb-cloud-dialog .tb-cloud { height:100%; padding:16px; font-size:14px; gap:9px; border:0; }
+    .tb-cloud-dialog .tb-cloud-head strong { font-size:17px; }
+    .tb-cloud-dialog .tb-tabs { align-self:flex-start; min-width:min(100%,360px); }
+    .tb-cloud-dialog button { padding:7px 12px; }
+    .tb-cloud-dialog .tb-stage { flex:1 0 130px; }
+    .tb-cloud-dialog .tb-zoom { right:12px; gap:6px; }
+    .tb-cloud-dialog .tb-zoom button { width:35px; height:35px; padding:0; font-size:20px; }
+    .tb-cloud-dialog .tb-expanded-only { display:block; }
+    @media(min-width:860px){
+      .tb-cloud-dialog .tb-cloud { display:grid; grid-template-columns:1fr auto;
+        grid-template-rows:auto auto minmax(130px,1fr) auto auto; align-items:center; }
+      .tb-cloud-dialog .tb-cloud-head { grid-row:1; grid-column:1 / -1; }
+      .tb-cloud-dialog .tb-tabs { grid-row:2; grid-column:1; align-self:center; justify-self:start; }
+      .tb-cloud-dialog .tb-stage { grid-row:3; grid-column:1 / -1; height:100%; }
+      .tb-cloud-dialog .tb-cloud-foot { grid-row:2; grid-column:2; justify-content:flex-end; gap:20px; }
+      .tb-cloud-dialog .tb-cloud-foot span { min-width:120px; text-align:right; }
+      .tb-cloud-dialog .tb-legend { grid-row:4; grid-column:1; gap:16px; }
+      .tb-cloud-dialog .tb-note { grid-row:4; grid-column:2; text-align:right; }
+      .tb-cloud-dialog .tb-expanded-only { grid-row:5; grid-column:1 / -1; }
+    }
+    @container(max-width:420px) {
+      .tb-sensors { width:calc(100% - 180px); min-width:155px; font-size:11px; }
+      .tb-cloud { font-size:11px; }
+      .tb-tabs button { padding:4px; }
+    }
+    @media(max-width:980px){.tb-sensors{top:49px;max-height:calc(100% - 90px)}}
+    @media(max-width:540px){
+      .tb-cloud-dialog .tb-cloud { padding:10px; gap:7px; font-size:12px; }
+      .tb-cloud-dialog .tb-zoom button { width:33px; height:33px; }
+    }
     .bridge-choices { display:flex; flex-wrap:wrap; gap:8px; }
     #wsStatus { color:var(--twin); font-size:.8rem; }
     @media(max-width:660px) {
@@ -992,6 +1073,10 @@
 
       setAmapLayer('ortho');
       requestAnimationFrame(animateLoop);
+      if (params.get('bridge') === 'twinbridge' &&
+          ['http://127.0.0.1:8000', 'http://localhost:8000'].includes(location.origin)) {
+        window.bridgePreset(8765);
+      }
     }
 
     /* =====================================================================
@@ -1812,7 +1897,7 @@
 
     function updateDriveTag() {
       document.getElementById('syncRateTag').textContent = drive.manual
-        ? (drive.local ? '● 手动控制' : '● WS 驾驶') : wsConnected ? '● 5G LIVE WS' : '50 Hz SIM';
+        ? (drive.local ? '● 手动控制' : '● WS 驾驶') : wsConnected ? '● LIVE WS' : '50 Hz SIM';
     }
 
     function stopMotion() {
@@ -2089,7 +2174,8 @@
       const editing = el => el.isContentEditable || el.matches?.('textarea, select, input:not([type=range])');
       const keyCode = e => e.code || (e.key === ' ' ? 'Space' : e.key.length === 1 ? 'Key' + e.key.toUpperCase() : e.key);
       window.addEventListener('keydown', e => {
-        if (editing(e.target) || editing(document.activeElement) || e.isComposing ||
+        if (e.target.closest?.('.tb-cloud') || document.querySelector('.tb-cloud-dialog[open]') ||
+            editing(e.target) || editing(document.activeElement) || e.isComposing ||
             e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.modal-backdrop.open')) return;
         const code = keyCode(e);
         if (code.startsWith('Shift')) { drive.boost = true; return; }
@@ -2402,6 +2488,7 @@
 
     let bridge = null, frameTimer, projection;
     const pip = byId('livePip'), frame = byId('liveFrame');
+    let closeSensors;
     function refreshFrame() {
       clearTimeout(frameTimer);
       if (!bridge || !wsConnected || !pip.open || document.hidden) {
@@ -2470,10 +2557,11 @@
       realPose = { x, y, z, yaw };
       offRoute = true;
       if (drive.manual) syncDrivePose();
-      else { twinPose = {...realPose}; appendTrail(); updateRobotVisuals('5G LIVE'); }
+      else { twinPose = {...realPose}; appendTrail(); updateRobotVisuals('LIVE WS'); }
     }
 
     function endWS() {
+      closeSensors?.(); closeSensors = null;
       if (drive.manual && !drive.local) setMode('auto');
       wsConnected = false;
       ws = bridge = projection = null;
@@ -2507,6 +2595,11 @@
           wsConnected = true;
           clearTrail();
           pip.hidden = !bridge;
+          if (bridge?.name === 'TwinBridge' && ['http://127.0.0.1:8000','http://localhost:8000'].includes(location.origin)) {
+            import('./TwinBridge/web/telemetry.js').then(({sensors})=>{
+              if(ws===socket) closeSensors=sensors(pip.parentElement,endpoint);
+            }).catch(()=>hint('只读传感器面板加载失败，位姿流仍可用'));
+          }
           refreshFrame();
           byId('wsBtn').textContent = '● ' + (bridge?.name || 'Go2') + (bridge?.goal ? ' · 点击下发终点' : ' · 实时');
           byId('wsStatus').textContent = '已连接 ' + endpoint.host;
