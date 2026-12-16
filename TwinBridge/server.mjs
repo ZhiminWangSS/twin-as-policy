@@ -23,6 +23,9 @@ const host='127.0.0.1',port=process.argv.includes('--test-offline')?0:8765,url='
 const pages=process.argv.includes('--pages'),offline=!go2Target||port===0||process.argv.includes('--offline');
 const origins=new Set([url,'http://localhost:'+port]);
 const pagesOrigin='https://zhiminwangss.github.io';
+// Only the root console may subscribe across ports. No operator API is exposed.
+const consoleOrigin=origin=>origin==='http://127.0.0.1:8000'||origin==='http://localhost:8000'||
+  (pages&&origin===pagesOrigin);
 const wss=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
 let child=null,generation=0,latest=null,proc=null,levelOK=false,lastReceive=0,idleUntil=0;
 const live=new Set(),waiters=new Set();
@@ -34,7 +37,7 @@ const cameraPayload=readFileSync(join(root,'camera.py')).toString('base64');
 const vision=new Vision();
 let remoteState='UNKNOWN',lastHealth=-Infinity;
 let video=null,frame=null,nextGrab=0,waitingAt=null,keep=false,videoError=null;
-const wantsVideo=()=>[...live].some(p=>p.local&&p.readyState===WebSocket.OPEN);
+const wantsVideo=()=>[...live].some(p=>(p.local||p.console)&&p.readyState===WebSocket.OPEN);
 const freshHealth=()=>!!child&&now()-lastHealth<1300;
 function cameraState(){
   if(offline||!wantsVideo())return 'idle';
@@ -244,11 +247,21 @@ const server=http.createServer((req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-  if(!allowedHost(req)||req.headers.origin&&!origins.has(req.headers.origin))return reply(403,{error:'local only'});
-  if(req.method!=='GET')return reply(405,{error:'read only'});
+  if(!allowedHost(req))return reply(403,{error:'local only'});
   let path;
   try{path=new URL(req.url,url).pathname}catch{return reply(400,{error:'bad url'})}
-  if(path.startsWith('/api/')&&req.headers['sec-fetch-site']==='cross-site')return reply(403,{error:'local only'});
+  const camera=path==='/api/front.jpg'&&consoleOrigin(req.headers.origin);
+  if(camera){
+    res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
+    res.setHeader('Vary','Origin');
+    if(req.method==='OPTIONS'){
+      res.setHeader('Access-Control-Allow-Methods','GET');
+      res.setHeader('Access-Control-Allow-Private-Network','true');
+      return reply(200,{ok:true});
+    }
+  }else if(req.headers.origin&&!origins.has(req.headers.origin))return reply(403,{error:'local only'});
+  if(req.method!=='GET')return reply(405,{error:'read only'});
+  if(!camera&&path.startsWith('/api/')&&req.headers['sec-fetch-site']==='cross-site')return reply(403,{error:'local only'});
   if(path==='/api/status')return reply(200,{service:'TwinBridge V1',shadow:true,hasRegistration:hasRegistration(),measured:existsSync(join(web,'measured/latest.json')),anchor:references.refs.get('lab')?.anchor??anchor,anchor_type:'room_prior',replay_anchor:replayAnchor,offset_m:OFFSET,
     localization:hasRegistration()?auto?.poll(latest&&freshHealth()&&now()-lastReceive<900?epoch:null):undefined,
     vision:cameraState()==='fresh'&&!frame.pending?vision.info:null,live_clients:live.size,online:!!latest&&now()-lastReceive<1200,reader:!!child,...health(),pages,offline,replay_frames:record.length});
@@ -267,7 +280,8 @@ server.on('upgrade',(req,socket,head)=>{
   const refuse=(code)=>socket.end('HTTP/1.1 '+code+' Rejected\r\nConnection: close\r\n\r\n');
   if(!allowedHost(req))return refuse(403);
   const origin=req.headers.origin;
-  if(origin&&!origins.has(origin)&&!(pages&&origin===pagesOrigin))return refuse(403);
+  const consolePeer=consoleOrigin(origin);
+  if(origin&&!origins.has(origin)&&!consolePeer)return refuse(403);
   let a,src,rate,key;
   try{
     const u=new URL(req.url,url);
@@ -275,13 +289,14 @@ server.on('upgrade',(req,socket,head)=>{
     src=u.pathname==='/replay'?'replay':'live';
     if(src==='live'&&offline)return refuse(503);
     const custom=['e','n','u','deg'].some(k=>u.searchParams.has(k));
+    if(consolePeer&&custom)return refuse(403);
     a=src==='live'&&!custom?null:readAnchor(u.searchParams,replayAnchor,bounds);
     key=u.searchParams.get('ref');
     if(key!==null&&(!/^[a-z0-9-]{12,50}$/.test(key)||!custom||src!=='live'||origin===pagesOrigin))return refuse(400);
     rate=Number(u.searchParams.get('rate')??1);
     if(![1,2,4].includes(rate))return refuse(400);
   }catch{return refuse(400)}
-  wss.handleUpgrade(req,socket,head,ws=>{ws.local=origin!==pagesOrigin;subscribe(ws,src,a,rate,key)});
+  wss.handleUpgrade(req,socket,head,ws=>{ws.console=consolePeer;ws.local=!consolePeer;subscribe(ws,src,a,rate,key)});
 });
 server.on('error',e=>{console.error(e.message);process.exitCode=1;clearInterval(beat);clearInterval(videoBeat)});
 server.listen(port,host,()=>{

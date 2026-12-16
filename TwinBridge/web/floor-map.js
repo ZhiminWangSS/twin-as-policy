@@ -43,8 +43,8 @@ export function drawOfficialFloor(L,grid,convert){
   }
   return layer;
 }
-export function floorMap(canvas,grid,pick){
-  const ctx=canvas.getContext('2d'),base=floorImage(grid);
+export function floorMap(canvas,grid,pick,ortho=null){
+  const ctx=canvas.getContext('2d'),base=ortho?.image||floorImage(grid);
   let cx=5,cy=8.4,scale=50,W,H,state={},fit='suite',press=null,cursor=null;
   const screen=(x,y)=>[W*.5+(x-cx)*scale,H*.5-(y-cy)*scale];
   const local=(x,y)=>({x:cx+(x-W*.5)/scale,y:cy-(y-H*.5)/scale});
@@ -60,10 +60,16 @@ export function floorMap(canvas,grid,pick){
     if(fit){
       const p=state.pose?grid.local(state.pose):{x:2.7,y:3.9};
       const formats={suite:[5.28,8.53,18.3,20.3],lab:[4,8.5,15.4,19.8],all:[10,-2.8,40,62],center:[p.x,p.y,7,6]};
+      if(ortho){
+        const [x,y]=ortho.center_m;
+        formats.all=[x,y,ortho.width_m,ortho.width_m];
+        formats.suite=formats.all;
+        formats.center=[p.x,p.y,60,60];
+      }
       if(state.plan){
         const path=state.plan.path.map(a=>grid.local(a));
         const x=path.map(a=>a.x),y=path.map(a=>a.y),l=Math.min(...x),r=Math.max(...x),t=Math.max(...y),b=Math.min(...y);
-        formats.route=[(l+r)/2,(t+b)/2,Math.max(5,r-l+2.8),Math.max(5,t-b+2.8)];
+        formats.route=[(l+r)/2,(t+b)/2,Math.max(5,(r-l)*1.2+2.8),Math.max(5,(t-b)*1.35+2.8)];
       }
       const [x,y,w,h]=formats[fit]||formats.suite;cx=x;cy=y;scale=Math.min(W/w,H/h);
     }
@@ -88,20 +94,33 @@ export function floorMap(canvas,grid,pick){
     layout();if(!W||!H)return;
     ctx.fillStyle='#ebf1f3';ctx.fillRect(0,0,W,H);
     const [x,y]=screen(grid.origin[0],grid.origin[1]+grid.h*grid.cell);
-    ctx.imageSmoothingEnabled=scale<18;
-    ctx.drawImage(base,x,y,grid.w*grid.cell*scale,grid.h*grid.cell*scale);
-    const spacing=scale<12?5:scale<24?2:1;
-    ctx.strokeStyle='#477a830f';ctx.lineWidth=1;ctx.beginPath();
-    const gap=spacing*scale;
-    for(let i=x%gap;i<W;i+=gap){ctx.moveTo(i,0);ctx.lineTo(i,H)}
-    for(let j=y%gap;j<H;j+=gap){ctx.moveTo(0,j);ctx.lineTo(W,j)}
-    ctx.stroke();
-    const reserved=[state.pose,state.sim,state.plan?.goal,state.plan?.origin].filter(Boolean).map(convert);
-    for(const [label,x,y,min] of labels){
-      if(scale<min||(scale<19&&['门厅','三层走廊'].includes(label)))continue;
-      const [sx,sy]=screen(x,y);if(sx<15||sx>W-15||sy<9||sy>H-10)continue;
-      if(reserved.some(([a,b])=>Math.abs(a-sx)<26+label.length*6&&Math.abs(b-sy)<34))continue;
-      text(label,sx,sy,'#355561',min?11:12);
+    if(ortho){
+      // The calibrated ortho crop is 352.96 m wide, the BVH raster is 353 m.
+      const [e,n]=ortho.center_m,d=ortho.width_m;
+      const [left,top]=screen(e-d/2,n+d/2);
+      ctx.imageSmoothingEnabled=true;
+      if(base.naturalWidth)ctx.drawImage(base,left,top,d*scale,d*scale);
+      if(state.overlay&&ortho.overlay.naturalWidth){
+        ctx.globalAlpha=.48;ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(ortho.overlay,x,y,grid.w*grid.cell*scale,grid.h*grid.cell*scale);
+        ctx.globalAlpha=1;
+      }
+    }else{
+      ctx.imageSmoothingEnabled=scale<18;
+      ctx.drawImage(base,x,y,grid.w*grid.cell*scale,grid.h*grid.cell*scale);
+      const spacing=scale<12?5:scale<24?2:1;
+      ctx.strokeStyle='#477a830f';ctx.lineWidth=1;ctx.beginPath();
+      const gap=spacing*scale;
+      for(let i=x%gap;i<W;i+=gap){ctx.moveTo(i,0);ctx.lineTo(i,H)}
+      for(let j=y%gap;j<H;j+=gap){ctx.moveTo(0,j);ctx.lineTo(W,j)}
+      ctx.stroke();
+      const reserved=[state.pose,state.sim,state.plan?.goal,state.plan?.origin].filter(Boolean).map(convert);
+      for(const [label,x,y,min] of labels){
+        if(scale<min||(scale<19&&['门厅','三层走廊'].includes(label)))continue;
+        const [sx,sy]=screen(x,y);if(sx<15||sx>W-15||sy<9||sy>H-10)continue;
+        if(reserved.some(([a,b])=>Math.abs(a-sx)<26+label.length*6&&Math.abs(b-sy)<34))continue;
+        text(label,sx,sy,'#355561',min?11:12);
+      }
     }
     const d=Math.max(2,scale*grid.cell);
     ctx.fillStyle='#d34437e6';
@@ -123,27 +142,34 @@ export function floorMap(canvas,grid,pick){
         if(!sim)text('模拟起点',a,b-21,'#653aa9',11);
       }
       if(sim)path([...plan.points.slice(0,sim.leg),sim],'#7044d1',4);
+      if(plan.showOrigin){
+        const [a,b]=convert(plan.origin);
+        ctx.beginPath();ctx.arc(a,b,6,0,tau);ctx.fillStyle='#15803d';ctx.fill();
+        ctx.lineWidth=2;ctx.strokeStyle='white';ctx.stroke();
+        text(plan.startLabel||'起点',a,b+19,'#166534');
+      }
       const [a,b]=convert(plan.goal);
       ctx.beginPath();ctx.arc(a,b,7,0,tau);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=ink;ctx.stroke();
-      text('终点',a,b-17,ink);
+      text(plan.goalLabel||'终点',a,b-17,ink);
     }
+    if(state.trail?.length)path(state.trail,'#c2410c',2.5);
     if(pose)marker(pose,'#e45a19',sim?'':'Go2');
     if(sim)marker(sim,'#673fc4','模拟');
     if(cursor&&!press){
       ctx.strokeStyle='#1e425fa9';ctx.lineWidth=1;ctx.beginPath();
       ctx.arc(cursor[0],cursor[1],Math.max(5,grid.radius*scale),0,tau);ctx.stroke();
     }
-    const meters=[.1,.2,.5,1,2,5,10,20].filter(i=>i*scale<=W*.18).at(-1)||.1;
+    const meters=[.1,.2,.5,1,2,5,10,20,50,100,200].filter(i=>i*scale<=W*.18).at(-1)||.1;
     const span=meters*scale;
     ctx.fillStyle='#ffffffde';ctx.fillRect(9,H-32,span+52,24);
     ctx.strokeStyle='#365865';ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(17,H-24);ctx.lineTo(17,H-18);ctx.lineTo(17+span,H-18);ctx.lineTo(17+span,H-24);ctx.stroke();
     text(meters+' m',span+38,H-20,'#375565',11);
-    ctx.save();ctx.translate(W-24,27);ctx.rotate(grid.rotation);
+    ctx.save();ctx.translate(W-24,state.showToolbar?85:27);ctx.rotate(grid.rotation);
     text('N',0,-12);ctx.fillStyle='#203c46';ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(7,15);ctx.lineTo(0,10);ctx.lineTo(-7,15);ctx.fill();ctx.restore();
   }
   function zoom(f,x=W/2,y=H/2){
-    const p=local(x,y);fit=null;scale=Math.min(260,Math.max(Math.min(W/45,H/68),scale*f));
+    const p=local(x,y);fit=null;scale=Math.min(260,Math.max(ortho?Math.min(W,H)/400:Math.min(W/45,H/68),scale*f));
     cx=p.x-(x-W/2)/scale;cy=p.y+(y-H/2)/scale;paint();
   }
   canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.max(-110,Math.min(110,e.deltaY))*.003),...mouse(e))};
@@ -167,6 +193,7 @@ export function floorMap(canvas,grid,pick){
     const click=!press.dragged,[x,y]=mouse(e);press=null;canvas.style.cursor='';
     if(click&&e.isTrusted){const q=local(x,y);pick(grid.world(q.x,q.y))}
   };
+  if(ortho)for(const img of [base,ortho.overlay])img.addEventListener('load',()=>paint());
   new ResizeObserver(()=>paint()).observe(canvas);
   return {paint,zoom,focus:key=>{fit=key;paint()}};
 }

@@ -6,20 +6,12 @@
   <title>Twin as Policy · High-Res Amap × 3D Twin &amp; Traversability Console</title>
   <meta name="description" content="Interactive Amap (GCJ-02) + High-Precision Blender 3D Digital Twin with 3D-raycast verified traversability and Any-Point-to-Any-Point navigation." />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <!-- Leaflet (Zero-Key Official Amap Tile fallback mode) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-
   <!-- Three.js Import Map (GLTFLoader + DRACOLoader + RoomEnvironment) -->
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        "three": "./assets/three-0.170.0/three.js",
+        "three/addons/": "./assets/three-0.170.0/"
       }
     }
   </script>
@@ -526,6 +518,31 @@
       .dock { grid-template-columns: 1fr; gap: 0.55rem; }
       .dock-col + .dock-col { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 0.45rem; }
     }
+    .map-canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+    .workspace > :first-child .pane-footer-overlay { bottom:36px; }
+    .workspace > :first-child .hint-pill { pointer-events:none; }
+    .map-tools { position:absolute; right:10px; top:28%; z-index:410; flex-direction:column; gap:4px; padding:4px; }
+    .map-tools[hidden], .legend-pill[hidden], #livePip[hidden] { display:none; }
+    .map-tools button { min-width:30px; padding:6px; }
+    .map-tools button:hover, .seg-btn:hover { color:var(--twin); background:#e2f5f5; }
+    .twin-bar .pane-title { font-size:.65rem; }
+    .camera-tools select { max-width:90px; }
+    #livePip { position:absolute; top:56px; right:10px; width:clamp(148px,32%,300px);
+      background:#12232dec; border-radius:10px; color:white; overflow:hidden; z-index:410;
+      box-shadow:0 6px 22px #05132030; font-size:.73rem; }
+    #livePip summary { cursor:pointer; padding:8px 10px; }
+    #livePip img { width:100%; vertical-align:bottom; }
+    #livePip span { padding:12px; display:block; color:#bae6ed; }
+    #livePip img:not([hidden]) + span { display:none; }
+    .bridge-choices { display:flex; flex-wrap:wrap; gap:8px; }
+    #wsStatus { color:var(--twin); font-size:.8rem; }
+    @media(max-width:660px) {
+      .pane-bar { top:5px; left:5px; right:5px; gap:3px; }
+      .pane-bar .pane-chip { padding:2px; }
+      .pane-bar .seg-btn { padding:4px; }
+      .map-tools { right:5px; top:33%; }
+      .pane-footer-overlay .legend-pill { display:none; }
+    }
   </style>
 </head>
 <body>
@@ -544,7 +561,7 @@
           <span>TWIN AS POLICY</span>
         </a>
         <span class="divider-v"></span>
-        <span class="mode-pill" id="amapModeBadge">● AMAP GCJ-02 · 3D 可通行校验</span>
+        <span class="mode-pill" id="amapModeBadge">园区正射 · GCJ-02</span>
       </div>
 
       <div class="top-actions">
@@ -558,7 +575,7 @@
           🗺️ 高德 API
         </button>
         <button class="btn" id="wsBtn" onclick="openModal('wsModal')">
-          📡 Go2 5G
+          📡 Go2 实时桥接
         </button>
         <button class="btn" onclick="exportRouteGeoJSON()">
           ↓ 导出 JSON
@@ -573,10 +590,11 @@
       <section class="pane" aria-label="Amap Live Geographic View">
         <div class="pane-bar">
           <div class="pane-chip">
-            <span class="pane-title">AMAP · 高德 GCJ-02</span>
-            <div class="seg-group">
-              <button class="seg-btn active" id="layerSat" onclick="setAmapLayer('satellite')">卫星+路网</button>
-              <button class="seg-btn" id="layerVec" onclick="setAmapLayer('vector')">矢量</button>
+            <div class="seg-group" id="mapLayers" aria-label="地图模式">
+              <button class="seg-btn" data-layer="floor" onclick="setAmapLayer('floor')">3F 平面</button>
+              <button class="seg-btn active" data-layer="ortho" onclick="setAmapLayer('ortho')">园区正射</button>
+              <button class="seg-btn" data-layer="satellite" id="layerSat" onclick="setAmapLayer('satellite')">高德卫星</button>
+              <button class="seg-btn" data-layer="vector" id="layerVec" onclick="setAmapLayer('vector')">高德矢量</button>
             </div>
           </div>
 
@@ -589,14 +607,29 @@
           </div>
         </div>
 
-        <div id="leafletHost"></div>
+        <canvas id="floorCanvas" class="map-canvas" aria-label="三楼 5 cm 平面" hidden></canvas>
+        <canvas id="orthoCanvas" class="map-canvas" aria-label="园区正射"></canvas>
+        <div class="pane-chip map-tools" id="mapTools">
+          <button class="seg-btn" onclick="mapView(1.4)" aria-label="放大">＋</button>
+          <button class="seg-btn" onclick="mapView(1/1.4)" aria-label="缩小">−</button>
+          <button class="seg-btn" onclick="mapView('all')">全图</button>
+          <button class="seg-btn" onclick="mapView('route')">路线</button>
+          <button class="seg-btn" id="labFocus" onclick="mapView('suite')" hidden>工位</button>
+        </div>
+        <div id="leafletHost" style="display:none"></div>
         <div id="amapHost"></div>
 
         <div class="pane-footer-overlay">
           <div class="hint-pill" id="mapHint">
             已加载 3D BVH 射线可通行性栅格（1m 精度）：绿色=可通行路面，琥珀=台阶/道牙，红色=建筑/草坪/禁行。点击任意绿色区域规划路径。
           </div>
-          <div class="legend-pill">
+          <div class="legend-pill" id="floorLegend" hidden>
+            <span><i class="dot-swatch" style="background:#405b66"></i>墙</span>
+            <span><i class="dot-swatch" style="background:#809fa4"></i>设施</span>
+            <span><i class="dot-swatch" style="background:#faf7ed;border:1px solid #c6baa3"></i>45 cm 净空区</span>
+            <span><i class="dot-swatch" style="background:#c9ebde"></i>通行</span>
+          </div>
+          <div class="legend-pill" id="groundLegend">
             <span><i class="dot-swatch" style="background:#10B981"></i>可通行</span>
             <span><i class="dot-swatch" style="background:#F59E0B"></i>台阶</span>
             <span><i class="dot-swatch" style="background:#E11D48"></i>禁行</span>
@@ -608,27 +641,37 @@
       <section class="pane twin-pane" aria-label="High-Precision 3D Digital Twin">
         <div class="pane-bar twin-bar">
           <div class="pane-chip twin-label">
-            <span class="pane-title">HIGH-RES 3D TWIN · BLENDER GLB</span>
+            <span class="pane-title">3D TWIN</span>
             <span style="font-family: var(--font-mono); font-size: 0.67rem; color: var(--twin);" id="twinFloorBadge">1F CAMPUS</span>
           </div>
           <div class="pane-chip camera-tools">
             <div class="seg-group">
-              <button class="seg-btn active" id="camOrbit" onclick="setCameraMode('orbit')">鸟瞰视角</button>
-              <button class="seg-btn" id="camResearch" onclick="setCameraMode('research')">科研楼入口</button>
-              <button class="seg-btn" id="camFollow" onclick="setCameraMode('follow')">跟随 Go2</button>
+              <button class="seg-btn active" id="camOrbit" onclick="setCameraMode('orbit')">鸟瞰</button>
+              <button class="seg-btn" id="camResearch" onclick="setCameraMode('research')">科研楼</button>
+              <button class="seg-btn" id="camFollow" onclick="setCameraMode('follow')">跟随</button>
               <button class="seg-btn" id="camFpv" onclick="setCameraMode('fpv')">第一视角</button>
-              <button class="seg-btn" id="camTop" onclick="setCameraMode('top')">正北俯视</button>
+              <button class="seg-btn" id="camTop" onclick="setCameraMode('top')">正北</button>
               <button class="seg-btn" id="cutawayBtn" aria-pressed="false" title="室内自动剖切，开启后室外也保持剖切" onclick="toggleCutaway()">室内剖切</button>
+              <select class="seg-btn" id="roomView" aria-label="室内机位" onchange="setCameraMode(this.value)">
+                <option value="">室内机位</option>
+                <option value="indoor_lab">工位</option><option value="indoor_corridor">走廊</option>
+                <option value="lift_hall">梯厅</option><option value="indoor_lobby">1F大堂</option>
+              </select>
             </div>
           </div>
         </div>
 
         <div class="glb-loader-badge" id="glbLoaderBadge">
           <span class="spinner"></span>
-          <span id="glbLoaderText">加载高精 Blender 3D 孪生模型 (3.5 MB Draco)...</span>
+          <span id="glbLoaderText">加载高精 Blender 3D 孪生模型 (6.3 MB Draco)...</span>
         </div>
 
         <div id="threeHost"></div>
+        <details id="livePip" open hidden>
+          <summary>Go2 实时画面</summary>
+          <img id="liveFrame" alt="Go2 相机" crossorigin="anonymous" hidden />
+          <span>等待相机画面…</span>
+        </details>
 
         <div class="drive-overlay" id="driveOverlay" hidden>
           <section class="drive-pad" aria-label="🎮 手动控制">
@@ -644,7 +687,7 @@
               <button data-key="KeyA" aria-label="左转 A" title="左转 A">←</button>
               <button id="driveStop" title="空格 · 急停">STOP</button>
               <button data-key="KeyD" aria-label="右转 D" title="右转 D">→</button>
-              <button id="guardBtn" aria-pressed="true" title="室外栅格碰撞检测">碰撞检测: 开</button>
+              <button id="guardBtn" aria-pressed="true" title="栅格碰撞检测">碰撞检测: 开</button>
               <button id="driveFpv" aria-pressed="false">第一视角</button>
               <button data-key="KeyS" aria-label="后退 S" title="后退 S">↓</button>
               <button id="exitDrive">✕ 退出手动</button>
@@ -671,15 +714,17 @@
       <!-- Column 1: Mission & Playback -->
       <div class="dock-col">
         <div class="dock-label">
-          <span>TRAVERSABILITY-VERIFIED PLANNER</span>
+          <span>ROUTE PREVIEW</span>
           <span id="routeDistTag" style="color: var(--twin);">117.3 m</span>
         </div>
         <div class="mission-row">
           <select class="ctrl-select" id="presetSelect" onchange="applyPreset(this.value)">
-            <option value="planned">预设 1 · Go2 默认规划路线（园区步道 → 环岛 → 入口，117m）</option>
+            <option value="custom" disabled>自选起终点</option>
+            <option value="planned" selected>预设 1 · Go2 默认规划路线（园区步道 → 环岛 → 入口，117m）</option>
             <option value="indoor_outdoor">预设 2 · 3F 实验室 → 园区大门（跨楼层室内外闭环）</option>
             <option value="research_hall">预设 3 · 科研楼西入口 → 展厅入口（玻璃中庭连廊）</option>
-            <option value="walkthrough">预设 4 · 7 分钟实拍全轨迹回放（127 步时间戳同步）</option>
+            <option value="indoor">预设 4 · 三楼工位 → 梯厅（5 cm 避障）</option>
+            <option value="walkthrough">预设 5 · 7 分钟实拍全轨迹回放（127 步时间戳同步）</option>
           </select>
         </div>
         <div class="mission-row play-controls">
@@ -773,15 +818,19 @@
   <div class="modal-backdrop" id="wsModal">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>Unitree Go2 5G 实时里程计 WebSocket 桥接</h3>
+        <h3>📡 Go2 实时桥接</h3>
         <button class="btn" onclick="closeModal('wsModal')" style="padding: 0.2rem 0.55rem;">✕</button>
       </div>
       <div class="modal-body">
         <div class="info-banner">
-          接入 5G Go2 真机里程计 WebSocket 后，左右双屏（高德地图 + 高精 Blender 3D 孪生）会实时显示真机位姿、轨迹与可通行安全状态。
-          <br>接收 ENU {x,y,z,yaw} 或 GCJ-02 {lng,lat}，角度单位为弧度。
-          <br>模拟驾驶示例 <code>{"cmd":"vel","vx":1,"vy":0,"vyaw":0}</code>，每 500 ms 内续发。键盘和控制面板仅控制本地模型，不向真机发送指令。
+          TAP 连接后，每次成功选点都会提交当前终点。起点用于路线预览，机器人仍从定位处出发。
+          TwinBridge 仅读取位姿和画面。手动驾驶只控制本地模型。
         </div>
+        <div class="bridge-choices">
+          <button class="btn primary" onclick="bridgePreset(8780)">TAP Server (:8780)</button>
+          <button class="btn" onclick="bridgePreset(8765)">TwinBridge (:8765)</button>
+        </div>
+        <div id="wsStatus" role="status">未连接</div>
         <div class="field">
           <label for="wsUrlInput">WEBSOCKET ENDPOINT</label>
           <input id="wsUrlInput" type="text" value="ws://127.0.0.1:8780/go2_odom" />
@@ -795,6 +844,11 @@
   </div>
 
   <script type="module">
+    import { campusRouting } from './TwinBridge/web/campus-routing.js';
+    import { FloorGrid } from './TwinBridge/web/floor-grid.js';
+    import { floorMap } from './TwinBridge/web/floor-map.js';
+    import { MODEL, NAV, verifyMap } from './TwinBridge/web/official.js';
+    import { Projection, labAnchor } from './TwinBridge/transform.mjs';
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -806,12 +860,12 @@
     ===================================================================== */
     let manifest = null;
     let travMeta = null;
-    let travGrid = null; // Uint8Array(W*H): 0=walkable, 1=stairs/curb, 2=non-traversable
     let showTravOverlay = true;
     let allowStairs = false;
 
     let waypoints = {};
-    let adj = {};
+    let campusGrid, enuToGcj, gcjToEnu, getTravGcjBounds, enuToGrid, getTravCell,
+      isCellPassable, snapToNearestWalkable, waypoint, computeGraphShortestPath, planAnyPointToAnyPoint;
     let activePathPoints = [];
     let pathCumLen = [];
 
@@ -820,7 +874,10 @@
     let goalPoint = null;
     let startNode = 'Go2';
     let goalNode = 'boom bypass';
-    let currentLayer = 'satellite';
+    let currentLayer = 'ortho';
+    let floorGrid, localMaps, leafletReady;
+    const byId = id => document.getElementById(id);
+    const hint = text => { byId('mapHint').textContent = text; };
     let cameraMode = 'orbit';
     let manualCutaway = false;
     let cutawayActive = false;
@@ -873,43 +930,13 @@
     let ws = null;
     let wsConnected = false;
 
-    /* Exact Web Mercator GCJ-02 <-> Twin ENU Transform */
-    function enuToGcj(e, n) {
-      const f = manifest.frame;
-      const cal = f.calibration;
-      const [u0, v0] = f.origin_pixel_z18;
-      const mpp = cal.meters_per_pixel;
-      const u = u0 + e / mpp;
-      const v = v0 - n / mpp;
-      const tileX = cal.tile_x_range[0] + u / 256.0;
-      const tileY = cal.tile_y_range[0] + v / 256.0;
-      const nTiles = Math.pow(2, cal.zoom);
-      const lng = (tileX / nTiles) * 360.0 - 180.0;
-      const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * tileY) / nTiles))) * 180.0) / Math.PI;
-      return [lng, lat];
-    }
-
-    function gcjToEnu(lng, lat) {
-      const f = manifest.frame;
-      const cal = f.calibration;
-      const [u0, v0] = f.origin_pixel_z18;
-      const mpp = cal.meters_per_pixel;
-      const nTiles = Math.pow(2, cal.zoom);
-      const tileX = ((lng + 180.0) / 360.0) * nTiles;
-      const latRad = (lat * Math.PI) / 180.0;
-      const tileY = ((1.0 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2.0) * nTiles;
-      const u = (tileX - cal.tile_x_range[0]) * 256.0;
-      const v = (tileY - cal.tile_y_range[0]) * 256.0;
-      return [(u - u0) * mpp, (v0 - v) * mpp];
-    }
-
     /* =====================================================================
        2. Boot: Load campus_manifest.json + Real 3D traversability_grid.json
     ===================================================================== */
     async function boot() {
-      const [mResp, tResp] = await Promise.all([
+      const [mResp, tResp, fResp] = await Promise.all([
         fetch('blender_tsinghua_harbor/campus_manifest.json'),
-        fetch('blender_tsinghua_harbor/traversability_grid.json')
+        fetch('blender_tsinghua_harbor/traversability_grid.json'), fetch(NAV)
       ]);
       manifest = await mResp.json();
       travMeta = await tResp.json();
@@ -918,11 +945,16 @@
         return { name: b.name, polygon: b.footprint_m, bounds };
       });
 
-      // Decode base64 uint8 traversability grid (353 x 353 @ 1.0m)
-      const bin = atob(travMeta.data_b64);
-      travGrid = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) travGrid[i] = bin.charCodeAt(i);
-
+      const raw = await fResp.arrayBuffer();
+      const spec = JSON.parse(new TextDecoder().decode(raw));
+      // WebCrypto is available on Pages and loopback. Setup verifies offline copies.
+      if (crypto.subtle) {
+        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+        verifyMap(spec, MODEL, Array.from(digest, x => x.toString(16).padStart(2,'0')).join(''));
+      }
+      floorGrid = new FloorGrid(spec, MODEL);
+      ({ campusGrid, enuToGcj, gcjToEnu, getTravGcjBounds, enuToGrid, getTravCell,
+      isCellPassable, snapToNearestWalkable, waypoint, computeGraphShortestPath, planAnyPointToAnyPoint } = campusRouting(manifest, travMeta, floorGrid, () => allowStairs));
       const st = travMeta.stats_m2;
       document.getElementById('travStatsBar').innerHTML =
         `<span style="color:#059669;font-weight:600;">可通行 ${st.walkable.toLocaleString()} m²</span>` +
@@ -930,14 +962,7 @@
         `<span style="color:#E11D48;">禁行 ${st.non_traversable.toLocaleString()} m²</span>`;
 
       waypoints = manifest.navigation.waypoints_m;
-      Object.keys(waypoints).forEach(k => adj[k] = []);
       for (const e of manifest.navigation.edges) {
-        if (!adj[e.start]) adj[e.start] = [];
-        if (!adj[e.end]) adj[e.end] = [];
-        adj[e.start].push({ to: e.end, len: e.length_m, mode: e.mode });
-        if (!adj[e.end].some(x => x.to === e.start)) {
-          adj[e.end].push({ to: e.start, len: e.length_m, mode: e.mode });
-        }
         const a = waypoints[e.start], b = waypoints[e.end];
         if (Math.min(a[2], b[2]) < 0.4) continue;
         const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
@@ -953,42 +978,29 @@
         document.getElementById('amapSecInput').value = savedSec;
       }
 
-      initLeafletAmap();
-      initThreeHighResTwin();
+      initLocalMaps();
+      try {
+        initThreeHighResTwin();
+      } catch (error) {
+        console.warn('WebGL unavailable', error);
+        renderer = null;
+        byId('glbLoaderBadge').textContent = '无法启动 WebGL 2，仍可在左侧规划和模拟。';
+        for (const el of document.querySelectorAll('.camera-tools button, #roomView, #driveFpv')) el.disabled = true;
+      }
       applyPreset('planned');
       initTeleop();
 
-      if (savedKey) loadAmapSDK(savedKey, savedSec);
+      setAmapLayer('ortho');
       requestAnimationFrame(animateLoop);
     }
 
     /* =====================================================================
        3. Real 3D-Raycast Traversability Query & Any-Point A* Planner
     ===================================================================== */
-    function enuToGrid(e, n) {
-      return [
-        Math.floor((e - travMeta.min_e) / travMeta.resolution_m),
-        Math.floor((n - travMeta.min_n) / travMeta.resolution_m)
-      ];
-    }
-
-    function gridToEnu(gx, gy) {
-      return [
-        travMeta.min_e + (gx + 0.5) * travMeta.resolution_m,
-        travMeta.min_n + (gy + 0.5) * travMeta.resolution_m
-      ];
-    }
-
-    function getTravCell(gx, gy) {
-      if (gx < 0 || gx >= travMeta.width || gy < 0 || gy >= travMeta.height) return 2;
-      return travGrid[gy * travMeta.width + gx];
-    }
-
-    function isCellPassable(val) {
-      return val === 0 || (allowStairs && val === 1);
-    }
-
     function getSurfaceLabel(e, n, z) {
+      if (z > 8.75 && floorGrid.index({x:e, y:n}) >= 0) {
+        return floorGrid.open(floorGrid.index({x:e, y:n})) ? '3F · 5 cm 通行区' : '3F · 障碍或净空不足';
+      }
       if (insideHall(e, n)) {
         if (z > 0.5 && z < 8.8) return '室内 · 旋转楼梯 / 层间';
         return z >= 8.8 ? '3F 室内走廊/实验室' : '1F 室内大厅';
@@ -998,225 +1010,6 @@
       if (v === 0) return '✓ 可通行路面';
       if (v === 1) return allowStairs ? '⚠ 台阶/坡道 (允许)' : '⚠ 台阶/道牙 (禁行)';
       return '✕ 建筑/绿化/障碍';
-    }
-
-    function snapToNearestWalkable(e, n) {
-      const [gx0, gy0] = enuToGrid(e, n);
-      if (isCellPassable(getTravCell(gx0, gy0))) {
-        return { e, n, snapped: false, distM: 0, origVal: getTravCell(gx0, gy0) };
-      }
-      const origVal = getTravCell(gx0, gy0);
-      let best = null, bestD2 = Infinity;
-      for (let r = 1; r <= 35; r++) {
-        for (let dy = -r; dy <= r; dy++) {
-          for (let dx = -r; dx <= r; dx++) {
-            if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
-            const nx = gx0 + dx, ny = gy0 + dy;
-            if (isCellPassable(getTravCell(nx, ny))) {
-              const d2 = dx * dx + dy * dy;
-              if (d2 < bestD2) { bestD2 = d2; best = [nx, ny]; }
-            }
-          }
-        }
-        if (best) break;
-      }
-      if (!best) return { e, n, snapped: false, distM: 0, origVal };
-      const [se, sn] = gridToEnu(best[0], best[1]);
-      return { e: se, n: sn, snapped: true, distM: Math.hypot(se - e, sn - n), origVal };
-    }
-
-    function isLinePassable(x1, y1, x2, y2) {
-      const dist = Math.hypot(x2 - x1, y2 - y1);
-      const steps = Math.max(2, Math.ceil(dist / 0.45));
-      for (let i = 1; i < steps; i++) {
-        const t = i / steps;
-        const [gx, gy] = enuToGrid(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
-        if (!isCellPassable(getTravCell(gx, gy))) return false;
-      }
-      return true;
-    }
-
-    function planTraversabilityAStar(x1, y1, x2, y2, zVal = 0) {
-      if (isLinePassable(x1, y1, x2, y2)) {
-        return [{ x: x1, y: y1, z: zVal, node: 'start' }, { x: x2, y: y2, z: zVal, node: 'goal' }];
-      }
-      const W = travMeta.width, H = travMeta.height;
-      const sSnap = snapToNearestWalkable(x1, y1);
-      const gSnap = snapToNearestWalkable(x2, y2);
-      const [sx, sy] = enuToGrid(sSnap.e, sSnap.n);
-      const [ex, ey] = enuToGrid(gSnap.e, gSnap.n);
-      if (sx < 0 || sx >= W || sy < 0 || sy >= H || ex < 0 || ex >= W || ey < 0 || ey >= H) return [];
-
-      const startId = sy * W + sx;
-      const endId = ey * W + ex;
-      const gScore = new Float32Array(W * H).fill(Infinity);
-      const cameFrom = new Int32Array(W * H).fill(-1);
-      const closed = new Uint8Array(W * H);
-
-      const heapN = [startId], heapF = [Math.hypot(ex - sx, ey - sy)];
-      gScore[startId] = 0;
-
-      const push = (id, f) => {
-        heapN.push(id); heapF.push(f);
-        let i = heapN.length - 1;
-        while (i > 0) {
-          const p = (i - 1) >> 1;
-          if (heapF[p] <= heapF[i]) break;
-          [heapN[p], heapN[i]] = [heapN[i], heapN[p]];
-          [heapF[p], heapF[i]] = [heapF[i], heapF[p]];
-          i = p;
-        }
-      };
-      const pop = () => {
-        const top = heapN[0];
-        const ln = heapN.pop(), lf = heapF.pop();
-        if (heapN.length > 0) {
-          heapN[0] = ln; heapF[0] = lf;
-          let i = 0;
-          while (true) {
-            let l = 2 * i + 1, r = 2 * i + 2, s = i;
-            if (l < heapN.length && heapF[l] < heapF[s]) s = l;
-            if (r < heapN.length && heapF[r] < heapF[s]) s = r;
-            if (s === i) break;
-            [heapN[i], heapN[s]] = [heapN[s], heapN[i]];
-            [heapF[i], heapF[s]] = [heapF[s], heapF[i]];
-            i = s;
-          }
-        }
-        return top;
-      };
-
-      const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
-      let found = false;
-      while (heapN.length > 0) {
-        const cur = pop();
-        if (cur === endId) { found = true; break; }
-        if (closed[cur]) continue;
-        closed[cur] = 1;
-        const cx = cur % W, cy = (cur / W) | 0;
-        const cg = gScore[cur];
-        for (const [dx, dy, baseCost] of dirs) {
-          const nx = cx + dx, ny = cy + dy;
-          if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
-          const nid = ny * W + nx;
-          if (closed[nid]) continue;
-          const tv = travGrid[nid];
-          if (!isCellPassable(tv)) continue;
-          // Penalize stairs/curbs slightly & prefer center of walkways over 1-cell wall hugs
-          let mult = tv === 1 ? 2.6 : 1.0;
-          if (dx !== 0 && dy !== 0) {
-            // Prevent diagonal corner cutting through blocked cells
-            if (!isCellPassable(travGrid[cy * W + nx]) || !isCellPassable(travGrid[ny * W + cx])) continue;
-          }
-          const tg = cg + baseCost * mult;
-          if (tg < gScore[nid]) {
-            gScore[nid] = tg;
-            cameFrom[nid] = cur;
-            push(nid, tg + Math.hypot(ex - nx, ey - ny));
-          }
-        }
-      }
-      if (!found) return [];
-
-      const raw = [];
-      let cur = endId;
-      while (cur !== -1) {
-        const [e, n] = gridToEnu(cur % W, (cur / W) | 0);
-        raw.push({ x: e, y: n, z: zVal, node: 'walkable' });
-        cur = cameFrom[cur];
-      }
-      raw.reverse();
-      raw[0] = { x: sSnap.e, y: sSnap.n, z: zVal, node: 'start' };
-      raw[raw.length - 1] = { x: gSnap.e, y: gSnap.n, z: zVal, node: 'goal' };
-
-      // Line-of-sight string-pulling strictly verified against traversability grid!
-      const smooth = [raw[0]];
-      let anchor = 0;
-      while (anchor < raw.length - 1) {
-        let farthest = anchor + 1;
-        for (let j = raw.length - 1; j > anchor + 1; j--) {
-          if (isLinePassable(raw[anchor].x, raw[anchor].y, raw[j].x, raw[j].y)) {
-            farthest = j;
-            break;
-          }
-        }
-        smooth.push(raw[farthest]);
-        anchor = farthest;
-      }
-      return smooth;
-    }
-
-    function computeGraphShortestPath(src, dst) {
-      if (!waypoints[src] || !waypoints[dst]) return [];
-      const dist = {}, prev = {};
-      const unvisited = new Set(Object.keys(waypoints));
-      for (const k of unvisited) dist[k] = Infinity;
-      dist[src] = 0;
-      while (unvisited.size > 0) {
-        let u = null, best = Infinity;
-        for (const k of unvisited) if (dist[k] < best) { best = dist[k]; u = k; }
-        if (u === null || best === Infinity) break;
-        unvisited.delete(u);
-        if (u === dst) break;
-        for (const edge of (adj[u] || [])) {
-          if (!unvisited.has(edge.to)) continue;
-          if (!allowStairs && edge.mode === 'stair') continue;
-          const alt = dist[u] + edge.len;
-          if (alt < dist[edge.to]) { dist[edge.to] = alt; prev[edge.to] = u; }
-        }
-      }
-      if (dist[dst] === Infinity) return [];
-      const out = [];
-      let cur = dst;
-      while (cur) { out.push(cur); cur = prev[cur]; }
-      return out.reverse();
-    }
-
-    function nearestWaypoint(x, y, maxZ = 5, minZ = -Infinity) {
-      let best = null, bestD = Infinity;
-      for (const [name, [e, n, u]] of Object.entries(waypoints)) {
-        if (u < minZ || u > maxZ) continue;
-        const d = Math.hypot(e - x, n - y);
-        if (d < bestD) { bestD = d; best = name; }
-      }
-      return best;
-    }
-
-    function planAnyPointToAnyPoint(pStart, pGoal) {
-      const bothOutdoor = pStart.z <= 2 && pGoal.z <= 2;
-      if (!bothOutdoor) {
-        const sNode = pStart.node || nearestWaypoint(pStart.x, pStart.y, 2);
-        const gNode = pGoal.node || nearestWaypoint(pGoal.x, pGoal.y, 2);
-        // Allow stairs/elevator automatically if crossing 3F <-> 1F
-        const prevStair = allowStairs;
-        allowStairs = true;
-        const coreNodes = computeGraphShortestPath(sNode, gNode);
-        allowStairs = prevStair;
-        if (coreNodes.length >= 2) {
-          const core = coreNodes.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
-          const pts = [];
-          if (!pStart.node) {
-            const lead = planTraversabilityAStar(pStart.x, pStart.y, core[0].x, core[0].y, pStart.z);
-            if (lead.length >= 2) pts.push(...lead.slice(0, -1));
-          }
-          pts.push(...core);
-          if (!pGoal.node) {
-            const tail = planTraversabilityAStar(core[core.length - 1].x, core[core.length - 1].y, pGoal.x, pGoal.y, pGoal.z);
-            if (tail.length >= 2) pts.push(...tail.slice(1));
-          }
-          pts[0].node = pStart.label;
-          pts[pts.length - 1].node = pGoal.label;
-          return pts;
-        }
-      }
-
-      const travPts = planTraversabilityAStar(pStart.x, pStart.y, pGoal.x, pGoal.y, 0);
-      if (travPts.length >= 2) {
-        travPts[0].node = pStart.label;
-        travPts[travPts.length - 1].node = pGoal.label;
-        return travPts;
-      }
-      return [];
     }
 
     function setActivePointPath(points, modeTag = '3D 可通行规划') {
@@ -1237,18 +1030,58 @@
       totalMeters = acc;
       document.getElementById('routeDistTag').textContent = `${totalMeters.toFixed(1)} m (${modeTag})`;
 
-      resetPlayback();
+      if (!wsConnected) resetPlayback();
       renderRouteOnMaps();
-      renderRouteOnThree();
+      if (renderer) renderRouteOnThree();
     }
 
     /* =====================================================================
        4. Left Pane — Amap GCJ-02 (Leaflet Zero-Key + Official JS API v2.0)
     ===================================================================== */
-    function getTravGcjBounds() {
-      const [swLng, swLat] = enuToGcj(travMeta.min_e, travMeta.min_n);
-      const [neLng, neLat] = enuToGcj(travMeta.max_e, travMeta.max_n);
-      return { swLng, swLat, neLng, neLat };
+    function initLocalMaps() {
+      const ortho = { ...manifest.frame.ortho, image: new Image(), overlay: new Image() };
+      localMaps = {
+        floor: floorMap(byId('floorCanvas'), floorGrid, p => handleAnyPointPick(p.x, p.y, floorGrid.floor, '平面选点')),
+        ortho: floorMap(byId('orthoCanvas'), campusGrid, p => handleAnyPointPick(p.x, p.y, 0, '园区正射'), ortho)
+      };
+      ortho.image.src = 'blender_tsinghua_harbor/render_ortho_amap.png';
+      ortho.overlay.src = 'blender_tsinghua_harbor/traversability_overlay.png';
+    }
+
+    window.mapView = key => {
+      const map = localMaps[currentLayer];
+      if (typeof key === 'number') map.zoom(key);
+      else map.focus(key);
+    };
+
+    function paintMap() {
+      const map = localMaps?.[currentLayer];
+      if (!map) return;
+      const floor = currentLayer === 'floor';
+      const onMap = p => !floor || (p.z > 4.5 && !p.node?.startsWith('spiral '));
+      const path = activePathPoints.filter(onMap);
+      const plan = path.length > 1 ? {
+        path, points: path, origin: path[0], goal: path.at(-1), blocked: [], showOrigin: true,
+        startLabel: path[0] !== activePathPoints[0] ? '上楼' : '起点',
+        goalLabel: path.at(-1) !== activePathPoints.at(-1) ? '下楼' : '终点'
+      } : null;
+      const trail = realTrailENU.map(([x,y,z]) => ({x,y,z})).filter(onMap);
+      map.paint({ plan, showToolbar: true, pose: onMap(realPose) ? realPose : null, trail, overlay: showTravOverlay });
+    }
+
+    function ensureLeaflet() {
+      if (window.L) return Promise.resolve();
+      return leafletReady ??= new Promise((resolve, reject) => {
+        const base = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet';
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = base + '.css';
+        const js = document.createElement('script');
+        js.src = base + '.js';
+        js.onload = resolve;
+        js.onerror = reject;
+        document.head.append(css, js);
+      });
     }
 
     function initLeafletAmap() {
@@ -1271,7 +1104,7 @@
         subdomains: ['1', '2', '3', '4'], maxNativeZoom: 18, maxZoom: 20, attribution: '© 高德地图 Amap (GCJ-02)'
       });
 
-      leafletLayers.satellite = L.layerGroup([satTile, roadTile]).addTo(leafletMap);
+      leafletLayers.satellite = L.layerGroup([satTile, roadTile]);
       leafletLayers.vector = vecTile;
 
       // Exact 1:1 3D-Raycast Traversability Overlay on Amap!
@@ -1280,7 +1113,7 @@
         'blender_tsinghua_harbor/traversability_overlay.png',
         [[b.swLat, b.swLng], [b.neLat, b.neLng]],
         { opacity: 0.56, interactive: false }
-      ).addTo(leafletMap);
+      );
 
       // Subtle 124 calibrated waypoints
       leafletOverlays.nodes = L.layerGroup().addTo(leafletMap);
@@ -1316,6 +1149,7 @@
       const script = document.createElement('script');
       script.id = 'amap-sdk-script';
       script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&plugin=AMap.Scale,AMap.Walking,AMap.Geocoder`;
+      script.onerror = () => { script.remove(); hint('高德 JS API 加载失败，请检查网络和密钥。'); };
       script.onload = () => { if (window.AMap) initOfficialAmap(); else alert('高德 JS API 加载失败，请核对 Key 与安全密钥。'); };
       document.head.appendChild(script);
     }
@@ -1323,7 +1157,7 @@
     function initOfficialAmap() {
       usingAmapSDK = true;
       document.getElementById('leafletHost').style.display = 'none';
-      document.getElementById('amapHost').style.display = 'block';
+      document.getElementById('amapHost').style.display = localMaps[currentLayer] ? 'none' : 'block';
       const badge = document.getElementById('amapModeBadge');
       badge.textContent = '✓ AMAP JS API v2.0 已激活';
       badge.classList.add('sdk');
@@ -1347,6 +1181,7 @@
           : [AMap.createDefaultLayer(), amapOverlays.travLayer]
       });
       amapInstance.addControl(new AMap.Scale());
+      setAmapLayer(currentLayer);
 
       amapOverlays.path = new AMap.Polyline({ path: [], strokeColor: '#06B6D4', strokeWeight: 5 });
       amapOverlays.trail = new AMap.Polyline({ path: [], strokeColor: '#C2410C', strokeWeight: 3.5 });
@@ -1365,6 +1200,7 @@
     }
 
     function renderRouteOnMaps() {
+      paintMap();
       const gcjCoords = activePathPoints.map(p => enuToGcj(p.x, p.y));
       const latlngs = gcjCoords.map(([lng, lat]) => [lat, lng]);
       if (leafletOverlays.path) {
@@ -1563,6 +1399,7 @@
     }
 
     function showMarker(marker, clearance) {
+      if (roomCamera() && marker.position.distanceTo(camera.position) < 4) return false;
       if (cutawayActive && marker.position.y > sectionPlane.constant) return false;
       if (cameraMode !== 'follow') return true;
       viewSegment.closestPointToPoint(marker.position, true, nearestOnView);
@@ -1570,8 +1407,10 @@
     }
 
     function updateCameraAndSection(dt) {
-      const { x, y, z, yaw } = realPose;
-      const indoors = isIndoors(realPose);
+      const room = roomCamera();
+      const { x, y, yaw } = realPose;
+      const z = room ? (room.eye[2] > 5 ? floorGrid.floor : waypoints.lobby[2]) : realPose.z;
+      const indoors = !!room || isIndoors(realPose);
       const fpv = cameraMode === 'fpv';
       const active = !fpv && (indoors || manualCutaway);
       const cutY = z + 3.1;
@@ -1594,9 +1433,11 @@
       }
       setClipping(threeTrail.material, active ? routePlanes : null);
 
-      focus.set(x, z + 0.85, -y);
+      if (room) focus.copy(controls.target);
+      else focus.set(x, z + 0.85, -y);
       forward.set(Math.cos(yaw), 0, -Math.sin(yaw));
-      interiorFill.position.set(x, z + 2.35, -y);
+      if (room) interiorFill.position.copy(camera.position);
+      else interiorFill.position.set(x, z + 2.35, -y);
       interiorFill.intensity = THREE.MathUtils.damp(interiorFill.intensity, indoors ? 7 : 0, 8, dt);
       if (fpv) {
         camera.position.set(x, z + 0.55, -y).addScaledVector(forward, 0.45);
@@ -1694,9 +1535,9 @@
       threeTravOverlay.visible = showTravOverlay;
       navigationVisuals.add(threeTravOverlay);
 
-      // Load HIGH-PRECISION Draco-Compressed Blender GLB (3.5 MB)
+      // Load HIGH-PRECISION Draco-Compressed Blender GLB (6.3 MB)
       const draco = new DRACOLoader();
-      draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+      draco.setDecoderPath('./assets/three-0.170.0/draco/');
       const gltfLoader = new GLTFLoader();
       gltfLoader.setDRACOLoader(draco);
 
@@ -1771,20 +1612,17 @@
         const hit = raycaster.intersectObjects(targets, false).find(h =>
           visibleHit(h) && !occluders.get(h.object)?.fade);
         // A waypoint on the floor below must not steal a click on an exposed slab.
-        if (nodeHit && (!cutawayActive || !hit || nodeHit.distance < hit.distance)) {
+        if (nodeHit && (!hit || nodeHit.distance < hit.distance)) {
           handleWaypointPick(nodeHit.object.userData.waypointName);
           return;
         }
         if (!hit) return;
         const pt = hit.point; // Three (x=E, y=U, z=-N)
-        // The ground-only traversability grid marks the lab as a building.
-        // Route exposed 3F floor clicks through the calibrated upper-floor graph.
-        if (cutawayActive && Math.abs(pt.y - 8.82) < 0.08 &&
-            ['marble', 'mortar', 'portal'].includes(hit.object.material.name)) {
-          handleWaypointPick(nearestWaypoint(pt.x, -pt.z, 9, 8.8));
-          return;
-        }
-        handleAnyPointPick(pt.x, -pt.z, pt.y > 5 ? pt.y : 0, '高精 3D 孪生');
+        // Exposed floors use the exact hit point. Avoid projecting roofs onto 3F.
+        const upper = Math.abs(pt.y - floorGrid.floor) < .1;
+        if (upper || pt.y < 1) {
+          handleAnyPointPick(pt.x, -pt.z, upper ? floorGrid.floor : 0, '3D 孪生');
+        } else hint('请选择地面，或用室内机位查看三楼。');
       });
 
       window.addEventListener('resize', onResize);
@@ -1815,14 +1653,21 @@
     }
 
     function renderRouteOnThree() {
-      if (threePathLine) navigationVisuals.remove(threePathLine);
+      if (threePathLine) {
+        navigationVisuals.remove(threePathLine);
+        threePathLine.geometry.dispose();
+        threePathLine.material.dispose();
+      }
       threeRelocRings.forEach(r => navigationVisuals.remove(r));
       threeRelocRings = [];
 
       const pts = activePathPoints.map(p => new THREE.Vector3(p.x, p.z + 0.42, -p.y));
       if (pts.length >= 2) {
-        const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.12);
-        const tube = new THREE.TubeGeometry(curve, Math.min(320, pts.length * 10), 0.34, 8, false);
+        // Preserve A* bends exactly, including tight turns around desks.
+        const curve = new THREE.CurvePath();
+        for (let i = 1; i < pts.length; i++) curve.add(new THREE.LineCurve3(pts[i-1], pts[i]));
+        const indoor = activePathPoints.some(p => p.z > 4.5);
+        const tube = new THREE.TubeGeometry(curve, Math.max(32, Math.ceil(totalMeters * 5)), indoor ? .07 : .34, 8, false);
         threePathLine = new THREE.Mesh(
           tube,
           new THREE.MeshBasicMaterial({ color: 0x06B6D4, transparent: true, opacity: 0.92 })
@@ -1921,6 +1766,9 @@
 
     function canDrive(x, y) {
       if (!drive.guard) return true;
+      if (realPose.z > 8.75 && floorGrid.open(floorGrid.index(realPose))) {
+        return floorGrid.visible(realPose, {x,y});
+      }
       // The BVH grid only describes the ground. Enter through a passable
       // threshold, then use the atrium/main building footprint indoors.
       const inside = insideHall(realPose.x, realPose.y);
@@ -2093,7 +1941,7 @@
       if (drive.manual) {
         integrateDrive(dt, now);
       } else if (playing && !wsConnected && totalMeters > 0) {
-        const stepM = 3.2 * speedMult * dt;
+        const stepM = (twinPose.z > 4.5 ? .6 : 3.2) * speedMult * dt;
         progressMeters += stepM;
         distSinceReloc += stepM;
 
@@ -2128,8 +1976,10 @@
         ring.scale.set(pulse, pulse, 1);
       }
 
-      updateCameraAndSection(dt);
-      renderer.render(scene, camera);
+      if (renderer) {
+        updateCameraAndSection(dt);
+        renderer.render(scene, camera);
+      }
     }
 
     function refreshMapTrails() {
@@ -2139,7 +1989,7 @@
 
     function clearTrail() {
       realTrailENU.length = trailGcj.length = trailLatLng.length = 0;
-      threeTrail.geometry.setDrawRange(0, 0);
+      threeTrail?.geometry.setDrawRange(0, 0);
       refreshMapTrails();
     }
 
@@ -2148,15 +1998,17 @@
       const last = realTrailENU.at(-1);
       // Sample by distance so turning in place doesn't evict the trail.
       if (last && Math.hypot(x - last[0], y - last[1], z - last[2]) < 0.08) return;
-      const positions = threeTrail.geometry.attributes.position;
+      const positions = threeTrail?.geometry.attributes.position;
       if (realTrailENU.length === trailLimit) {
         realTrailENU.shift(); trailGcj.shift(); trailLatLng.shift();
-        positions.array.copyWithin(0, 3);
+        positions?.array.copyWithin(0, 3);
       }
-      positions.setXYZ(realTrailENU.length, x, z + 0.32, -y);
-      positions.needsUpdate = true;
+      if (positions) {
+        positions.setXYZ(realTrailENU.length, x, z + 0.32, -y);
+        positions.needsUpdate = true;
+      }
       realTrailENU.push([x, y, z]);
-      threeTrail.geometry.setDrawRange(0, realTrailENU.length);
+      threeTrail?.geometry.setDrawRange(0, realTrailENU.length);
       const [lng, lat] = enuToGcj(x, y);
       trailGcj.push([lng, lat]);
       trailLatLng.push([lat, lng]);
@@ -2164,6 +2016,7 @@
     }
 
     function updateRobotVisuals(nodeName = startNode) {
+      paintMap();
       if (threeGo2Twin) {
         threeGo2Twin.position.set(twinPose.x, twinPose.z, -twinPose.y);
         threeGo2Twin.rotation.y = twinPose.yaw;
@@ -2199,7 +2052,6 @@
     function switchFloor() { setFloor(realPose.z >= (waypoints.lobby[2] + waypoints.gallery[2]) / 2 ? 1 : 3); }
 
     function initTeleop() {
-      const byId = id => document.getElementById(id);
       byId('manualBtn').onclick = () => setMode(drive.manual ? 'auto' : 'manual');
       byId('exitDrive').onclick = () => setMode('auto');
       byId('floorBtn').onclick = switchFloor;
@@ -2208,7 +2060,7 @@
         drive.guard = !drive.guard;
         this.setAttribute('aria-pressed', String(drive.guard));
         this.textContent = drive.guard ? '碰撞检测: 开' : '碰撞检测: 关';
-        driveNotice(drive.guard ? '已开启室外碰撞检测' : '穿墙漫游 · 碰撞检测已关闭');
+        driveNotice(drive.guard ? '已开启栅格碰撞检测' : '穿墙漫游 · 碰撞检测已关闭');
       };
       byId('driveSpeed').oninput = function() {
         drive.speed = this.valueAsNumber;
@@ -2234,7 +2086,7 @@
       }
 
       // Capture before Leaflet's arrow-key panning. Never drive while typing.
-      const editing = el => el.isContentEditable || el.matches?.('textarea, input:not([type=range])');
+      const editing = el => el.isContentEditable || el.matches?.('textarea, select, input:not([type=range])');
       const keyCode = e => e.code || (e.key === ' ' ? 'Space' : e.key.length === 1 ? 'Key' + e.key.toUpperCase() : e.key);
       window.addEventListener('keydown', e => {
         if (editing(e.target) || editing(document.activeElement) || e.isComposing ||
@@ -2282,6 +2134,7 @@
       const host = document.getElementById('threeHost');
       if (renderer && camera && host) {
         camera.aspect = host.clientWidth / host.clientHeight;
+        if (roomCamera()) camera.fov = roomFov(roomCamera());
         camera.updateProjectionMatrix();
         renderer.setSize(host.clientWidth, host.clientHeight);
       }
@@ -2292,46 +2145,41 @@
        7. Interactive Event Handlers
     ===================================================================== */
     function handleAnyPointPick(e, n, z = 0, source = 'Map') {
+      if (z > 4.5) {
+        if (!floorGrid.open(floorGrid.index({x:e, y:n}))) {
+          hint('该点没有三楼地面，或位于墙体、设施及 45 cm 缓冲区内。请选择浅绿色区域。');
+          return;
+        }
+        return selectPoint({x:e, y:n, z, label:`3F (${e.toFixed(2)}, ${n.toFixed(2)})`}, source);
+      }
+      if (campusGrid.index({x:e, y:n}) < 0) return hint('请选择园区正射范围内的点。');
       const snap = snapToNearestWalkable(e, n);
-      let note = '';
-      let picked;
-      if (snap.snapped) {
-        const reason = snap.origVal === 1 ? '台阶/道牙（当前已关闭台阶模式）' : '不可通行区域（建筑/草坪/绿篱/障碍）';
-        picked = { x: snap.e, y: snap.n, z: 0, label: `吸附路面 (${snap.e.toFixed(1)}, ${snap.n.toFixed(1)})`, node: null };
-        note = `⚠ 点击位于${reason}，已自动吸附 ${snap.distM.toFixed(1)}m 至最近可通行路面`;
-      } else {
-        picked = { x: e, y: n, z: 0, label: `可通行点 (${e.toFixed(1)}, ${n.toFixed(1)})`, node: null };
-        note = `✓ ${source} 选中可通行路面 (${e.toFixed(1)}m, ${n.toFixed(1)}m)`;
-      }
-
-      if (pickMode === 'start') startPoint = picked;
-      else goalPoint = picked;
-
-      const pts = planAnyPointToAnyPoint(startPoint, goalPoint);
-      if (pts.length >= 2) {
-        setActivePointPath(pts, '3D 可通行 A*');
-        document.getElementById('mapHint').textContent = `${note} → 已生成避障可行路径 (${totalMeters.toFixed(1)} m)`;
-      } else {
-        document.getElementById('mapHint').textContent = `✕ 起终点之间无连通可通行路径（尝试开启顶部「台阶模式」或换选路面）。`;
-      }
+      const picked = {x:snap.e, y:snap.n, z:0, label:`1F (${snap.e.toFixed(1)}, ${snap.n.toFixed(1)})`};
+      selectPoint(picked, snap.snapped ? `已吸附至 ${snap.distM.toFixed(1)} m 外的路面` : source);
     }
 
     function handleWaypointPick(name) {
-      const [x, y, z] = waypoints[name];
-      const picked = { x, y, z, label: name, node: name };
-      if (pickMode === 'start') startPoint = picked;
-      else goalPoint = picked;
-      const pts = planAnyPointToAnyPoint(startPoint, goalPoint);
-      if (pts.length >= 2) {
-        setActivePointPath(pts, '3D 可通行规划');
-        document.getElementById('mapHint').textContent = `✓ 起点 ${startPoint.label} → 终点 ${goalPoint.label} (${totalMeters.toFixed(1)} m)`;
-      } else {
-        document.getElementById('mapHint').textContent = `✕ 当前模式下无法连通 ${startPoint.label} → ${goalPoint.label}。`;
-      }
+      selectPoint(waypoint(name), name);
+    }
+
+    function selectPoint(point, source) {
+      const a = pickMode === 'start' ? point : startPoint;
+      const b = pickMode === 'goal' ? point : goalPoint;
+      const pts = planAnyPointToAnyPoint(a, b);
+      if (pts.length < 2) return hint('当前起终点不连通，保留原路线。请换点或检查台阶模式。');
+      const cross = (a.z > 4.5) !== (b.z > 4.5);
+      const mode = cross ? '跨层预览 · 需人工交接' : a.z > 4.5 ? '3F · 5 cm A*' : '园区 · 1 m A*';
+      setActivePointPath(pts, mode);
+      const note = `${source} · ${mode} · ${totalMeters.toFixed(2)} m`;
+      hint(note);
+      byId('presetSelect').value = 'custom';
+      if (pickMode === 'start') setPickMode('goal');
+      submitGoal(b, note);
     }
 
     window.toggleTraversabilityOverlay = function() {
       showTravOverlay = !showTravOverlay;
+      paintMap();
       const btn = document.getElementById('travToggleBtn');
       btn.classList.toggle('active', showTravOverlay);
       btn.textContent = showTravOverlay ? '✓ 可通行性图层' : '○ 可通行性图层';
@@ -2363,11 +2211,13 @@
       if (key === 'planned') {
         const pts = manifest.navigation.planned_path.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
         setActivePointPath(pts, '实测校验主路径');
+      } else if (key === 'indoor') {
+        setActivePointPath(planAnyPointToAnyPoint(waypoint('lab'), waypoint('lift landing')), '3F · 5 cm A*');
+        setAmapLayer('floor');
+        mapView('route');
+        setCameraMode('follow');
       } else if (key === 'indoor_outdoor') {
-        const prev = allowStairs; allowStairs = true;
-        const nodes = computeGraphShortestPath('lab', 'gate view');
-        allowStairs = prev;
-        setActivePointPath(nodes.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; }), '3F↔1F 跨层闭环');
+        setActivePointPath(planAnyPointToAnyPoint(waypoint('lab'), waypoint('gate view')), '3F ↔ 园区 · 需人工交接');
       } else if (key === 'research_hall') {
         const nodes = computeGraphShortestPath('glass doors', 'oval hall view');
         setActivePointPath(nodes.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; }), '科研楼→展厅');
@@ -2378,6 +2228,7 @@
     };
 
     window.togglePlay = function() {
+      if (wsConnected) return hint('请先断开实时桥接，再播放模拟路线。');
       setMode('auto');
       if (offRoute) { clearTrail(); offRoute = false; }
       if (progressMeters >= totalMeters) resetPlayback();
@@ -2386,6 +2237,7 @@
     };
 
     window.resetPlayback = function() {
+      if (wsConnected) return hint('实时连接期间保留定位与轨迹。');
       setMode('auto');
       offRoute = false;
       playing = false;
@@ -2429,19 +2281,54 @@
       document.getElementById('pickStartBtn').classList.toggle('active', mode === 'start');
     };
 
-    window.setAmapLayer = layer => {
+    window.setAmapLayer = async layer => {
       currentLayer = layer;
-      document.getElementById('layerSat').classList.toggle('active', layer === 'satellite');
-      document.getElementById('layerVec').classList.toggle('active', layer === 'vector');
-      if (leafletMap) {
-        if (layer === 'satellite') { leafletMap.removeLayer(leafletLayers.vector); leafletLayers.satellite.addTo(leafletMap); }
-        else { leafletMap.removeLayer(leafletLayers.satellite); leafletLayers.vector.addTo(leafletMap); }
-        if (showTravOverlay && leafletOverlays.travOverlay) leafletOverlays.travOverlay.bringToFront();
+      const local = !!localMaps[layer], floor = layer === 'floor';
+      for (const btn of byId('mapLayers').querySelectorAll('button')) {
+        const active = btn.dataset.layer === layer;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active);
       }
-      if (usingAmapSDK && amapInstance) {
+      byId('floorCanvas').hidden = !floor;
+      byId('orthoCanvas').hidden = layer !== 'ortho';
+      byId('mapTools').hidden = !local;
+      byId('labFocus').hidden = !floor;
+      byId('floorLegend').hidden = !floor;
+      byId('groundLegend').hidden = floor;
+      byId('amapWalkBtn').hidden = local;
+      byId('leafletHost').style.display = !local && !usingAmapSDK ? 'block' : 'none';
+      byId('amapHost').style.display = !local && usingAmapSDK ? 'block' : 'none';
+      const badge = byId('amapModeBadge');
+      badge.classList.toggle('sdk', !local && usingAmapSDK);
+      badge.textContent = floor ? '3F · 5 cm · ENU' : local ? '园区正射 · GCJ-02'
+        : usingAmapSDK ? 'AMAP JS API v2.0' : '高德 · GCJ-02';
+      hint(floor ? '点击浅绿色通行区规划，滚轮缩放，拖动平移。' : '点击路面设点。绿色可通行，琥珀色为台阶，红色禁行。');
+      if (local) return paintMap();
+      if (usingAmapSDK) {
+        amapInstance.resize?.();
         amapInstance.setLayers(layer === 'satellite'
           ? [amapLayers.sat, amapLayers.road, amapOverlays.travLayer]
           : [AMap.createDefaultLayer(), amapOverlays.travLayer]);
+        return;
+      }
+      const key = byId('amapKeyInput').value.trim();
+      if (key && !byId('amap-sdk-script')) loadAmapSDK(key, byId('amapSecInput').value.trim());
+      try {
+        await ensureLeaflet();
+        if (currentLayer !== layer || usingAmapSDK) return;
+        if (!leafletMap) initLeafletAmap();
+        leafletMap.invalidateSize();
+        leafletMap.removeLayer(leafletLayers[layer === 'satellite' ? 'vector' : 'satellite']);
+        leafletLayers[layer].addTo(leafletMap);
+        if (showTravOverlay) leafletOverlays.travOverlay.addTo(leafletMap).bringToFront();
+        renderRouteOnMaps();
+        updateRobotVisuals();
+      } catch (err) {
+        leafletReady = null;
+        if (currentLayer === layer && !usingAmapSDK) {
+          setAmapLayer('ortho');
+          hint('在线地图加载失败，已切回园区正射。');
+        }
       }
     };
 
@@ -2452,16 +2339,36 @@
       button.setAttribute('aria-pressed', String(manualCutaway));
     };
 
+    function roomCamera() {
+      return ['indoor_lab','indoor_corridor','lift_hall','indoor_lobby'].includes(cameraMode)
+        ? manifest.cameras[cameraMode] : null;
+    }
+
+    function roomFov(room) {
+      return THREE.MathUtils.radToDeg(2 * Math.atan(18 / (room.lens_mm * Math.max(1,camera.aspect))));
+    }
+
     window.setCameraMode = mode => {
-      cameraMode = mode;
+      if (!renderer) return;
+      cameraMode = mode || 'orbit';
+      mode = cameraMode;
+      const room = roomCamera();
+      byId('roomView').value = room ? mode : '';
+      byId('roomView').classList.toggle('active', !!room);
       const map = { orbit: 'camOrbit', research: 'camResearch', follow: 'camFollow', fpv: 'camFpv', top: 'camTop' };
       for (const [key, id] of Object.entries(map)) document.getElementById(id).classList.toggle('active', mode === key);
       const fpv = mode === 'fpv';
       document.getElementById('driveFpv').setAttribute('aria-pressed', String(fpv));
       document.getElementById('cutawayBtn').disabled = fpv;
       controls.enabled = !fpv;
-      camera.fov = fpv ? 62 : 45;
-      camera.near = fpv ? 0.08 : 0.3;
+      camera.fov = room ? roomFov(room) : fpv ? 62 : 45;
+      camera.near = room ? .05 : fpv ? 0.08 : 0.3;
+      controls.maxPolarAngle = Math.PI * (room ? .55 : .492);
+      if (room) {
+        const [x,y,z] = room.eye, [a,b,c] = room.target;
+        camera.position.set(x,z,-y);
+        controls.target.set(a,c,-b);
+      }
       camera.updateProjectionMatrix();
       if (mode === 'top') { camera.position.set(-12, 310, -53); controls.target.set(-12, 0, -53); }
       else if (mode === 'research') { camera.position.set(4, 10, -24); controls.target.set(36, 6, -46); }
@@ -2489,13 +2396,66 @@
       const sec = document.getElementById('amapSecInput').value.trim();
       if (!key) { alert('请填写高德 Web JS API Key'); return; }
       localStorage.setItem('twin_amap_key', key); localStorage.setItem('twin_amap_sec', sec);
-      closeModal('amapModal'); loadAmapSDK(key, sec);
+      closeModal('amapModal'); loadAmapSDK(key, sec); setAmapLayer('vector');
     };
     window.clearAmapKey = () => { localStorage.removeItem('twin_amap_key'); localStorage.removeItem('twin_amap_sec'); location.reload(); };
+
+    let bridge = null, frameTimer, projection;
+    const pip = byId('livePip'), frame = byId('liveFrame');
+    function refreshFrame() {
+      clearTimeout(frameTimer);
+      if (!bridge || !wsConnected || !pip.open || document.hidden) {
+        frame.hidden = true;
+        frame.removeAttribute('src');
+        return;
+      }
+      frame.src = bridge.image + '?t=' + Date.now();
+    }
+    function nextFrame(event) {
+      if (!bridge || !pip.open || !frame.hasAttribute('src')) return;
+      frame.hidden = event.type !== 'load';
+      clearTimeout(frameTimer);
+      frameTimer = setTimeout(refreshFrame, frame.hidden ? 1800 : 350);
+    }
+    frame.onload = frame.onerror = nextFrame;
+    pip.ontoggle = refreshFrame;
+    document.addEventListener('visibilitychange', refreshFrame);
+
+    // Serialize goal writes so fast successive clicks cannot reverse the destination.
+    let goalQueue = Promise.resolve();
+    function submitGoal({x,y,z}, note) {
+      if (!wsConnected || !bridge?.goal || drive.local) return;
+      const current = bridge;
+      goalQueue = goalQueue.then(async () => {
+        if (bridge !== current) return;
+        try {
+          const res = await fetch(current.goal, {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({x,y,z}), signal:AbortSignal.timeout(6000)
+          });
+          if (!res.ok || !(await res.json()).ok) throw Error();
+          if (bridge === current) hint(note + ' · TAP 已接收终点');
+        } catch {
+          if (bridge === current) hint('TAP 未确认终点，请检查服务与页面来源。');
+        }
+      });
+    }
+
+    window.bridgePreset = port => {
+      byId('wsUrlInput').value = `ws://127.0.0.1:${port}/go2_odom`;
+      connectWS();
+    };
 
     function receiveWS(msg) {
       // A local takeover (including STOP) outranks the stream until exit.
       if (drive.local || !msg || typeof msg !== 'object') return;
+      if (Array.isArray(msg)) {
+        if (msg[0] === 'O') msg = projection.project(msg);
+        else if (msg.length === 4) {
+          const [x,y,z,yaw] = msg;
+          msg = {x,y,z,yaw};
+        } else return;
+      }
       if (msg.cmd === 'vel') {
         if (!document.hidden && !document.querySelector('.modal-backdrop.open')) {
           setVelocity(msg.vx, msg.vy, msg.vyaw, false);
@@ -2503,20 +2463,24 @@
         return;
       }
       let { x, y, z, yaw = realPose.yaw } = msg;
-      if (Number.isFinite(msg.lng) && Number.isFinite(msg.lat)) [x, y] = gcjToEnu(msg.lng, msg.lat);
+      if (x === undefined && y === undefined && Number.isFinite(msg.lng) && Number.isFinite(msg.lat)) [x, y] = gcjToEnu(msg.lng, msg.lat);
       finiteArgs(x, y, yaw);
       if (z === undefined) z = groundHeight(x, y, realPose.z);
       finiteArgs(z);
       realPose = { x, y, z, yaw };
       offRoute = true;
       if (drive.manual) syncDrivePose();
-      else { appendTrail(); updateRobotVisuals('5G LIVE'); }
+      else { twinPose = {...realPose}; appendTrail(); updateRobotVisuals('5G LIVE'); }
     }
 
     function endWS() {
       if (drive.manual && !drive.local) setMode('auto');
       wsConnected = false;
-      ws = null;
+      ws = bridge = projection = null;
+      pip.hidden = true;
+      refreshFrame();
+      byId('wsStatus').textContent = '已断开';
+      byId('wsBtn').textContent = '📡 Go2 实时桥接';
       updateDriveTag();
       document.getElementById('wsBtn').classList.remove('active');
     }
@@ -2524,13 +2488,28 @@
       const url = document.getElementById('wsUrlInput').value.trim();
       if (!url) return;
       try {
+        const endpoint = new URL(url);
         const socket = new WebSocket(url);
         if (ws) { ws.close(); endWS(); }
         setMode('auto');
+        playing = false;
+        byId('playBtn').textContent = '▶ 开始运行';
         ws = socket;
+        byId('wsStatus').textContent = '连接中…';
+        projection = new Projection(labAnchor(manifest.navigation));
+        if (['127.0.0.1','localhost'].includes(endpoint.hostname) && endpoint.pathname === '/go2_odom') {
+          const http = (endpoint.protocol === 'wss:' ? 'https://' : 'http://') + endpoint.host;
+          if (endpoint.port === '8780') bridge = {name:'TAP', goal:http+'/api/goal', image:http+'/api/latest.jpg'};
+          if (endpoint.port === '8765') bridge = {name:'TwinBridge', image:http+'/api/front.jpg'};
+        }
         socket.onopen = () => {
           if (ws !== socket) return;
           wsConnected = true;
+          clearTrail();
+          pip.hidden = !bridge;
+          refreshFrame();
+          byId('wsBtn').textContent = '● ' + (bridge?.name || 'Go2') + (bridge?.goal ? ' · 点击下发终点' : ' · 实时');
+          byId('wsStatus').textContent = '已连接 ' + endpoint.host;
           updateDriveTag();
           document.getElementById('wsBtn').classList.add('active');
           closeModal('wsModal');
@@ -2540,7 +2519,13 @@
           try { receiveWS(JSON.parse(ev.data)); }
           catch (err) { console.warn('Invalid Go2 message', err.message); }
         };
-        socket.onclose = () => { if (ws === socket) endWS(); };
+        socket.onclose = () => {
+          if (ws !== socket) return;
+          const status = wsConnected ? '里程计连接已关闭' : '连接失败，请检查本地服务、页面来源和浏览器权限。';
+          endWS();
+          byId('wsStatus').textContent = status;
+          hint(status);
+        };
       } catch (e) { alert('WebSocket 连接失败：' + e.message); }
     };
     window.disconnectWS = () => { ws?.close(); endWS(); closeModal('wsModal'); };
@@ -2548,7 +2533,12 @@
     window.exportRouteGeoJSON = () => {
       const payload = {
         site: manifest.site,
-        traversability_verified: true,
+        simulationOnly: true,
+        traversability_verified: activePathPoints.slice(1).every((b, i) => {
+          const a = activePathPoints[i];
+          if (Math.max(a.z,b.z) <= .85) return campusGrid.visible(a,b);
+          return Math.min(a.z,b.z) > 4.5 && floorGrid.visible(a,b);
+        }),
         allow_stairs: allowStairs,
         total_length_m: Number(totalMeters.toFixed(2)),
         waypoints: activePathPoints.map(p => {
@@ -2563,7 +2553,10 @@
       a.click();
     };
 
-    boot();
+    boot().catch(error => {
+      console.error(error);
+      hint('控制台初始化失败，请检查静态资源和 WebGL 2 支持。');
+    });
   </script>
 </body>
 </html>

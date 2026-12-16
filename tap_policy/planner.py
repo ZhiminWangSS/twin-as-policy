@@ -1,4 +1,4 @@
-"""Ground BVH routing, multi-level manifest routing, and bounded body steps."""
+"""Two-level raster routing, manifest transfers, and bounded body steps."""
 import heapq
 import math
 
@@ -9,26 +9,29 @@ class NoRoute(ValueError):
     pass
 
 
-class Planner:
-    def __init__(self, world, allow_stairs=False):
-        self.world = world
+class GridRouter:
+    """Eight-neighbour A* and exact string pulling in either raster frame."""
+    def __init__(self, layer, allow_stairs=False, indoor=False):
+        self.world = layer
+        self.indoor = indoor
         self.allow_stairs = allow_stairs
-        self.grid = world.effective_grid()
-        self.adj = {name: {} for name in world.nodes}
-        for edge in world.navigation["edges"]:
-            if edge["mode"] == "stair" and not allow_stairs:
-                continue
-            a, b = edge["start"], edge["end"]
-            # Treat surveyed links as reversible, including the lift.
-            self.adj[a][b] = self.adj[b][a] = edge["length_m"]
+        self.grid = layer.grid if indoor else layer.effective_grid()
 
     def walkable(self, i, j):
         w = self.world
-        return w.inside(i, j) and self.grid[j * w.width + i] <= int(self.allow_stairs)
+        if not w.inside(i, j):
+            return False
+        value = self.grid[j * w.width + i]
+        # 0 unsupported, 1 structure, 2 furniture, 3 clearance band.
+        return value >= 4 if self.indoor else value <= int(self.allow_stairs)
 
     def snap(self, point):
         w = self.world
         x, y, z = point
+        if self.indoor:
+            if not self.walkable(*w.cell(x, y)):
+                raise NoRoute("3F point outside walkable area or within 45 cm clearance")
+            return tuple(point)
         w.require_inside(x, y)
         i, j = w.cell(x, y)
         if self.walkable(i, j):
@@ -56,12 +59,14 @@ class Planner:
         u, v = w.cell(*b[:2])
         if not self.walkable(i, j) or not self.walkable(u, v):
             return False
+        if self.indoor:
+            a, b = w.local(*a[:2]), w.local(*b[:2])
         dx, dy = b[0] - a[0], b[1] - a[1]
         sx, sy = (1 if dx > 0 else -1), (1 if dy > 0 else -1)
         while (i, j) != (u, v):
             tx = ((w.min_e + (i + (sx > 0)) * w.res - a[0]) / dx if i != u else math.inf)
             ty = ((w.min_n + (j + (sy > 0)) * w.res - a[1]) / dy if j != v else math.inf)
-            if math.isclose(tx, ty, abs_tol=1e-12):
+            if math.isclose(tx, ty, rel_tol=0, abs_tol=1e-9):
                 if not self.walkable(i+sx, j) or not self.walkable(i, j+sy):
                     return False
                 i, j = i+sx, j+sy
@@ -74,32 +79,55 @@ class Planner:
         return True
 
     def _astar(self, start, goal):
-        queue = [(0, 0, start)]
-        costs, parent = {start: 0}, {}
+        # Add a blocked border so all eight offsets (including the corner
+        # checks) stay in bounds without allocating coordinate pairs per move.
+        w = self.world
+        stride = w.width + 2
+        size = stride * (w.height + 2)
+        cells = bytearray([2]) * size
+        for j in range(w.height):
+            offset = (j+1)*stride + 1
+            cells[offset:offset+w.width] = self.grid[j*w.width:(j+1)*w.width]
+        if self.indoor:
+            weights = [0]*4 + [1 + .016*(16-i) for i in range(4, 17)]
+        else:
+            weights = [1, 2.6 if self.allow_stairs else 0, 0]
+        root = (start[1]+1)*stride + start[0]+1
+        dest = (goal[1]+1)*stride + goal[0]+1
+        queue = [(0, 0, root)]
+        costs = [math.inf]*size
+        costs[root] = 0
+        parent = {}
+        diagonal = math.sqrt(2)
+        steps = [(dx, dy*stride, diagonal if dx and dy else 1)
+                 for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
         while queue:
             _, g, cell = heapq.heappop(queue)
             if g != costs[cell]:
                 continue
-            if cell == goal:
-                path = [cell]
-                while cell != start:
+            if cell == dest:
+                path = []
+                while cell != root:
+                    row, col = divmod(cell, stride)
+                    path.append((col-1, row-1))
                     cell = parent[cell]
-                    path.append(cell)
-                return path[::-1]
-            i, j = cell
-            for di, dj in ((1,0), (-1,0), (0,1), (0,-1), (1,1), (1,-1), (-1,1), (-1,-1)):
-                nxt = i+di, j+dj
-                if not self.walkable(*nxt):
+                return [start] + path[::-1]
+            for dx, dy, length in steps:
+                nxt = cell + dx + dy
+                weight = weights[cells[nxt]]
+                if not weight or g + length*weight >= costs[nxt]:
                     continue
-                if di and dj and not (self.walkable(i+di, j) and self.walkable(i, j+dj)):
+                if dx and dy and not (weights[cells[cell+dx]] and weights[cells[cell+dy]]):
                     continue
-                cost = g + math.hypot(di, dj)
-                if cost < costs.get(nxt, math.inf):
-                    costs[nxt], parent[nxt] = cost, cell
-                    heapq.heappush(queue, (cost + math.dist(nxt, goal), cost, nxt))
-        raise NoRoute("no traversable ground route")
+                cost = g + length*weight
+                costs[nxt], parent[nxt] = cost, cell
+                row, col = divmod(nxt, stride)
+                x, y = abs(col-1-goal[0]), abs(row-1-goal[1])
+                estimate = max(x,y) + (diagonal-1)*min(x,y)
+                heapq.heappush(queue, (cost + estimate, cost, nxt))
+        raise NoRoute("no traversable grid route")
 
-    def _ground(self, start, goal):
+    def route(self, start, goal):
         w = self.world
         a, b = self.snap(start), self.snap(goal)
         if self.visible(a, b):
@@ -117,6 +145,29 @@ class Planner:
             out.append(raw[j])
             i = j
         return out
+
+
+class Planner(GridRouter):
+    def __init__(self, world, allow_stairs=False):
+        super().__init__(world, allow_stairs)
+        self.indoor_router = GridRouter(world.floor, indoor=True)
+        self.adj = {name: {} for name in world.nodes}
+        for edge in world.navigation["edges"]:
+            if edge["mode"] == "stair" and not allow_stairs:
+                continue
+            a, b = edge["start"], edge["end"]
+            # Treat surveyed links as reversible, including the lift.
+            self.adj[a][b] = self.adj[b][a] = edge["length_m"]
+
+    def visible(self, a, b):
+        if len(a) >= 3 and len(b) >= 3 and min(a[2], b[2]) > 4.5:
+            return self.indoor_router.visible(a, b)
+        return super().visible(a, b)
+
+    def snap(self, point):
+        if point[2] > 4.5:
+            return self.indoor_router.snap(point)
+        return super().snap(point)
 
     def _unpatched(self, a, b):
         dx, dy = b[0]-a[0], b[1]-a[1]
@@ -169,10 +220,9 @@ class Planner:
         raise NoRoute("no waypoint route")
 
     def verified_segment(self, start, end):
-        if max(start[2], end[2]) <= .85:
+        if min(start[2], end[2]) > 4.5 or max(start[2], end[2]) <= .85:
             return self.visible(start, end)
-        # Upstairs the BVH is for the floor below. Only follow a surveyed
-        # segment, including a partial segment when replanning mid-stride.
+        # Between levels, accept only manifest links or their remaining portions.
         for name, neighbours in self.adj.items():
             a = self.world.nodes[name]
             for other in neighbours:
@@ -188,9 +238,46 @@ class Planner:
         b = goal.xyz if isinstance(goal, Pose) else tuple(goal)
         for p in (a, b):
             self.world.require_inside(*p[:2])
-        if max(a[2], b[2]) > .85:
-            return self._graph(a, self.snap(b) if b[2] <= .85 else b)
-        return self._ground(a, b)
+        if min(a[2], b[2]) > 4.5:
+            return self.indoor_router.route(a, b)
+        if max(a[2], b[2]) <= .85:
+            return self.route(a, b)
+        if min(a[2], b[2]) <= .85 and max(a[2], b[2]) > 4.5:
+            # Plan in one direction to make reverse handoffs identical.
+            return self._transfer(a, b) if a[2] > 4.5 else self._transfer(b, a)[::-1]
+        return self._graph(a, b)
+
+    def _transfer(self, upper, lower):
+        nodes = self.world.nodes
+        lower = self.snap(lower)
+        # The cabin and stair foot are on disconnected 1 m floor islands.
+        # Try the landing first, then bridge just the missing lobby link via
+        # manifest edges. The policy still checks every step against the BVH.
+        options = [("cab 3", "cab 1", "mat")]
+        if self.allow_stairs:
+            options.append(("stair top", "stair foot", "lobby"))
+        paths = []
+        for top, bottom, exit_node in options:
+            try:
+                lead = self.indoor_router.route(upper, nodes[top])
+            except NoRoute:
+                continue
+            for portal in (bottom, exit_node):
+                try:
+                    if self.snap(nodes[portal]) != nodes[portal]:
+                        continue
+                    tail = self.route(nodes[portal], lower)
+                    middle = self._graph(nodes[top], nodes[portal])
+                    if nodes[bottom] not in middle:
+                        continue
+                except NoRoute:
+                    continue
+                path = lead[:-1] + middle + tail[1:]
+                paths.append([p for i, p in enumerate(path) if not i or p != path[i-1]])
+                break
+        if not paths:
+            raise NoRoute("no connected 3F transfer")
+        return min(paths, key=lambda path: sum(math.dist(a,b) for a,b in zip(path, path[1:])))
 
 
 def next_action(current_pose, path_enu, max_step_m=2.5, max_yaw_rad=.75, goal_tol_m=.85):

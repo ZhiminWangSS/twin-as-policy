@@ -1,5 +1,6 @@
 """Read-only campus assets and the mutable state of one robot."""
 import base64
+import hashlib
 import json
 import math
 from collections import deque
@@ -8,6 +9,49 @@ from pathlib import Path
 from .protocol import ObstaclePatch, OdomSample, Pose, wrap
 
 CAMPUS = Path(__file__).resolve().parents[1] / "blender_tsinghua_harbor"
+
+
+class FloorGrid:
+    """TwinBridge V2 raster. All public point arguments are campus ENU metres."""
+    def __init__(self, root):
+        raw = (root / "navigation.json").read_bytes()
+        # Pinned by TwinBridge/web/official.js. The clearance mask and pose
+        # transform are only valid for this version of the simulation model.
+        if hashlib.sha256(raw).hexdigest() != "32ccfaacf5190040982f69b2c6465b3ba89482877d00b0e42096bfb29439d9f3":
+            raise ValueError("unexpected 3F navigation grid")
+        spec = json.loads(raw)
+        self.width, self.height = spec["width"], spec["height"]
+        self.min_e, self.min_n = spec["origin"]
+        self.res, self.radius = spec["cell"], spec["radius"]
+        t = spec["matrix"]
+        self.e, self.n, self.z = (row[3] for row in t[:3])
+        rotation = math.atan2(t[1][0], t[0][0])
+        self.c, self.s = math.cos(rotation), math.sin(rotation)
+        grid = bytearray()
+        for run in spec["runs"]:
+            count, kind = divmod(run, 32)
+            grid.extend(bytes([kind]) * count)
+        if len(grid) != self.width * self.height or max(grid) > 16:
+            raise ValueError("invalid 3F grid")
+        self.base_grid = bytes(grid)
+        self.grid = grid
+
+    def local(self, e, n):
+        x, y = e - self.e, n - self.n
+        return self.c*x + self.s*y, -self.s*x + self.c*y
+
+    def world(self, x, y):
+        return self.e + self.c*x - self.s*y, self.n + self.s*x + self.c*y
+
+    def cell(self, e, n):
+        x, y = self.local(e, n)
+        return math.floor((x-self.min_e)/self.res), math.floor((y-self.min_n)/self.res)
+
+    def center(self, i, j):
+        return self.world(self.min_e + (i+.5)*self.res, self.min_n + (j+.5)*self.res)
+
+    def inside(self, i, j):
+        return 0 <= i < self.width and 0 <= j < self.height
 
 
 class World:
@@ -31,6 +75,7 @@ class World:
         if len(self.base_grid) != self.width * self.height or max(self.base_grid) > 2:
             raise ValueError("invalid campus grid")
         self._grid = bytearray(self.base_grid)
+        self.floor = FloorGrid(root)
         self.patches = []
         self.W_T_O = None
         self.latest_jpeg = None
@@ -68,19 +113,33 @@ class World:
     def patch_obstacle(self, e, n, radius_m, label="obstacle"):
         p = ObstaclePatch.parse(dict(e=e, n=n, radius_m=radius_m, label=label))
         self.require_inside(e, n)
-        # Block every square touched by the disk, even for sub-cell patches.
-        i0, j0 = self.cell(e - radius_m, n - radius_m)
-        i1, j1 = self.cell(e + radius_m, n + radius_m)
-        half = self.res / 2
-        for j in range(max(0, j0 - 1), min(self.height, j1 + 1)):
-            for i in range(max(0, i0 - 1), min(self.width, i1 + 1)):
-                x, y = self.center(i, j)
-                if math.hypot(max(0, abs(e-x)-half), max(0, abs(n-y)-half)) <= radius_m:
-                    self._grid[j * self.width + i] = 2
+        # Patches have no floor field. Conservatively apply them to both.
+        self._block_disk(self, self._grid, e, n, radius_m)
+        self._block_disk(self.floor, self.floor.grid, e, n, radius_m + self.floor.radius)
         self.patches.append(p)
+
+    @staticmethod
+    def _block_disk(layer, grid, e, n, radius_m):
+        if isinstance(layer, FloorGrid):
+            e, n = layer.local(e, n)
+        # Block every square touched by the disk, even for sub-cell patches.
+        def bounds(coord, origin, count):
+            low = math.floor((coord-radius_m-origin)/layer.res)
+            high = math.floor((coord+radius_m-origin)/layer.res)
+            return range(max(0, low-1), min(count, high+1))
+
+        half = layer.res / 2
+        cols = bounds(e, layer.min_e, layer.width)
+        for j in bounds(n, layer.min_n, layer.height):
+            y = layer.min_n + (j+.5)*layer.res
+            for i in cols:
+                x = layer.min_e + (i+.5)*layer.res
+                if math.hypot(max(0, abs(e-x)-half), max(0, abs(n-y)-half)) <= radius_m:
+                    grid[j * layer.width + i] = 2
 
     def clear_patches(self):
         self._grid[:] = self.base_grid
+        self.floor.grid[:] = self.floor.base_grid
         self.patches.clear()
 
     def update_anchor(self, world_pose: Pose, odom_sample: OdomSample):

@@ -4,14 +4,30 @@
 
 TAP explores zero-shot Real2Sim2Real navigation on Unitree Go2. A camera frame anchors the robot in a digital twin of Shenzhen Tsinghua Information Harbor. Classical planning produces short body-relative steps. Optional FAST-LIO odometry carries the pose forward between visual fixes.
 
-| Layer | Responsibility | Local entry point |
-| --- | --- | --- |
-| [index.html](index.html) and [interactive.html](interactive.html) | Research overview, Amap and 3D twin, route preview and live Go2 marker | Static HTTP on 8000 |
-| [blender_tsinghua_harbor/](blender_tsinghua_harbor/) | Blender reconstruction, calibrated GCJ-02 projection, 124 waypoints, 130 edges, 353 × 353 ground grid at 1 m resolution | Read-only assets |
-| [TwinBridge/](TwinBridge/README.md) | XiaoPeng's read-only FAST-LIO, camera and mapping service, plus a separate Shadow and CasADi MPC operator | 8765 and 8766 |
-| [tap_policy/](tap_policy/) | Single-robot session, visual anchors, grid and graph planning, REST, pose WebSocket and standalone edge client | 8780 |
+## Shared maps and console
 
-Run commands from the repository root unless a block changes directories. TAP reads the campus JSON files directly and keeps patches in memory. TwinBridge setup checks asset hashes. Keep generated edits and experiments outside both source directories.
+Use [interactive.html](interactive.html) for planning, simulation and live viewing. The [GitHub Pages console](https://zhiminwangss.github.io/twin-as-policy/interactive.html) runs without a local service. For offline use, serve the checkout from a local static HTTP server. The default orthophoto, floor plan, Three.js r170, Draco decoder and GLB are included. Only the two Amap modes need internet access.
+
+The [canonical campus pack](blender_tsinghua_harbor/) contains both maps, [the GLB](blender_tsinghua_harbor/tsinghua_info_harbor_web.glb) and [the manifest](blender_tsinghua_harbor/campus_manifest.json). The manifest defines ENU metres, GCJ-02 calibration, camera poses and floor connections.
+
+| Map mode | Data and interaction |
+| --- | --- |
+| 3F 平面 | [navigation.json](blender_tsinghua_harbor/navigation.json), a rotated 780 × 1200 raster at 5 cm. Click light green cells. Walls, furniture, unsupported areas and the 45 cm clearance band are excluded. |
+| 园区正射 | [render_ortho_amap.png](blender_tsinghua_harbor/render_ortho_amap.png) spans the manifest's 352.96 m crop. [traversability_grid.json](blender_tsinghua_harbor/traversability_grid.json) covers 353 × 353 cells at 1 m. |
+| 高德卫星 | GCJ-02 satellite tiles with RoadNet and an optional ground traversability overlay. |
+| 高德矢量 | Vector tiles with the same projection and planner. Configure a Web JS key and security code to enable AMap JS API v2.0 and walking comparisons. |
+
+Choose **设起点**, click a walkable point and then click a destination. Switch maps between clicks to cross floors. Use **室内机位** for the desks, corridor, lift hall or 1F lobby. **手动驾驶** supports WASD, Q/E, the D-pad and `window.TwinTeleop`. Manual controls operate the local model. The live camera panel pauses image requests when collapsed.
+
+| Service | Role |
+| --- | --- |
+| [TAP Server](tap_policy/) on 8780 | The console subscribes to `/go2_odom`, displays `/api/latest.jpg` and posts the current destination to `/api/goal` after each successful start or goal pick. The selected start changes the preview. TAP uses the localized robot pose for execution. |
+| [TwinBridge](TwinBridge/README.md) on 8765 | Read-only `/go2_odom` and `/api/front.jpg`. Use its local page for registration, scans and synthetic replay. |
+| [Local operator console](http://127.0.0.1:8766/?mode=shadow) on 8766 | Isolated Shadow rehearsal, LiDAR point clouds and site-only ClientLease/MPC controls. The public simulation map is separate from the private V2 registration data required by hardware. |
+
+Both web pages import [the same projection and routing code](TwinBridge/web/campus-routing.js). Shadow and the public planners share [the raster search](TwinBridge/web/raster.js) and [3F grid transform](TwinBridge/web/floor-grid.js). TAP reads the pack directly. TwinBridge links the 3F file and verifies the six pinned hashes during setup. Run `node TwinBridge/scripts/setup.mjs --maps-only` to prepare the other five web copies and synthetic replay without npm dependencies. Do not edit generated copies.
+
+Run commands from the repository root unless a block changes directories.
 
 ## Quickstart for researchers
 
@@ -41,7 +57,7 @@ python3 -m tap_policy.server --host 127.0.0.1 --port 8780 --reloc mock
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the local console](http://127.0.0.1:8000/interactive.html), open the Go2 WebSocket dialog, and connect to `ws://127.0.0.1:8780/go2_odom`. Release local keyboard control so the live stream can update the marker. Then run this against the fresh server.
+Open [the local console](http://127.0.0.1:8000/interactive.html) and select **Go2 实时桥接 → TAP Server (:8780)**. Release local keyboard control so the live stream can update the marker. Then run this against the fresh server.
 
 ```sh
 python3 -m tap_policy.mock_go2_loop --server http://127.0.0.1:8780 --steps 8 --interval 1
@@ -81,7 +97,9 @@ cd TwinBridge
 GO2_SSH=yxgn-go2 npm start
 ```
 
-Keep the local TwinBridge console connected to its live `/go2_odom` stream. The bridge starts camera acquisition for local WebSocket subscribers. Wait for a fresh frame before requesting `/api/front.jpg`. A 503 indicates that the live input is unavailable. TwinBridge only accepts trusted origins for its own WebSocket. Use its own console for direct 8765 viewing and the root console for TAP on 8780.
+Select **Go2 实时桥接 → TwinBridge (:8765)** in the root console. A live subscription starts camera acquisition. A 503 indicates that no fresh frame is available. For a synthetic run, enter `ws://127.0.0.1:8765/replay` in the custom endpoint field. Replay has no camera.
+
+Both services allow the root console at `http://127.0.0.1:8000` and `http://localhost:8000`. To allow the project Pages origin, explicitly start the selected service with `python3 -m tap_policy.server --pages` or `npm start -- --pages` inside TwinBridge. This grants `https://zhiminwangss.github.io` access to the selected camera, plus goal submission for TAP. Browsers may also require local network permission. Use the local console when a browser blocks Pages access to loopback. Keep both services bound to loopback.
 
 With the TAP service also running on this host, post a goal and try a read-only pass.
 
@@ -123,4 +141,6 @@ ENU uses east, north and up in metres. Yaw is in radians, positive counterclockw
 
 The [wire types](tap_policy/protocol.py) define `move_to`, `arrived` and `stop` responses. Each includes `dx`, `dy`, `dtheta`, `step_m`, `reason`, `mode`, `twin_pose`, `gcj02`, `remaining_m`, `relocalized`, `reloc_confidence` and `path_preview_enu` (arrays of XYZ triples). A blocked ground click snaps to the nearest walkable cell. The path preview shows the selected endpoint.
 
-Ground routing uses 8-neighbour A* with corner checks and line-of-sight simplification. Cell 0 is open, 1 requires `--allow-stairs`, and 2 is blocked. A blocked robot position stops the policy. Upper-floor and cross-floor routes use the weighted waypoint graph with reversible links. The BVH grid covers ground level only. Some graph links, including `mat` to `fork`, cross blocked ground cells. A graph preview can include these links, but the policy stops before commanding a conflicting segment. Upstairs it checks the next segment against the manifest edges. A lift change requires handoff and a fresh pose on the other floor. The campus model and its clearance estimates are research approximations. Verify indoor geometry, stairs, dynamic obstacles and the execution environment separately before field use.
+Both grids use 8-neighbour A* with no diagonal corner cutting and line-of-sight string pulling. Ground cell 0 is open, 1 requires `--allow-stairs` and 2 is blocked. At both endpoints above 4.5 m, TAP transforms ENU into 3F local metres and accepts only codes 4–16. The grid already includes the 45 cm clearance. Indoor goals keep their exact coordinates and use a 5 cm arrival tolerance. Patches have no floor field, so they apply to both rasters and include robot clearance on 3F.
+
+Cross-floor previews join the 3F and ground searches via the manifest lift or permitted stairs. The 1 m raster does not connect the cabin and stair foot to the exterior. When necessary the preview follows the lobby links to `mat` or `lobby`. The policy stops before unverified ground segments such as `mat` to `fork`. Lift changes require operator handoff and a fresh pose. The staircase toggle affects the browser preview. Configure TAP separately with `--allow-stairs`. The 3F asset is marked `simulationOnly`. Resolution describes model sampling, not measured localization accuracy or hardware clearance.

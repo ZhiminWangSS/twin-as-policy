@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {CAMPUS,NAV,REVISION,REFERENCE,verifyMap,checkProjection} from './official.js';
 import {drawOfficialFloor} from './floor-map.js';
+import {campusRouting} from './campus-routing.js';
 import {FloorGrid} from './floor-grid.js';
 import {drawFloor,floorFrame} from './lab.js';
 import {createScan} from './scan.js';
@@ -20,12 +21,12 @@ import {nearestRoute} from './distance.js';
     ===================================================================== */
     let manifest = null;
     let travMeta = null;
-    let travGrid = null; // Uint8Array(W*H): 0=walkable, 1=stairs/curb, 2=non-traversable
     let showTravOverlay = false;
     let allowStairs = false;
 
     let waypoints = {};
-    let adj = {};
+    let enuToGcj, gcjToEnu, getTravGcjBounds, enuToGrid, getTravCell,
+      isCellPassable, waypoint, computeGraphShortestPath, planAnyPointToAnyPoint;
     let activePathPoints = [];
 
     let pickMode = 'pan';
@@ -46,7 +47,7 @@ import {nearestRoute} from './distance.js';
     const localTime=t=>new Date(t*1000).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
     const operator=location.origin==='http://127.0.0.1:8766'&&new URLSearchParams(location.search).get('mode')==='operator';
     const asset=operator?'fusion/campus.glb':CAMPUS;
-    let floorSpec;
+    let floorSpec, floorGrid;
     async function sha(bytes){
       const hash=await crypto.subtle.digest('SHA-256',bytes);
       return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
@@ -140,35 +141,6 @@ import {nearestRoute} from './distance.js';
 
 
     /* Exact Web Mercator GCJ-02 <-> Twin ENU Transform */
-    function enuToGcj(e, n) {
-      const f = manifest.frame;
-      const cal = f.calibration;
-      const [u0, v0] = f.origin_pixel_z18;
-      const mpp = cal.meters_per_pixel;
-      const u = u0 + e / mpp;
-      const v = v0 - n / mpp;
-      const tileX = cal.tile_x_range[0] + u / 256.0;
-      const tileY = cal.tile_y_range[0] + v / 256.0;
-      const nTiles = Math.pow(2, cal.zoom);
-      const lng = (tileX / nTiles) * 360.0 - 180.0;
-      const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * tileY) / nTiles))) * 180.0) / Math.PI;
-      return [lng, lat];
-    }
-
-    function gcjToEnu(lng, lat) {
-      const f = manifest.frame;
-      const cal = f.calibration;
-      const [u0, v0] = f.origin_pixel_z18;
-      const mpp = cal.meters_per_pixel;
-      const nTiles = Math.pow(2, cal.zoom);
-      const tileX = ((lng + 180.0) / 360.0) * nTiles;
-      const latRad = (lat * Math.PI) / 180.0;
-      const tileY = ((1.0 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2.0) * nTiles;
-      const u = (tileX - cal.tile_x_range[0]) * 256.0;
-      const v = (tileY - cal.tile_y_range[0]) * 256.0;
-      return [(u - u0) * mpp, (v0 - v) * mpp];
-    }
-
     /* =====================================================================
        2. Boot: Load campus_manifest.json + Real 3D traversability_grid.json
     ===================================================================== */
@@ -180,24 +152,11 @@ import {nearestRoute} from './distance.js';
       manifest = await mResp.json();
       travMeta = await tResp.json();
 
-      // Decode base64 uint8 traversability grid (353 x 353 @ 1.0m)
-      const bin = atob(travMeta.data_b64);
-      travGrid = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) travGrid[i] = bin.charCodeAt(i);
-
       waypoints = manifest.navigation.waypoints_m;
-      Object.keys(waypoints).forEach(k => adj[k] = []);
-      for (const e of manifest.navigation.edges) {
-        if (!adj[e.start]) adj[e.start] = [];
-        if (!adj[e.end]) adj[e.end] = [];
-        adj[e.start].push({ to: e.end, len: e.length_m, mode: e.mode });
-        if (!adj[e.end].some(x => x.to === e.start)) {
-          adj[e.end].push({ to: e.start, len: e.length_m, mode: e.mode });
-        }
-      }
-
-
       await loadCampus();
+      if (!operator) floorGrid = new FloorGrid(floorSpec, floorSpec.glb);
+      ({ enuToGcj, gcjToEnu, getTravGcjBounds, enuToGrid, getTravCell,
+      isCellPassable, waypoint, computeGraphShortestPath, planAnyPointToAnyPoint } = campusRouting(manifest, travMeta, floorGrid, () => allowStairs));
       initLeafletAmap();
       let glOK=true;
       try {await initThreeHighResTwin();}catch(e){
@@ -207,29 +166,6 @@ import {nearestRoute} from './distance.js';
       }
       await initBridge(glOK);
     }
-    function enuToGrid(e, n) {
-      return [
-        Math.floor((e - travMeta.min_e) / travMeta.resolution_m),
-        Math.floor((n - travMeta.min_n) / travMeta.resolution_m)
-      ];
-    }
-
-    function gridToEnu(gx, gy) {
-      return [
-        travMeta.min_e + (gx + 0.5) * travMeta.resolution_m,
-        travMeta.min_n + (gy + 0.5) * travMeta.resolution_m
-      ];
-    }
-
-    function getTravCell(gx, gy) {
-      if (gx < 0 || gx >= travMeta.width || gy < 0 || gy >= travMeta.height) return 2;
-      return travGrid[gy * travMeta.width + gx];
-    }
-
-    function isCellPassable(val) {
-      return val === 0 || (allowStairs && val === 1);
-    }
-
     function getSurfaceLabel(e, n, z) {
       if (e<travMeta.min_e||n<travMeta.min_n||e>=travMeta.max_e||n>=travMeta.max_n) return '超出模型范围';
       if (z > 7) return '模型 · 3F';
@@ -239,229 +175,6 @@ import {nearestRoute} from './distance.js';
       if (v === 0) return '模型 · 路面';
       if (v === 1) return allowStairs ? '⚠ 台阶/坡道 (允许)' : '⚠ 台阶/道牙 (禁行)';
       return '✕ 建筑/绿化/障碍';
-    }
-
-    function snapToNearestWalkable(e, n) {
-      const [gx0, gy0] = enuToGrid(e, n);
-      if (isCellPassable(getTravCell(gx0, gy0))) {
-        return { e, n, snapped: false, distM: 0, origVal: getTravCell(gx0, gy0) };
-      }
-      const origVal = getTravCell(gx0, gy0);
-      let best = null, bestD2 = Infinity;
-      for (let r = 1; r <= 35; r++) {
-        for (let dy = -r; dy <= r; dy++) {
-          for (let dx = -r; dx <= r; dx++) {
-            if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
-            const nx = gx0 + dx, ny = gy0 + dy;
-            if (isCellPassable(getTravCell(nx, ny))) {
-              const d2 = dx * dx + dy * dy;
-              if (d2 < bestD2) { bestD2 = d2; best = [nx, ny]; }
-            }
-          }
-        }
-        if (best) break;
-      }
-      if (!best) return { e, n, snapped: false, distM: 0, origVal };
-      const [se, sn] = gridToEnu(best[0], best[1]);
-      return { e: se, n: sn, snapped: true, distM: Math.hypot(se - e, sn - n), origVal };
-    }
-
-    function isLinePassable(x1, y1, x2, y2) {
-      const dist = Math.hypot(x2 - x1, y2 - y1);
-      const steps = Math.max(2, Math.ceil(dist / 0.45));
-      for (let i = 1; i < steps; i++) {
-        const t = i / steps;
-        const [gx, gy] = enuToGrid(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
-        if (!isCellPassable(getTravCell(gx, gy))) return false;
-      }
-      return true;
-    }
-
-    function planTraversabilityAStar(x1, y1, x2, y2, zVal = 0) {
-      if (!isCellPassable(getTravCell(...enuToGrid(x1,y1))) || !isCellPassable(getTravCell(...enuToGrid(x2,y2)))) return [];
-      if (isLinePassable(x1, y1, x2, y2)) {
-        return [{ x: x1, y: y1, z: zVal, node: 'start' }, { x: x2, y: y2, z: zVal, node: 'goal' }];
-      }
-      const W = travMeta.width, H = travMeta.height;
-      const sSnap = snapToNearestWalkable(x1, y1);
-      const gSnap = snapToNearestWalkable(x2, y2);
-      const [sx, sy] = enuToGrid(sSnap.e, sSnap.n);
-      const [ex, ey] = enuToGrid(gSnap.e, gSnap.n);
-      if (sx < 0 || sx >= W || sy < 0 || sy >= H || ex < 0 || ex >= W || ey < 0 || ey >= H) return [];
-
-      const startId = sy * W + sx;
-      const endId = ey * W + ex;
-      const gScore = new Float32Array(W * H).fill(Infinity);
-      const cameFrom = new Int32Array(W * H).fill(-1);
-      const closed = new Uint8Array(W * H);
-
-      const heapN = [startId], heapF = [Math.hypot(ex - sx, ey - sy)];
-      gScore[startId] = 0;
-
-      const push = (id, f) => {
-        heapN.push(id); heapF.push(f);
-        let i = heapN.length - 1;
-        while (i > 0) {
-          const p = (i - 1) >> 1;
-          if (heapF[p] <= heapF[i]) break;
-          [heapN[p], heapN[i]] = [heapN[i], heapN[p]];
-          [heapF[p], heapF[i]] = [heapF[i], heapF[p]];
-          i = p;
-        }
-      };
-      const pop = () => {
-        const top = heapN[0];
-        const ln = heapN.pop(), lf = heapF.pop();
-        if (heapN.length > 0) {
-          heapN[0] = ln; heapF[0] = lf;
-          let i = 0;
-          while (true) {
-            let l = 2 * i + 1, r = 2 * i + 2, s = i;
-            if (l < heapN.length && heapF[l] < heapF[s]) s = l;
-            if (r < heapN.length && heapF[r] < heapF[s]) s = r;
-            if (s === i) break;
-            [heapN[i], heapN[s]] = [heapN[s], heapN[i]];
-            [heapF[i], heapF[s]] = [heapF[s], heapF[i]];
-            i = s;
-          }
-        }
-        return top;
-      };
-
-      const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
-      let found = false;
-      while (heapN.length > 0) {
-        const cur = pop();
-        if (cur === endId) { found = true; break; }
-        if (closed[cur]) continue;
-        closed[cur] = 1;
-        const cx = cur % W, cy = (cur / W) | 0;
-        const cg = gScore[cur];
-        for (const [dx, dy, baseCost] of dirs) {
-          const nx = cx + dx, ny = cy + dy;
-          if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
-          const nid = ny * W + nx;
-          if (closed[nid]) continue;
-          const tv = travGrid[nid];
-          if (!isCellPassable(tv)) continue;
-          // Penalize stairs/curbs slightly & prefer center of walkways over 1-cell wall hugs
-          let mult = tv === 1 ? 2.6 : 1.0;
-          if (dx !== 0 && dy !== 0) {
-            // Prevent diagonal corner cutting through blocked cells
-            if (!isCellPassable(travGrid[cy * W + nx]) || !isCellPassable(travGrid[ny * W + cx])) continue;
-          }
-          const tg = cg + baseCost * mult;
-          if (tg < gScore[nid]) {
-            gScore[nid] = tg;
-            cameFrom[nid] = cur;
-            push(nid, tg + Math.hypot(ex - nx, ey - ny));
-          }
-        }
-      }
-      if (!found) return [];
-
-      const raw = [];
-      let cur = endId;
-      while (cur !== -1) {
-        const [e, n] = gridToEnu(cur % W, (cur / W) | 0);
-        raw.push({ x: e, y: n, z: zVal, node: 'walkable' });
-        cur = cameFrom[cur];
-      }
-      raw.reverse();
-      raw[0] = { x: sSnap.e, y: sSnap.n, z: zVal, node: 'start' };
-      raw[raw.length - 1] = { x: gSnap.e, y: gSnap.n, z: zVal, node: 'goal' };
-
-      // Line-of-sight string-pulling strictly verified against traversability grid!
-      const smooth = [raw[0]];
-      let anchor = 0;
-      while (anchor < raw.length - 1) {
-        let farthest = anchor + 1;
-        for (let j = raw.length - 1; j > anchor + 1; j--) {
-          if (isLinePassable(raw[anchor].x, raw[anchor].y, raw[j].x, raw[j].y)) {
-            farthest = j;
-            break;
-          }
-        }
-        smooth.push(raw[farthest]);
-        anchor = farthest;
-      }
-      return smooth;
-    }
-
-    function computeGraphShortestPath(src, dst) {
-      if (!waypoints[src] || !waypoints[dst]) return [];
-      const dist = {}, prev = {};
-      const unvisited = new Set(Object.keys(waypoints));
-      for (const k of unvisited) dist[k] = Infinity;
-      dist[src] = 0;
-      while (unvisited.size > 0) {
-        let u = null, best = Infinity;
-        for (const k of unvisited) if (dist[k] < best) { best = dist[k]; u = k; }
-        if (u === null || best === Infinity) break;
-        unvisited.delete(u);
-        if (u === dst) break;
-        for (const edge of (adj[u] || [])) {
-          if (!unvisited.has(edge.to)) continue;
-          if (!allowStairs && edge.mode === 'stair') continue;
-          const alt = dist[u] + edge.len;
-          if (alt < dist[edge.to]) { dist[edge.to] = alt; prev[edge.to] = u; }
-        }
-      }
-      if (dist[dst] === Infinity) return [];
-      const out = [];
-      let cur = dst;
-      while (cur) { out.push(cur); cur = prev[cur]; }
-      return out.reverse();
-    }
-
-    function nearestWaypoint(x, y, maxZ = 5, minZ = -Infinity) {
-      let best = null, bestD = Infinity;
-      for (const [name, [e, n, u]] of Object.entries(waypoints)) {
-        if (u < minZ || u > maxZ) continue;
-        const d = Math.hypot(e - x, n - y);
-        if (d < bestD) { bestD = d; best = name; }
-      }
-      return best;
-    }
-
-    function planAnyPointToAnyPoint(pStart, pGoal) {
-      const bothOutdoor = pStart.z <= 2 && pGoal.z <= 2;
-      if (!bothOutdoor) {
-        const sNode = pStart.node || nearestWaypoint(pStart.x, pStart.y, 2);
-        const gNode = pGoal.node || nearestWaypoint(pGoal.x, pGoal.y, 2);
-        // Allow stairs/elevator automatically if crossing 3F <-> 1F
-        const prevStair = allowStairs;
-        allowStairs = true;
-        const coreNodes = computeGraphShortestPath(sNode, gNode);
-        allowStairs = prevStair;
-        if (coreNodes.length >= 2) {
-          const core = coreNodes.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
-          const pts = [];
-          if (!pStart.node) {
-            const lead = planTraversabilityAStar(pStart.x, pStart.y, core[0].x, core[0].y, pStart.z);
-            if (lead.length < 2) return [];
-            pts.push(...lead.slice(0, -1));
-          }
-          pts.push(...core);
-          if (!pGoal.node) {
-            const tail = planTraversabilityAStar(core[core.length - 1].x, core[core.length - 1].y, pGoal.x, pGoal.y, pGoal.z);
-            if (tail.length < 2) return [];
-            pts.push(...tail.slice(1));
-          }
-          pts[0].node = pStart.label;
-          pts[pts.length - 1].node = pGoal.label;
-          return pts;
-        }
-        return [];
-      }
-
-      const travPts = planTraversabilityAStar(pStart.x, pStart.y, pGoal.x, pGoal.y, 0);
-      if (travPts.length >= 2) {
-        travPts[0].node = pStart.label;
-        travPts[travPts.length - 1].node = pGoal.label;
-        return travPts;
-      }
-      return [];
     }
 
     function setActivePointPath(points, modeTag = '3D 可通行规划') {
@@ -486,12 +199,6 @@ import {nearestRoute} from './distance.js';
     /* =====================================================================
        4. Left Pane — Amap GCJ-02 (Leaflet Zero-Key + Official JS API v2.0)
     ===================================================================== */
-    function getTravGcjBounds() {
-      const [swLng, swLat] = enuToGcj(travMeta.min_e, travMeta.min_n);
-      const [neLng, neLat] = enuToGcj(travMeta.max_e, travMeta.max_n);
-      return { swLng, swLat, neLng, neLat };
-    }
-
     function initLeafletAmap() {
       const [cLng, cLat] = enuToGcj(-4, 51);
       leafletMap = L.map('leafletHost', {
@@ -719,6 +426,7 @@ import {nearestRoute} from './distance.js';
         const pts = manifest.navigation.planned_path.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
         setActivePointPath(pts, '预设路线');
       } else if (key === 'indoor_outdoor') {
+        if(floorGrid)return setActivePointPath(planAnyPointToAnyPoint(waypoint('lab'),waypoint('gate view')),'3F → 1F');
         const prev = allowStairs; allowStairs = true;
         const nodes = computeGraphShortestPath('lab', 'gate view');
         allowStairs = prev;
@@ -1016,7 +724,11 @@ function clearRoute(){
   hint('未规划路线。点选起终点或选择一条预设路线。');
 }
 function pickUpperFloor(x,y){
-  const node=nearestWaypoint(x,y,9,8.8);
+  if(floorGrid)return handleAnyPointPick(x,y,floorGrid.floor,'3F');
+  const node=Object.keys(waypoints).filter(k=>waypoints[k][2]>=8.8).sort((a,b)=>{
+    const distance=k=>Math.hypot(waypoints[k][0]-x,waypoints[k][1]-y);
+    return distance(a)-distance(b);
+  })[0];
   if(!node)return hint('三楼航点不可用。');
   const [e,n]=waypoints[node];
   if(Math.hypot(e-x,n-y)>3)return hint('请靠近三楼过道、室门或走廊航点选取。');
@@ -1056,8 +768,10 @@ function handleAnyPointPick(x,y,z,label,node=null){
     pick('pan');showAnchor(picked);return;
   }
   if(inside&&label==='地图'&&!node)return pickUpperFloor(x,y);
-  if(z>2&&!node)return hint('楼内请从地图选择紫色的 3F 航点。');
-  if(!node&&!isCellPassable(getTravCell(...enuToGrid(x,y)))){
+  if(z>2&&!node){
+    if(!floorGrid||Math.abs(z-floorGrid.floor)>.1||!floorGrid.open(floorGrid.index({x,y})))
+      return hint('请在三楼浅绿色通行区域内选点。');
+  }else if(!node&&!isCellPassable(getTravCell(...enuToGrid(x,y)))){
     return hint('此处为模型障碍或越界。请开启通行栅格，重新选点。');
   }
   const pt={x,y,z,label:node||label,node};
@@ -1087,7 +801,7 @@ function download(name,text,type){
   setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function routeControls(){
-  leafletLayers.room=operator?drawFloor(L,waypoints,enuToGcj):drawOfficialFloor(L,new FloorGrid(floorSpec,floorSpec.glb),enuToGcj);
+  leafletLayers.room=operator?drawFloor(L,waypoints,enuToGcj):drawOfficialFloor(L,floorGrid,enuToGcj);
   leafletMap.on('zoomend',()=>$('leafletHost').classList.toggle('distant',leafletMap.getZoom()<(operator?21.7:21.0)));
   $('scan').onclick=showScan;
   $('indoor').onclick=()=>{pick('pan');showRoom()};

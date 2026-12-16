@@ -1,6 +1,6 @@
 # TwinBridge · Go2 与清华信息港三层数字孪生
 
-浏览器工作台把 Go2 的 FAST-LIO 里程计、雷达观测和前视图接入园区模型。科研楼三层的平面图、三维视图和 Shadow 演练使用同一份场景几何。这个目录独立运行，仓库根目录的项目主页和在线交互页保持原样。
+浏览器工作台把 Go2 的 FAST-LIO 里程计、雷达观测和前视图接入园区模型。科研楼三层的平面图、三维视图和 Shadow 演练使用同一份场景几何。日常选点、仿真和双服务预览使用[统一控制台](../interactive.html)。这里保留本地定位、点云和独立的操作员工作台。
 
 ## 快速启动
 
@@ -15,7 +15,7 @@ npm run offline
 
 打开 [本机控制台](http://127.0.0.1:8765/)。默认从科研楼三层开始播放约 22 秒的**合成轨迹**，无需机器人或 SSH。点击「实验室」查看剖面，用「室内」菜单切换工位、走廊和梯厅。按 Ctrl+C 停止服务。需要支持 WebGL 2 的浏览器来显示三维模型。
 
-安装步骤从锁定的 npm 依赖准备 Three.js、Draco 和 Leaflet，从[仓库中的园区目录](../blender_tsinghua_harbor)复制网页模型、正射图和清单。首次安装依赖后，演示可在本机离线运行。手动选择高德底图会发出网络请求。若后续园区资产变化，安装脚本会尝试读取本地 Git 历史中的 [ffbf2ad](https://github.com/ZhiminWangSS/twin-as-policy/commit/ffbf2adc507dac741a60a309b7c8039c73db38d7)，并核对文件摘要。
+安装步骤从锁定的 npm 依赖准备 Three.js、Draco 和 Leaflet，从[统一地图包](../blender_tsinghua_harbor)复制网页模型、正射图、清单和 1 米栅格。三楼 5 厘米栅格通过相对符号链接引用同一份 navigation.json。首次安装依赖后，演示可在本机离线运行。手动选择高德底图会发出网络请求。若后续园区资产变化，安装脚本会尝试读取本地 Git 历史中的 [ffbf2ad](https://github.com/ZhiminWangSS/twin-as-policy/commit/ffbf2adc507dac741a60a309b7c8039c73db38d7)，并核对文件摘要。
 
 ## 代码导览
 

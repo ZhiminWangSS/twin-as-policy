@@ -23,7 +23,7 @@ const files = {
   'traversability_grid.json':'8f6c0e451931e2ea48a9973eb0a1c79a3273558a6b4602f518fce256252f0f5e',
   'traversability_overlay.png':'e34ab55afe2077412681b7fe325893b05820fa221807bd7a8a696b54b89ae9aa'
 };
-if(sha(read('web/'+NAV))!==GRID)throw Error('Unexpected 3F grid. Restore the matching navigation.json before setup.');
+if(sha(read('../'+NAV))!==GRID || sha(read('web/'+NAV))!==GRID)throw Error('Unexpected 3F grid. Restore the matching navigation.json before setup.');
 const campus = Object.entries(files).map(([name,digest])=>{
   const file = folder+'/'+name, source = resolve(root,'..',file);
   let data = existsSync(source) ? read(source) : null;
@@ -39,6 +39,21 @@ const campus = Object.entries(files).map(([name,digest])=>{
   return [file,data];
 });
 for(const [file,data] of campus)save('web/'+file,data);
+
+// Synthetic, relative turn and translation. No real stamps, transforms or scan data.
+const demo=Array.from({length:220},(_,i)=>{
+  const ramp=(start,n)=>Math.min(1,Math.max(0,(i-start)/n));
+  const yaw=(-94*ramp(32,36)+80*ramp(83,35)+14*ramp(126,12))*Math.PI/180;
+  const x=1.632*ramp(140,57);
+  return ['O',1000+i/10,x+OFFSET*Math.cos(yaw),OFFSET*Math.sin(yaw),0,yaw,0];
+});
+save('data/demo.json',JSON.stringify(demo));
+
+// Allow checks of the pinned pack and synthetic replay without installing npm dependencies.
+if (process.argv.includes('--maps-only')) {
+  console.log('Verified six campus assets and prepared replay.');
+  process.exit(0);
+}
 
 const three='node_modules/three/', leaflet='node_modules/leaflet/';
 const vendor=(file,data)=>save('web/vendor/'+file,data);
@@ -58,13 +73,5 @@ for(const file of ['three.js','THREE-LICENSE.txt'])save(lab+file,read('web/vendo
 for(const file of ['controls/OrbitControls.js','geometries/RoundedBoxGeometry.js'])
   save(lab+file.split('/')[1],read('web/vendor/jsm/'+file).toString().replace("from 'three'","from './three.js'"));
 
-// Synthetic, relative turn and translation. No real stamps, transforms or scan data.
-const demo=Array.from({length:220},(_,i)=>{
-  const ramp=(start,n)=>Math.min(1,Math.max(0,(i-start)/n));
-  const yaw=(-94*ramp(32,36)+80*ramp(83,35)+14*ramp(126,12))*Math.PI/180;
-  const x=1.632*ramp(140,57);
-  return ['O',1000+i/10,x+OFFSET*Math.cos(yaw),OFFSET*Math.sin(yaw),0,yaw,0];
-});
-save('data/demo.json',JSON.stringify(demo));
 save(lab+'replay.json',JSON.stringify(demo));
 console.log('Verified campus '+SOURCE.slice(0,7)+' and 3F grid. Ready for npm run offline.');

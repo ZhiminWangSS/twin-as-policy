@@ -71,7 +71,10 @@ def parse_step(headers, body):
 
 
 class Server(ThreadingHTTPServer):
-    def __init__(self, address, policy, bind_and_activate=True):
+    def __init__(self, address, policy, bind_and_activate=True, pages=False):
+        self.console_origins = {"http://127.0.0.1:8000", "http://localhost:8000"}
+        if pages:
+            self.console_origins.add("https://zhiminwangss.github.io")
         self.policy = policy
         self.peers = set()
         self.peer_lock = threading.Lock()
@@ -108,11 +111,28 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def console_request(self):
+        return (self.headers.get("Origin") in self.server.console_origins
+                and urlsplit(self.path).path in ("/api/goal", "/api/latest.jpg"))
+
+    def do_OPTIONS(self):
+        if not self.console_request():
+            return self.reply({"error": "untrusted origin"}, 403)
+        self.reply({"ok": True})
+
     def reply(self, obj, status=200):
         jpeg = isinstance(obj, bytes)
         body = obj if jpeg else encode(obj)
         self.send_response(status)
         self.send_header("Content-Type", "image/jpeg" if jpeg else "application/json")
+        if self.console_request():
+            self.send_header("Access-Control-Allow-Origin", self.headers["Origin"])
+            self.send_header("Vary", "Origin")
+            if self.command == "OPTIONS":
+                method = "POST" if urlsplit(self.path).path == "/api/goal" else "GET"
+                self.send_header("Access-Control-Allow-Methods", method)
+                self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Connection", "close")
@@ -136,7 +156,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.headers.get("Origin") or self.headers.get("Sec-Fetch-Site") == "cross-site":
-            return self.reply({"error": "use a trusted non-browser client"}, 403)
+            if (not self.console_request() or urlsplit(self.path).path != "/api/goal"
+                    or self.headers.get_content_type() != "application/json"):
+                return self.reply({"error": "untrusted browser request"}, 403)
         try:
             size = int(self.headers.get("Content-Length", 0))
             if self.headers.get("Transfer-Encoding") or not 0 <= size <= MAX_BODY:
@@ -237,6 +259,7 @@ def main():
     parser.add_argument("--reloc", choices=("mock", "gpt"), default="mock")
     parser.add_argument("--model", default="gpt-6.3-astra")
     parser.add_argument("--start", default="Go2", help="initial waypoint hint")
+    parser.add_argument("--pages", action="store_true", help="allow project Pages origin to submit goals and read JPEGs")
     parser.add_argument("--allow-stairs", action="store_true")
     parser.add_argument("--reloc-interval-s", type=float, default=10.)
     parser.add_argument("--reloc-interval-m", type=float, default=5.)
@@ -247,7 +270,7 @@ def main():
                         args.allow_stairs, args.start)
     except (KeyError, ValueError, RelocError) as exc:
         parser.error(str(exc))
-    with Server((args.host, args.port), policy) as service:
+    with Server((args.host, args.port), policy, pages=args.pages) as service:
         print(f"TAP ({args.reloc}) http://{args.host}:{service.server_port}", flush=True)
         try:
             service.serve_forever()

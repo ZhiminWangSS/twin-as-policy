@@ -122,7 +122,8 @@ class Policy:
             if pose.z <= .85 and not self.planner.walkable(*w.cell(pose.x, pose.y)):
                 raise NoRoute("body is in a blocked cell")
             path = self.planner.plan(pose, self.goal)
-            cmd = next_action(pose, path)
+            tolerance = w.floor.res if min(pose.z, path[-1][2]) > 4.5 else .85
+            cmd = next_action(pose, path, goal_tol_m=tolerance)
             if cmd.action == "move_to" and not self.planner.verified_segment(pose.xyz, path[1]):
                 cmd = ActionCommand("stop", reason="unverified graph segment",
                                     remaining_m=cmd.remaining_m, path_preview_enu=path)

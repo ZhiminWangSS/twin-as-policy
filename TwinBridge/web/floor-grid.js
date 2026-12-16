@@ -1,6 +1,8 @@
+import {Raster} from './raster.js';
 // The raster is in V2 floor metres. All poses and goals crossing the socket are model ENU metres.
-export class FloorGrid {
+export class FloorGrid extends Raster {
   constructor(spec,hash){
+    super();
     const {width:w,height:h,origin,cell,matrix:T,runs}=spec;
     if(!hash||hash!==spec.glb||spec.schema!=='twinbridge.3f.1'||spec.simulationOnly!==true||
        !Number.isInteger(w)||!Number.isInteger(h)||w<3||h<3||w*h>3000000||cell!==.05||
@@ -24,11 +26,6 @@ export class FloorGrid {
   world(x,y){
     return {x:this.T[0][3]+this.c*x-this.s*y,y:this.T[1][3]+this.s*x+this.c*y};
   }
-  index(p){
-    const q=this.local(p),x=Math.floor((q.x-this.origin[0])/this.cell),y=Math.floor((q.y-this.origin[1])/this.cell);
-    return x>=0&&x<this.w&&y>=0&&y<this.h?x+y*this.w:-1;
-  }
-  point(i){
-    return this.world(this.origin[0]+(i%this.w+.5)*this.cell,this.origin[1]+(Math.floor(i/this.w)+.5)*this.cell);
-  }
+  open(i){return this.base[i]>=4}
+  weight(i){return 1+.016*(16-this.base[i])}
 }

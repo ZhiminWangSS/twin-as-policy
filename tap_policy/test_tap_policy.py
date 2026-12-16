@@ -91,7 +91,91 @@ class CampusTests(unittest.TestCase):
         self.assertEqual(next_action(Pose(*path[k], 0), path[k:]).action, "stop")
         edges = {frozenset([nodes[e["start"]], nodes[e["end"]]])
                  for e in self.w.navigation["edges"]}
-        self.assertTrue(all(frozenset((a, b)) in edges for a, b in zip(path, path[1:])))
+        # Only the inter-floor and disconnected lobby portions use graph edges.
+        m = path.index(nodes["mat"])
+        self.assertTrue(all(frozenset((a, b)) in edges for a, b in zip(path[k:m], path[k+1:m+1])))
+        for a, b in zip(path[:k], path[1:k+1]):
+            self.assertTrue(self.planner.indoor_router.visible(a, b))
+        for a, b in zip(path[m:], path[m+1:]):
+            self.assertTrue(self.planner.visible(a, b))
+        self.assertTrue(any(p not in nodes.values() for p in path[:k]))
+        self.assertTrue(any(p not in nodes.values() for p in path[m:]))
+        graph = self.planner._graph(path[0], path[-1])
+        self.assertTrue(all(frozenset((a, b)) in edges for a, b in zip(graph, graph[1:])))
+
+    def test_floor_grid_frame_and_clearance(self):
+        f = self.w.floor
+        self.assertEqual((f.width, f.height, f.res, f.radius), (780, 1200, .05, .45))
+        self.assertLess(math.dist(f.local(*self.w.nodes["lab"][:2]), (-.12, 7.371)), .00001)
+        self.assertAlmostEqual(math.dist(f.center(250, 735), f.center(251, 735)), .05)
+        self.assertEqual(f.cell(*f.center(250, 735)), (250, 735))
+        for kind in range(4):
+            j, i = divmod(f.grid.index(kind), f.width)
+            blocked = (*f.center(i, j), f.z)
+            for a, b in [(blocked, self.w.nodes["lab"]), (self.w.nodes["lab"], blocked)]:
+                with self.assertRaises(NoRoute):
+                    self.planner.plan(a, b)
+        # Known conflict also covered by TwinBridge/test/official.test.mjs
+        i, j = f.cell(*f.world(2.84, 5.12))
+        self.assertEqual(f.grid[j*f.width+i], 3)
+        self.assertFalse(Planner(self.w, True).indoor_router.walkable(i, j))
+
+    def test_3f_any_point_avoids_desks(self):
+        f = self.w.floor
+        a = (*f.world(.11, 7.30), f.z)
+        b = (*f.world(4.011, 4.014), f.z)
+        self.assertFalse(self.planner.verified_segment(a, b))
+        path = self.planner.plan(a, b)
+        self.assertEqual((path[0], path[-1]), (a, b))
+        self.assertGreater(len(path), 2)
+        for p, q in zip(path, path[1:]):
+            self.assertTrue(self.planner.visible(p, q))
+            self.assertTrue(self.planner.verified_segment(p, q))
+            steps = math.ceil(math.dist(p, q)/.005)
+            for k in range(steps+1):
+                i, j = f.cell(*(x+(y-x)*k/steps for x, y in zip(p[:2], q[:2])))
+                self.assertGreaterEqual(f.base_grid[j*f.width+i], 4)
+        for p in path[1:-1]:
+            self.assertEqual(p[:2], f.center(*f.cell(*p[:2])))
+        # Preserve sub-cell clicks and the exact z > 4.5 layer boundary.
+        c = (b[0]+.005, b[1], b[2])
+        self.assertEqual(self.planner.plan(b, c), [b, c])
+        d, e = [(*pt[:2], 4.501) for pt in (a, b)]
+        self.assertEqual(len(self.planner.plan(d, e)), len(path))
+
+    def test_3f_patch_and_corner(self):
+        f = self.w.floor
+        a, b = self.w.nodes["lab"], self.w.nodes["desks"]
+        self.assertEqual(self.planner.plan(a, b), [a, b])
+        self.w.patch_obstacle(*f.world(2.3, 7.37), .08)
+        self.assertFalse(self.planner.verified_segment(a, b))
+        self.w.clear_patches()
+        self.assertEqual(self.planner.plan(a, b), [a, b])
+        f.grid[:] = bytes(len(f.grid))
+        f.grid[0] = f.grid[f.width+1] = 4
+        a, b = [(*f.center(k,k), f.z) for k in (0, 1)]
+        self.assertFalse(self.planner.verified_segment(a, b))
+        with self.assertRaises(NoRoute):
+            self.planner.plan(a, b)
+
+    def test_3f_stair_transfer(self):
+        n = self.w.nodes
+        path = Planner(self.w, True).plan(n["stair top"], n["stair foot"])
+        self.assertEqual(path[1:-1], [n[f"spiral {i:02}"] for i in range(1, 57)])
+
+    def test_3f_policy_follows_verified_bend(self):
+        policy = Policy(start="lab")
+        self.addCleanup(policy.worker.shutdown)
+        f = policy.world.floor
+        policy.goal = (*f.world(4.011, 4.014), f.z)
+        cmd = policy.step(b"jpeg")
+        self.assertEqual(cmd.action, "move_to")
+        self.assertTrue(policy.planner.verified_segment(*cmd.path_preview_enu[:2]))
+        x, y, z = policy.world.nodes["lab"]
+        policy.goal = (x+.12, y, z)
+        self.assertEqual(policy.step(b"jpeg").action, "move_to")
+        policy.goal = (*f.world(2.84, 5.12), f.z)
+        self.assertEqual(policy.step(b"jpeg").action, "stop")
 
     def test_conflicting_graph_segment_stops(self):
         p = Policy(start="mat")
@@ -194,6 +278,27 @@ class HTTPTests(unittest.TestCase):
             headers = {"Content-Type": "application/json"}
             data = json.dumps(data).encode()
         return client.request(self.url, path, data, headers, self.connect)
+
+    def test_console_cors_is_limited_to_goals_and_camera(self):
+        local = "http://127.0.0.1:8000"
+        def browser(method, path, origin=local):
+            conn = self.connect(self.url)
+            self.addCleanup(conn.close)
+            conn.request(method, path, b'{"node":"lab"}' if method == "POST" else None,
+                         {"Origin": origin, "Content-Type": "application/json",
+                          "Access-Control-Request-Method": "POST", "Sec-Fetch-Site": "cross-site"})
+            response = conn.getresponse()
+            response.read()
+            return response.status, response.getheader("Access-Control-Allow-Origin")
+        self.assertEqual(browser("OPTIONS", "/api/goal"), (200, local))
+        self.assertEqual(browser("POST", "/api/goal"), (200, local))
+        self.assertEqual(self.p.goal, self.p.world.nodes["lab"])
+        self.assertEqual(browser("GET", "/api/latest.jpg"), (404, local))
+        self.p.world.latest_jpeg = self.jpeg
+        self.assertEqual(browser("GET", "/api/latest.jpg"), (200, local))
+        self.assertEqual(browser("POST", "/api/stop"), (403, None))
+        self.assertEqual(browser("POST", "/api/goal", "https://example.org"), (403, None))
+        self.assertEqual(browser("POST", "/api/goal", "https://zhiminwangss.github.io"), (403, None))
 
     def websocket(self):
         conn = self.connect(self.url)
