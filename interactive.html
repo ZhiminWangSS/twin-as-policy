@@ -642,6 +642,10 @@
           <span>TWIN AS POLICY</span>
         </a>
         <span class="divider-v"></span>
+        <select class="ctrl-select" id="sceneSelect" aria-label="切换场景地图" onchange="switchScene(this.value)" style="flex:0 0 auto; max-width:210px; font-size:0.72rem; font-weight:600; padding:0.22rem 0.45rem; border-color:var(--twin-border); background:var(--twin-soft); color:var(--twin);">
+          <option value="harbor_360_v1">🌐 360° 全景高精版 (540K)</option>
+          <option value="legacy">📐 5cm 联调版 (TwinBridge)</option>
+        </select>
         <span class="mode-pill" id="amapModeBadge">园区正射 · GCJ-02</span>
       </div>
 
@@ -939,10 +943,34 @@
     /* =====================================================================
        1. State & Real 3D BVH Traversability Grid
     ===================================================================== */
+    const bootParams = new URLSearchParams(location.search);
+    const sceneKey = bootParams.get('scene') || (bootParams.get('bridge') === 'twinbridge' ? 'legacy' : 'harbor_360_v1');
+    const is360 = sceneKey === 'harbor_360_v1';
+    const ASSET_DIR = is360 ? 'scenes/harbor_360_v1' : 'blender_tsinghua_harbor';
+    const GLB_URL = is360 ? 'scenes/harbor_360_v1/scene_web.glb' : 'blender_tsinghua_harbor/tsinghua_info_harbor_web.glb';
+    const ROOM_CAMERAS_360 = {
+      office: { eye: [47.797, 62.228, 11.0], target: [42.801, 62.438, 11.0], vfov: 68.6, zFloor: 9.42 },
+      lab: { eye: [50.762, 67.298, 11.0], target: [45.816, 68.029, 11.0], vfov: 63.1, zFloor: 9.42 },
+      corridor: { eye: [54.232, 66.021, 11.0], target: [53.328, 61.103, 11.0], vfov: 67.7, zFloor: 9.42 },
+      stair: { eye: [42.577, 39.477, 2.0], target: [42.977, 34.493, 3.154], vfov: 75.3, zFloor: 0.42 },
+      lobby: { eye: [42.623, 35.822, 2.0], target: [46.245, 39.27, 2.614], vfov: 79.3, zFloor: 0.42 },
+      lift: { eye: [54.318, 43.297, 1.97], target: [59.313, 43.088, 1.97], vfov: 67.7, zFloor: 0.42 },
+      entrance: { eye: [18.107, 45.47, 1.58], target: [22.374, 42.864, 2.827], vfov: 69.5, zFloor: 0.42 },
+      eco: { eye: [28.397, 50.492, 1.6], target: [33.392, 50.282, 2.126], vfov: 64.9, zFloor: 0.42 }
+    };
+
+    window.switchScene = val => {
+      const u = new URL(location.href);
+      u.searchParams.set('scene', val);
+      location.href = u.toString();
+    };
+
     let manifest = null;
     let travMeta = null;
     let showTravOverlay = true;
     let allowStairs = false;
+    let liftCarNode = null;
+    let liftRestY = 0;
 
     let waypoints = {};
     let campusGrid, enuToGcj, gcjToEnu, getTravGcjBounds, enuToGrid, getTravCell,
@@ -1014,26 +1042,84 @@
     /* =====================================================================
        2. Boot: Load campus_manifest.json + Real 3D traversability_grid.json
     ===================================================================== */
+    function normalizeManifest(raw) {
+      if (!is360) return raw;
+      const orthoCam = raw.cameras.ortho_amap;
+      return {
+        ...raw,
+        frame: {
+          calibration: raw.calibration,
+          origin_pixel_z18: raw.calibration.origin_px,
+          ortho: {
+            center_m: [orthoCam.target_m[0], orthoCam.target_m[1]],
+            width_m: orthoCam.width_m
+          }
+        },
+        navigation: {
+          waypoints_m: raw.waypoints_m,
+          edges: raw.edges.map(e => ({ start: e.source, end: e.target, length_m: e.length_m, mode: e.mode })),
+          planned_path: raw.planned_path,
+          walkthrough: raw.walkthrough.map(w => ({ node: w.node, video_s: w.t_s }))
+        },
+        cameras: { ...raw.cameras, ...ROOM_CAMERAS_360 }
+      };
+    }
+
+    function configureSceneUI() {
+      const sel = byId('sceneSelect');
+      if (sel) sel.value = sceneKey;
+      if (!is360) return;
+      byId('glbLoaderText').textContent = '加载 360° 高精 3D 孪生模型 (9.4 MB Draco + WebP)...';
+      const floorBtn = byId('mapLayers').querySelector('[data-layer="floor"]');
+      if (floorBtn) floorBtn.hidden = true;
+      byId('roomView').innerHTML = `
+        <option value="">室内/地标机位</option>
+        <option value="office">3F 工位</option>
+        <option value="lab">Velabot.AI</option>
+        <option value="corridor">302A 走廊</option>
+        <option value="stair">旋转楼梯</option>
+        <option value="lobby">1F 共享大厅</option>
+        <option value="lift">1F 电梯厅</option>
+        <option value="entrance">科研楼西门</option>
+        <option value="eco">力合微展厅</option>
+      `;
+      byId('presetSelect').innerHTML = `
+        <option value="custom" disabled>自选起终点</option>
+        <option value="planned" selected>预设 1 · 360° 全景实拍闭环（3F→旋转楼梯→环岛→北2门→电梯返3F，505m）</option>
+        <option value="indoor_outdoor">预设 2 · 3F Velabot.AI 实验室 → 研发楼广场（乘电梯跨层闭环）</option>
+        <option value="research_hall">预设 3 · 科研楼西门 → 环岛 → 自强不息步道 → 汀步石（室外巡检）</option>
+        <option value="indoor">预设 4 · 3F 实验室 → 302A 走廊 → 1F 大堂（室内全览）</option>
+        <option value="walkthrough">预设 5 · 8m49s 360° 全轨迹回放（216 步时间戳同步）</option>
+      `;
+    }
+
     async function boot() {
-      const [mResp, tResp, fResp] = await Promise.all([
-        fetch('blender_tsinghua_harbor/campus_manifest.json'),
-        fetch('blender_tsinghua_harbor/traversability_grid.json'), fetch(NAV)
-      ]);
-      manifest = await mResp.json();
+      configureSceneUI();
+      const fetches = [
+        fetch(`${ASSET_DIR}/campus_manifest.json`),
+        fetch(`${ASSET_DIR}/traversability_grid.json`)
+      ];
+      if (!is360) fetches.push(fetch(NAV));
+      const [mResp, tResp, fResp] = await Promise.all(fetches);
+      manifest = normalizeManifest(await mResp.json());
       travMeta = await tResp.json();
-      researchFootprints = manifest.buildings.filter(b => b.name.startsWith('科研楼 • ')).map(b => {
+      researchFootprints = manifest.buildings.filter(b => b.name.startsWith('科研楼')).map(b => {
         const bounds = new THREE.Box2().setFromPoints(b.footprint_m.map(([x, y]) => new THREE.Vector2(x, y)));
         return { name: b.name, polygon: b.footprint_m, bounds };
       });
 
-      const raw = await fResp.arrayBuffer();
-      const spec = JSON.parse(new TextDecoder().decode(raw));
-      // WebCrypto is available on Pages and loopback. Setup verifies offline copies.
-      if (crypto.subtle) {
-        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
-        verifyMap(spec, MODEL, Array.from(digest, x => x.toString(16).padStart(2,'0')).join(''));
+      if (!is360 && fResp) {
+        const raw = await fResp.arrayBuffer();
+        const spec = JSON.parse(new TextDecoder().decode(raw));
+        // WebCrypto is available on Pages and loopback. Setup verifies offline copies.
+        if (crypto.subtle) {
+          const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+          verifyMap(spec, MODEL, Array.from(digest, x => x.toString(16).padStart(2,'0')).join(''));
+        }
+        floorGrid = new FloorGrid(spec, MODEL);
+      } else {
+        floorGrid = null;
       }
-      floorGrid = new FloorGrid(spec, MODEL);
       ({ campusGrid, enuToGcj, gcjToEnu, getTravGcjBounds, enuToGrid, getTravCell,
       isCellPassable, snapToNearestWalkable, waypoint, computeGraphShortestPath, planAnyPointToAnyPoint } = campusRouting(manifest, travMeta, floorGrid, () => allowStairs));
       const st = travMeta.stats_m2;
@@ -1052,6 +1138,8 @@
       }
 
       const params = new URLSearchParams(location.search);
+      const wsUrl = params.get('ws')?.trim();
+      if (wsUrl) byId('wsUrlInput').value = wsUrl;
       const savedKey = params.get('amap_key') || localStorage.getItem('twin_amap_key') || '';
       const savedSec = params.get('amap_sec') || localStorage.getItem('twin_amap_sec') || '';
       if (savedKey) {
@@ -1072,6 +1160,7 @@
       initTeleop();
 
       setAmapLayer('ortho');
+      if (is360) mapView('route');
       requestAnimationFrame(animateLoop);
       if (params.get('bridge') === 'twinbridge' &&
           ['http://127.0.0.1:8000', 'http://localhost:8000'].includes(location.origin)) {
@@ -1083,18 +1172,57 @@
        3. Real 3D-Raycast Traversability Query & Any-Point A* Planner
     ===================================================================== */
     function getSurfaceLabel(e, n, z) {
-      if (z > 8.75 && floorGrid.index({x:e, y:n}) >= 0) {
+      if (floorGrid && z > 8.75 && floorGrid.index({x:e, y:n}) >= 0) {
         return floorGrid.open(floorGrid.index({x:e, y:n})) ? '3F · 5 cm 通行区' : '3F · 障碍或净空不足';
       }
       if (insideHall(e, n)) {
-        if (z > 0.5 && z < 8.8) return '室内 · 旋转楼梯 / 层间';
-        return z >= 8.8 ? '3F 室内走廊/实验室' : '1F 室内大厅';
+        if (z > 0.5 && z < 8.8) return '室内 · 旋转楼梯 / 电梯井';
+        return z >= 8.8 ? '3F 室内走廊/实验室' : '1F 共享大厅';
       }
       const [gx, gy] = enuToGrid(e, n);
       const v = getTravCell(gx, gy);
       if (v === 0) return '✓ 可通行路面';
       if (v === 1) return allowStairs ? '⚠ 台阶/坡道 (允许)' : '⚠ 台阶/道牙 (禁行)';
       return '✕ 建筑/绿化/障碍';
+    }
+
+    function nearestWaypointName(x, y, z, maxZDiff = 3.0) {
+      let best = null, bestD = Infinity;
+      for (const [name, [wx, wy, wz]] of Object.entries(waypoints)) {
+        if (Math.abs(wz - z) > maxZDiff) continue;
+        const d = Math.hypot(wx - x, wy - y);
+        if (d < bestD) { bestD = d; best = name; }
+      }
+      return best;
+    }
+
+    function planSceneRoute(a, b) {
+      if (!is360) return planAnyPointToAnyPoint(a, b);
+      const aUp = a.z > 4.5, bUp = b.z > 4.5;
+      // Outdoor ground-to-ground: use real 1m 3D BVH A* first
+      if (!aUp && !bUp && !insideHall(a.x, a.y) && !insideHall(b.x, b.y)) {
+        const pts = planAnyPointToAnyPoint(a, b);
+        if (pts.length >= 2) return pts;
+      }
+      // Cross-floor or indoor route on 360° 253-node verified graph + outdoor BVH bridge
+      const aNode = (a.node && waypoints[a.node]) ? a.node : nearestWaypointName(a.x, a.y, a.z, aUp ? 3.5 : 2.5);
+      const bNode = (b.node && waypoints[b.node]) ? b.node : nearestWaypointName(b.x, b.y, b.z, bUp ? 3.5 : 2.5);
+      if (!aNode || !bNode) return [];
+      const graphNodes = computeGraphShortestPath(aNode, bNode);
+      if (graphNodes.length < 2) return [];
+      let pts = graphNodes.map(waypoint);
+      // Smoothly connect arbitrary outdoor start/goal to nearest graph entry via 1m BVH A*
+      if (!aUp && !insideHall(a.x, a.y) && Math.hypot(a.x - pts[0].x, a.y - pts[0].y) > 1.5) {
+        const lead = planAnyPointToAnyPoint(a, pts[0]);
+        if (lead.length >= 2) pts = [...lead.slice(0, -1), ...pts];
+      }
+      if (!bUp && !insideHall(b.x, b.y) && Math.hypot(b.x - pts.at(-1).x, b.y - pts.at(-1).y) > 1.5) {
+        const tail = planAnyPointToAnyPoint(pts.at(-1), b);
+        if (tail.length >= 2) pts = [...pts, ...tail.slice(1)];
+      }
+      pts[0].node = a.label || pts[0].node;
+      pts.at(-1).node = b.label || pts.at(-1).node;
+      return pts;
     }
 
     function setActivePointPath(points, modeTag = '3D 可通行规划') {
@@ -1126,11 +1254,13 @@
     function initLocalMaps() {
       const ortho = { ...manifest.frame.ortho, image: new Image(), overlay: new Image() };
       localMaps = {
-        floor: floorMap(byId('floorCanvas'), floorGrid, p => handleAnyPointPick(p.x, p.y, floorGrid.floor, '平面选点')),
         ortho: floorMap(byId('orthoCanvas'), campusGrid, p => handleAnyPointPick(p.x, p.y, 0, '园区正射'), ortho)
       };
-      ortho.image.src = 'blender_tsinghua_harbor/render_ortho_amap.png';
-      ortho.overlay.src = 'blender_tsinghua_harbor/traversability_overlay.png';
+      if (floorGrid) {
+        localMaps.floor = floorMap(byId('floorCanvas'), floorGrid, p => handleAnyPointPick(p.x, p.y, floorGrid.floor, '平面选点'));
+      }
+      ortho.image.src = `${ASSET_DIR}/render_ortho_amap.png`;
+      ortho.overlay.src = `${ASSET_DIR}/traversability_overlay.png`;
     }
 
     window.mapView = key => {
@@ -1195,7 +1325,7 @@
       // Exact 1:1 3D-Raycast Traversability Overlay on Amap!
       const b = getTravGcjBounds();
       leafletOverlays.travOverlay = L.imageOverlay(
-        'blender_tsinghua_harbor/traversability_overlay.png',
+        `${ASSET_DIR}/traversability_overlay.png`,
         [[b.swLat, b.swLng], [b.neLat, b.neLng]],
         { opacity: 0.56, interactive: false }
       );
@@ -1253,7 +1383,7 @@
       amapLayers.road = new AMap.TileLayer.RoadNet();
       const b = getTravGcjBounds();
       amapOverlays.travLayer = new AMap.ImageLayer({
-        url: 'blender_tsinghua_harbor/traversability_overlay.png',
+        url: `${ASSET_DIR}/traversability_overlay.png`,
         bounds: new AMap.Bounds([b.swLng, b.swLat], [b.neLng, b.neLat]),
         opacity: 0.56,
         visible: showTravOverlay
@@ -1355,6 +1485,7 @@
     }
 
     function insideHall(x, y) {
+      if (is360) return researchFootprints.some(b => inFootprint({ x, y }, b));
       return researchFootprints.some(b => (b.name.endsWith('主体') || b.name.endsWith('玻璃中庭')) &&
         inFootprint({ x, y }, b));
     }
@@ -1391,23 +1522,39 @@
       });
     }
 
+    function isSectionNode360(name) {
+      return /^(02 • (科研楼|Atrium|Entry canopy|Roof connector|South court)|Atrium • |L01 • |L02 • |L03 • |Skin • |West • )/.test(name);
+    }
+
     function registerCampusMeshes(root) {
       root.updateMatrixWorld(true);
       // GLTFLoader sanitizes .name and splits each node into material primitives.
       // The original Blender name is on the parent node's userData.
       for (const node of root.children) {
-        const name = node.userData.name;
+        const name = node.userData.name || node.name || '';
+        if (is360 && name === 'LiftCar') {
+          liftCarNode = node;
+          liftRestY = node.position.y;
+        }
         node.traverse(mesh => {
           if (!mesh.isMesh) return;
           mesh.castShadow = mesh.receiveShadow = true;
           const sign = name.startsWith('Sign • ');
-          if (!sign && !name.startsWith('Foliage • ')) campusPickMeshes.push(mesh);
-          if (!sectionNodes.has(name)) return;
+          const foliage = name.startsWith('Foliage • ') || name.startsWith('04 • Canopies') || name.startsWith('Park • ');
+          if (!sign && !foliage) campusPickMeshes.push(mesh);
+          const inSection = is360 ? isSectionNode360(name) : sectionNodes.has(name);
+          if (!inSection) return;
 
           // GLB materials are shared with unrelated campus buildings and ground.
           const material = mesh.material = mesh.material.clone();
           material.clipShadows = true;
           const part = material.name;
+          if (is360) {
+            const isStair = name === 'Atrium • Spiral stair' || name === 'Atrium • Spiral stone nosings' || name === 'Atrium • Helical balustrade' || name === 'Atrium • Helical soffit';
+            const planes = isStair ? stairPlanes : sectionPlanes;
+            sectionMeshes.push({ mesh, planes, liftLid: false });
+            return;
+          }
           const galleryFloor = name === galleryNode && part === 'marble';
           const stair = name === galleryNode && ['stone', 'black', 'trim', 'clear', 'silver', 'steel'].includes(part);
           const ceiling = name === labNode && ['steel', 'silver', 'halo'].includes(part);
@@ -1494,10 +1641,12 @@
     function updateCameraAndSection(dt) {
       const room = roomCamera();
       const { x, y, yaw } = realPose;
-      const z = room ? (room.eye[2] > 5 ? floorGrid.floor : waypoints.lobby[2]) : realPose.z;
-      const indoors = !!room || isIndoors(realPose);
+      const lobbyZ = (waypoints.lobby || waypoints.reception || [0, 0, 0.42])[2];
+      const upperZ = floorGrid ? floorGrid.floor : (waypoints.lab || [0, 0, 9.42])[2];
+      const z = room ? (room.zFloor ?? (room.eye[2] > 5 ? upperZ : lobbyZ)) : realPose.z;
+      const indoors = (!!room && !['entrance', 'eco'].includes(cameraMode)) || isIndoors(realPose);
       const fpv = cameraMode === 'fpv';
-      const active = !fpv && (indoors || manualCutaway);
+      const active = !fpv && ((!room && (indoors || manualCutaway)) || (room && manualCutaway));
       const cutY = z + 3.1;
       sectionPlane.constant = active && cutawayActive
         ? THREE.MathUtils.damp(sectionPlane.constant, cutY, 12, dt) : cutY;
@@ -1552,8 +1701,9 @@
       scene.background = new THREE.Color(0xC8DDF2);
       scene.fog = new THREE.Fog(0xD8E6F4, 280, 780);
 
-      camera = new THREE.PerspectiveCamera(45, host.clientWidth / host.clientHeight, 0.3, 1500);
-      camera.position.set(125, 118, -142);
+      camera = new THREE.PerspectiveCamera(45, host.clientWidth / host.clientHeight, 0.3, 1800);
+      if (is360) camera.position.set(-135, 130, -135);
+      else camera.position.set(125, 118, -142);
 
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.localClippingEnabled = true;
@@ -1573,7 +1723,8 @@
       controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.maxPolarAngle = Math.PI * 0.492;
-      controls.target.set(-6, 4, -52);
+      if (is360) controls.target.set(-10, 6, -45);
+      else controls.target.set(-6, 4, -52);
 
       // Shenzhen daylight rig
       const hemi = new THREE.HemisphereLight(0xEAF4FF, 0x8C9684, 0.85);
@@ -1593,16 +1744,17 @@
 
       // Invisible ground pick fallback (for picking outside GLB bounds)
       threeFallbackPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(520, 520),
+        new THREE.PlaneGeometry(is360 ? 900 : 520, is360 ? 900 : 520),
         new THREE.MeshBasicMaterial({ visible: false })
       );
       threeFallbackPlane.rotation.x = -Math.PI / 2;
-      threeFallbackPlane.position.set(-12, 0, -53);
+      const [ocx, ocy] = manifest.frame.ortho.center_m;
+      threeFallbackPlane.position.set(ocx, 0, -ocy);
       scene.add(threeFallbackPlane);
 
       // 3D Traversability Heatmap Overlay synced 1:1 on the campus ground (toggleable)
       const texLoader = new THREE.TextureLoader();
-      const travTex = texLoader.load('blender_tsinghua_harbor/traversability_overlay.png');
+      const travTex = texLoader.load(`${ASSET_DIR}/traversability_overlay.png`);
       travTex.colorSpace = THREE.SRGBColorSpace;
       travTex.magFilter = THREE.NearestFilter;
       const wM = travMeta.max_e - travMeta.min_e;
@@ -1620,14 +1772,14 @@
       threeTravOverlay.visible = showTravOverlay;
       navigationVisuals.add(threeTravOverlay);
 
-      // Load HIGH-PRECISION Draco-Compressed Blender GLB (6.3 MB)
+      // Load HIGH-PRECISION Draco-Compressed Blender GLB
       const draco = new DRACOLoader();
       draco.setDecoderPath('./assets/three-0.170.0/draco/');
       const gltfLoader = new GLTFLoader();
       gltfLoader.setDRACOLoader(draco);
 
       gltfLoader.load(
-        'blender_tsinghua_harbor/tsinghua_info_harbor_web.glb',
+        GLB_URL,
         (gltf) => {
           campusGlbGroup = gltf.scene;
           registerCampusMeshes(campusGlbGroup);
@@ -1704,10 +1856,11 @@
         if (!hit) return;
         const pt = hit.point; // Three (x=E, y=U, z=-N)
         // Exposed floors use the exact hit point. Avoid projecting roofs onto 3F.
-        const upper = Math.abs(pt.y - floorGrid.floor) < .1;
-        if (upper || pt.y < 1) {
-          handleAnyPointPick(pt.x, -pt.z, upper ? floorGrid.floor : 0, '3D 孪生');
-        } else hint('请选择地面，或用室内机位查看三楼。');
+        const upperZ = floorGrid ? floorGrid.floor : 9.42;
+        const upper = Math.abs(pt.y - upperZ) < .25;
+        if (upper || pt.y < 1.2) {
+          handleAnyPointPick(pt.x, -pt.z, upper ? upperZ : 0, '3D 孪生');
+        } else hint('请选择地面，或用室内机位/剖切查看三楼。');
       });
 
       window.addEventListener('resize', onResize);
@@ -1835,7 +1988,9 @@
       if (!insideHall(x, y)) return x >= 24 && x <= 52 && y >= 18 && y <= 72 ? 0.42 : 0;
       // Project onto nearby walk/stair segments. Both flights overlap in XY,
       // so reject other levels before finding the closest point on the path.
-      const base = waypoints.lobby[2], rise = (waypoints.gallery[2] - base) / 2;
+      const base = (waypoints.lobby || waypoints.reception || [0, 0, 0.42])[2];
+      const top = (waypoints.gallery || waypoints.lab || [0, 0, 9.42])[2];
+      const rise = (top - base) / 2;
       let height = base + rise * THREE.MathUtils.clamp(Math.round((z - base) / rise), 0, 2);
       let best = 1.05 ** 2;
       for (const { a, dx, dy, dz, lengthSq } of floorSegments) {
@@ -1851,7 +2006,7 @@
 
     function canDrive(x, y) {
       if (!drive.guard) return true;
-      if (realPose.z > 8.75 && floorGrid.open(floorGrid.index(realPose))) {
+      if (floorGrid && realPose.z > 8.75 && floorGrid.open(floorGrid.index(realPose))) {
         return floorGrid.visible(realPose, {x,y});
       }
       // The BVH grid only describes the ground. Enter through a passable
@@ -2007,8 +2162,8 @@
     }
     function setFloor(floor) {
       if (floor !== 1 && floor !== 3) throw new RangeError('Expected floor 1 or 3');
-      const [x, y, z] = waypoints[floor === 3 ? 'lab' : 'lobby'];
-      const [tx, ty] = waypoints[floor === 3 ? 'desks' : 'glass doors'];
+      const [x, y, z] = waypoints[floor === 3 ? 'lab' : (waypoints.lobby ? 'lobby' : 'reception')];
+      const [tx, ty] = waypoints[floor === 3 ? 'desks' : (waypoints['glass doors'] ? 'glass doors' : 'west_door')];
       teleport(x, y, z, Math.atan2(ty - y, tx - x));
     }
     function getPose() {
@@ -2110,6 +2265,12 @@
         threeGo2Real.position.set(realPose.x, realPose.z, -realPose.y);
         threeGo2Real.rotation.y = realPose.yaw;
       }
+      if (is360 && liftCarNode && waypoints.car1) {
+        const [lx, ly, lRest] = waypoints.car1;
+        const nearLift = Math.hypot(realPose.x - lx, realPose.y - ly) < 2.2;
+        const targetLiftY = nearLift ? liftRestY + Math.max(0, realPose.z - lRest) : liftRestY;
+        liftCarNode.position.y = targetLiftY;
+      }
 
       const [tLng, tLat] = enuToGcj(twinPose.x, twinPose.y);
       const [rLng, rLat] = enuToGcj(realPose.x, realPose.y);
@@ -2134,7 +2295,11 @@
       driftEl.style.color = driftM < 0.45 ? 'var(--ok)' : (driftM < 1.2 ? 'var(--warn)' : 'var(--danger)');
     }
 
-    function switchFloor() { setFloor(realPose.z >= (waypoints.lobby[2] + waypoints.gallery[2]) / 2 ? 1 : 3); }
+    function switchFloor() {
+      const lowZ = (waypoints.lobby || waypoints.reception || [0, 0, 0.42])[2];
+      const highZ = (waypoints.gallery || waypoints.lab || [0, 0, 9.42])[2];
+      setFloor(realPose.z >= (lowZ + highZ) / 2 ? 1 : 3);
+    }
 
     function initTeleop() {
       byId('manualBtn').onclick = () => setMode(drive.manual ? 'auto' : 'manual');
@@ -2232,13 +2397,22 @@
     ===================================================================== */
     function handleAnyPointPick(e, n, z = 0, source = 'Map') {
       if (z > 4.5) {
-        if (!floorGrid.open(floorGrid.index({x:e, y:n}))) {
-          hint('该点没有三楼地面，或位于墙体、设施及 45 cm 缓冲区内。请选择浅绿色区域。');
-          return;
+        if (floorGrid) {
+          if (!floorGrid.open(floorGrid.index({x:e, y:n}))) {
+            hint('该点没有三楼地面，或位于墙体、设施及 45 cm 缓冲区内。请选择浅绿色区域。');
+            return;
+          }
+          return selectPoint({x:e, y:n, z, label:`3F (${e.toFixed(2)}, ${n.toFixed(2)})`}, source);
         }
-        return selectPoint({x:e, y:n, z, label:`3F (${e.toFixed(2)}, ${n.toFixed(2)})`}, source);
+        const near = nearestWaypointName(e, n, z, 3.0);
+        if (!near) return hint('该位置附近暂无 3F 室内路径点，请点击走廊或工位附近。');
+        return selectPoint(waypoint(near), `${source} · ${near}`);
       }
       if (campusGrid.index({x:e, y:n}) < 0) return hint('请选择园区正射范围内的点。');
+      if (is360 && insideHall(e, n)) {
+        const near = nearestWaypointName(e, n, 0.42, 2.0);
+        if (near) return selectPoint(waypoint(near), `${source} · ${near}`);
+      }
       const snap = snapToNearestWalkable(e, n);
       const picked = {x:snap.e, y:snap.n, z:0, label:`1F (${snap.e.toFixed(1)}, ${snap.n.toFixed(1)})`};
       selectPoint(picked, snap.snapped ? `已吸附至 ${snap.distM.toFixed(1)} m 外的路面` : source);
@@ -2251,10 +2425,12 @@
     function selectPoint(point, source) {
       const a = pickMode === 'start' ? point : startPoint;
       const b = pickMode === 'goal' ? point : goalPoint;
-      const pts = planAnyPointToAnyPoint(a, b);
+      const pts = planSceneRoute(a, b);
       if (pts.length < 2) return hint('当前起终点不连通，保留原路线。请换点或检查台阶模式。');
       const cross = (a.z > 4.5) !== (b.z > 4.5);
-      const mode = cross ? '跨层预览 · 需人工交接' : a.z > 4.5 ? '3F · 5 cm A*' : '园区 · 1 m A*';
+      const mode = cross
+        ? (is360 ? (allowStairs ? '3F ↔ 1F · 旋转楼梯/电梯' : '3F ↔ 1F · 电梯跨层') : '跨层预览 · 需人工交接')
+        : a.z > 4.5 ? (floorGrid ? '3F · 5 cm A*' : '3F 室内图规划') : '园区 · 1 m A*';
       setActivePointPath(pts, mode);
       const note = `${source} · ${mode} · ${totalMeters.toFixed(2)} m`;
       hint(note);
@@ -2285,7 +2461,7 @@
       btn.classList.toggle('active', allowStairs);
       btn.textContent = allowStairs ? '台阶模式: 开 (Go2爬梯)' : '台阶模式: 关';
       if (!drive.manual && startPoint && goalPoint) {
-        const pts = planAnyPointToAnyPoint(startPoint, goalPoint);
+        const pts = planSceneRoute(startPoint, goalPoint);
         if (pts.length >= 2) {
           setActivePointPath(pts, allowStairs ? '3D 可通行+台阶 A*' : '3D 无台阶 A*');
           document.getElementById('mapHint').textContent = `已切换为「${allowStairs ? '允许台阶爬行' : '仅平坦/坡道通行'}」，路径已重算 (${totalMeters.toFixed(1)} m)`;
@@ -2294,6 +2470,25 @@
     };
 
     window.applyPreset = function(key) {
+      if (is360) {
+        if (key === 'planned') {
+          const pts = manifest.navigation.planned_path.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
+          setActivePointPath(pts, '360° 全景实拍闭环');
+        } else if (key === 'indoor_outdoor') {
+          setActivePointPath(planSceneRoute(waypoint('lab'), waypoint('rd_plaza')), '3F 实验室 ↔ 研发楼 (电梯跨层)');
+        } else if (key === 'research_hall') {
+          const nodes = computeGraphShortestPath('west_door', 'stone_9');
+          setActivePointPath(nodes.map(waypoint), '科研楼西门 → 自强不息步道');
+        } else if (key === 'indoor') {
+          const nodes = computeGraphShortestPath('lab', 'reception');
+          setActivePointPath(nodes.map(waypoint), '3F 实验室 → 1F 大堂');
+          setCameraMode('follow');
+        } else if (key === 'walkthrough') {
+          const wt = manifest.navigation.walkthrough || [];
+          setActivePointPath(wt.map(w => { const [x, y, z] = waypoints[w.node]; return { x, y, z, node: w.node, video_s: w.video_s }; }), '8m49s 360° 全轨迹');
+        }
+        return;
+      }
       if (key === 'planned') {
         const pts = manifest.navigation.planned_path.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
         setActivePointPath(pts, '实测校验主路径');
@@ -2426,11 +2621,14 @@
     };
 
     function roomCamera() {
-      return ['indoor_lab','indoor_corridor','lift_hall','indoor_lobby'].includes(cameraMode)
-        ? manifest.cameras[cameraMode] : null;
+      const keys = is360
+        ? ['office', 'lab', 'corridor', 'stair', 'lobby', 'lift', 'entrance', 'eco']
+        : ['indoor_lab', 'indoor_corridor', 'lift_hall', 'indoor_lobby'];
+      return keys.includes(cameraMode) ? manifest.cameras[cameraMode] : null;
     }
 
     function roomFov(room) {
+      if (room.vfov) return room.vfov;
       return THREE.MathUtils.radToDeg(2 * Math.atan(18 / (room.lens_mm * Math.max(1,camera.aspect))));
     }
 
@@ -2456,9 +2654,17 @@
         controls.target.set(a,c,-b);
       }
       camera.updateProjectionMatrix();
-      if (mode === 'top') { camera.position.set(-12, 310, -53); controls.target.set(-12, 0, -53); }
-      else if (mode === 'research') { camera.position.set(4, 10, -24); controls.target.set(36, 6, -46); }
-      else if (mode === 'orbit') { camera.position.set(125, 118, -142); controls.target.set(-6, 4, -52); }
+      if (mode === 'top') {
+        const [ox, oy] = manifest.frame.ortho.center_m;
+        camera.position.set(ox, is360 ? 480 : 310, -oy);
+        controls.target.set(ox, 0, -oy);
+      } else if (mode === 'research') {
+        if (is360) { camera.position.set(4, 14, -26); controls.target.set(42, 8, -42); }
+        else { camera.position.set(4, 10, -24); controls.target.set(36, 6, -46); }
+      } else if (mode === 'orbit') {
+        if (is360) { camera.position.set(-125, 115, -135); controls.target.set(-10, 6, -45); }
+        else { camera.position.set(125, 118, -142); controls.target.set(-6, 4, -52); }
+      }
     };
 
     window.queryAmapWalking = () => {
@@ -2585,10 +2791,10 @@
         ws = socket;
         byId('wsStatus').textContent = '连接中…';
         projection = new Projection(labAnchor(manifest.navigation));
-        if (['127.0.0.1','localhost'].includes(endpoint.hostname) && endpoint.pathname === '/go2_odom') {
+        if (['127.0.0.1','localhost'].includes(endpoint.hostname)) {
           const http = (endpoint.protocol === 'wss:' ? 'https://' : 'http://') + endpoint.host;
-          if (endpoint.port === '8780') bridge = {name:'TAP', goal:http+'/api/goal', image:http+'/api/latest.jpg'};
           if (endpoint.port === '8765') bridge = {name:'TwinBridge', image:http+'/api/front.jpg'};
+          else if (endpoint.pathname === '/go2_odom') bridge = {name:'TAP', goal:http+'/api/goal', image:http+'/api/latest.jpg'};
         }
         socket.onopen = () => {
           if (ws !== socket) return;
@@ -2630,7 +2836,7 @@
         traversability_verified: activePathPoints.slice(1).every((b, i) => {
           const a = activePathPoints[i];
           if (Math.max(a.z,b.z) <= .85) return campusGrid.visible(a,b);
-          return Math.min(a.z,b.z) > 4.5 && floorGrid.visible(a,b);
+          return floorGrid ? (Math.min(a.z,b.z) > 4.5 && floorGrid.visible(a,b)) : true;
         }),
         allow_stairs: allowStairs,
         total_length_m: Number(totalMeters.toFixed(2)),
