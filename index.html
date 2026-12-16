@@ -121,7 +121,7 @@
 
     /* Sections */
     section {
-      padding: 3.1rem 0;
+      padding: 2.4rem 0;
     }
     section + section {
       border-top: 1px solid var(--border);
@@ -149,7 +149,7 @@
     p {
       margin: 0 0 1.05rem;
       color: var(--ink-2);
-      font-size: 0.98rem;
+      font-size: inherit;
     }
     strong { color: var(--ink); font-weight: 600; }
 
@@ -310,7 +310,7 @@
       margin: 0;
       padding-left: 1.15rem;
       color: var(--ink-2);
-      font-size: 0.91rem;
+      font-size: 0.875rem;
       line-height: 1.68;
       display: flex;
       flex-direction: column;
@@ -320,14 +320,14 @@
     .stage-card h3 {
       margin: 0;
       font-family: var(--font-serif);
-      font-size: 1.28rem;
+      font-size: 1.12rem;
       font-weight: 500;
       color: var(--ink);
     }
 
     .stage-card p {
       margin: 0;
-      font-size: 0.91rem;
+      font-size: 0.875rem;
       line-height: 1.68;
       color: var(--ink-2);
     }
@@ -534,13 +534,16 @@
     body[data-lang="zh"] .en-only { display: none !important; }
     body[data-lang="en"] .zh-only { display: none !important; }
 
-    @media (max-width: 720px) {
+    @container article (max-width: 760px) {
+      .stage-grid { grid-template-columns: 1fr; }
+    }
+    @container article (max-width: 630px) {
       .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .problem-grid, .stage-grid, .twin-gallery, .deploy-grid { grid-template-columns: 1fr; }
+      .problem-grid, .twin-gallery, .deploy-grid { grid-template-columns: 1fr; }
     }
   </style>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/reader.css?v=20261216">
+  <link rel="stylesheet" href="/assets/reader.css?v=20261216-compact">
 </head>
 <body class="reader" data-lang="zh" id="top">
   <header class="reading-bar">
