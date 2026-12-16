@@ -1,0 +1,57 @@
+{
+  "nodes": 253,
+  "edges": 263,
+  "connected": true,
+  "events": 216,
+  "trace_length_m": 505.43256734602545,
+  "blend": {
+    "meshes": 194,
+    "triangles": 540625,
+    "bounds": [
+      [
+        -388.9989013671875,
+        -408.4028015136719,
+        -1.5
+      ],
+      [
+        321.4252014160156,
+        300.2100524902344,
+        73.68000030517578
+      ]
+    ],
+    "poses": 69837,
+    "failures": 0,
+    "downward_locations": 209511,
+    "max_step_m": 0.15
+  },
+  "glb": {
+    "meshes": 194,
+    "triangles": 540625,
+    "bounds": [
+      [
+        -388.9989013671875,
+        -408.4028015136719,
+        -1.5
+      ],
+      [
+        321.4252014160156,
+        300.2100524902344,
+        73.68000030517578
+      ]
+    ],
+    "poses": 69837,
+    "failures": 0,
+    "downward_locations": 209511,
+    "max_step_m": 0.15
+  },
+  "trunks": {
+    "bases": 139,
+    "road_axes": 61,
+    "intrusions": 0
+  },
+  "sha256": {
+    "scene.blend": "8750714bb086a7fd9aea7f2ee7fc92e0cc92e00898736f0231018f2aab9c6a03",
+    "scene.glb": "bf8c70ebd0a70c99b931e0018155a915efbf747dc054ff70d44bcad54f829bf0",
+    "campus_manifest.json": "28e817590f15f7419a1d48ab1a0be4dfb26ed8b7889a1af51abfe301cf288dbb"
+  }
+}

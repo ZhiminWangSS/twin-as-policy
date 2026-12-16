@@ -7,3 +7,12 @@ blender_tsinghua_harbor/work/
 blender_tsinghua_harbor/tsinghua_info_harbor.glb
 blender_tsinghua_harbor/render_plaza.png
 blender_tsinghua_harbor/review_surfaces.png
+scenes/*/work/
+scenes/*/real_video_frames/
+scenes/*/amap_ref/
+scenes/*/scene.blend
+scenes/*/scene.glb
+scenes/*/recon*.log
+scenes/*/.harness_*.txt
+scenes/*/route_audit.svg
+scenes/*/geometry_comparison.png

@@ -1,0 +1,62 @@
+{
+  "completed_stages": [
+    "prep",
+    "spatial",
+    "geometry",
+    "shading",
+    "export"
+  ],
+  "frozen": {
+    "manifest_sha256": "28e817590f15f7419a1d48ab1a0be4dfb26ed8b7889a1af51abfe301cf288dbb"
+  },
+  "amap": {
+    "source": "Amap (Gaode) Tiles z=18 (GCJ-02)",
+    "center_lat_gcj02": 22.553,
+    "center_lon_gcj02": 113.9471,
+    "zoom": 18,
+    "tile_x_range": [
+      214043,
+      214047
+    ],
+    "tile_y_range": [
+      114206,
+      114210
+    ],
+    "image_px": [
+      1280,
+      1280
+    ],
+    "meters_per_pixel": 0.5515,
+    "coverage_meters": [
+      705.92,
+      705.92
+    ],
+    "north_direction": "UP (+Y in Blender corresponds to North, +X corresponds to East)",
+    "tiles_fetched": {
+      "satellite": 25,
+      "labels": 25,
+      "vector": 25
+    },
+    "recommended_zoom": "z18"
+  },
+  "video": {
+    "path": "/Users/zhiminwang/Desktop/VID_20261216_120043_00_001.mp4",
+    "width": 3840,
+    "height": 1920,
+    "duration_s": 529.35,
+    "auto_detected_360": true,
+    "is_360": true,
+    "frames": 36,
+    "sheets": [
+      "contact_sheet_360_1.jpg",
+      "contact_sheet_360_2.jpg",
+      "contact_sheet_360_3.jpg",
+      "contact_sheet_360_4.jpg",
+      "contact_sheet_360_5.jpg",
+      "contact_sheet_360_6.jpg",
+      "contact_sheet_360_7.jpg",
+      "contact_sheet_360_8.jpg",
+      "contact_sheet_360_9.jpg"
+    ]
+  }
+}
