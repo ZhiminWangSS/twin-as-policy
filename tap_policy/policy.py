@@ -13,7 +13,8 @@ from .world import World
 
 class Policy:
     def __init__(self, reloc=None, reloc_interval_s=10., reloc_interval_m=5.,
-                 allow_stairs=False, start="Go2"):
+                 allow_stairs=False, start="Go2", clock=None):
+        self.clock = clock or (lambda: time.monotonic())
         self.world = World()
         self.planner = Planner(self.world, allow_stairs)
         self.reloc = reloc or MockRelocalizer()
@@ -40,6 +41,29 @@ class Policy:
             self.generation += 1
             self._reset()
 
+    def _project_3f_pose(self, pose, max_dist_m=1.5):
+        if pose.z <= 4.5:
+            return pose
+        router, f = self.planner.indoor_router, self.world.floor
+        i, j = f.cell(pose.x, pose.y)
+        if router.walkable(i, j):
+            return pose
+        best, dist = None, max_dist_m
+        max_r = math.ceil(max_dist_m / f.res)
+        for r in range(1, max_r + 1):
+            for d in range(-r, r + 1):
+                for u, v in ((i+d, j-r), (i+d, j+r), (i-r, j+d), (i+r, j+d)):
+                    if router.walkable(u, v):
+                        e, n = f.center(u, v)
+                        delta = math.hypot(pose.x - e, pose.y - n)
+                        if delta < dist:
+                            best, dist = Pose(e, n, pose.z, pose.yaw), delta
+            if best is not None and dist <= (r + .5) * f.res:
+                return best
+        if best is None:
+            raise RelocError("visual pose outside 3F walkable margin")
+        return best
+
     def _accept(self, result, odom):
         w = self.world
         if not .5 <= result.confidence <= 1:
@@ -49,7 +73,7 @@ class Policy:
             w.require_inside(p.e, p.n)
         for p in result.obstacle_patches:
             w.patch_obstacle(**asdict(p))
-        pose = Pose(*result.xyz, result.yaw)
+        pose = self._project_3f_pose(Pose(*result.xyz, result.yaw))
         if odom:
             w.update_anchor(pose, odom)
         self.confidence = result.confidence
@@ -57,7 +81,7 @@ class Policy:
 
     def _track(self, jpeg, odom, source):
         w = self.world
-        now = time.monotonic()
+        now = self.clock()
         if odom.stamp <= self.prev.stamp:
             raise RelocError("non-increasing odometry stamp")
         self.travel += math.dist(self.prev.xyz, odom.xyz)
@@ -102,7 +126,7 @@ class Policy:
                         raise RelocError("interrupted by stop/resume")
                     if bootstrap:
                         self._reset()
-                        self.last_fix, self.prev = time.monotonic(), odom
+                        self.last_fix, self.prev = self.clock(), odom
                         pose, fixed = self._accept(result, odom), True
                     else:
                         pose, fixed = self._track(jpeg, odom, frame_source)

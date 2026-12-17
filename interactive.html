@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Twin as Policy · High-Res Amap × 3D Twin &amp; Traversability Console</title>
+  <title>Twin as Policy · Go2 导航控制台</title>
   <meta name="description" content="Interactive Amap (GCJ-02) + High-Precision Blender 3D Digital Twin with 3D-raycast verified traversability and Any-Point-to-Any-Point navigation." />
 
   <!-- Three.js Import Map (GLTFLoader + DRACOLoader + RoomEnvironment) -->
@@ -18,460 +18,136 @@
 
   <style>
     :root {
-      --bg: #FAF9F6;
-      --surface: #FFFFFF;
-      --surface-warm: #F3F1EB;
-      --ink: #141518;
-      --ink-2: #3A3F4B;
-      --ink-muted: #666C7A;
-      --border: #E5E2D9;
-      --border-strong: #CFCAC0;
-
-      --twin: #0E7490;
-      --twin-soft: #ECFEFF;
-      --twin-border: #A5F3FC;
-      --real: #C2410C;
-      --real-soft: #FFF7ED;
-      --real-border: #FED7AA;
-      --vlm: #4338CA;
-      --vlm-soft: #EEF2FF;
-      --vlm-border: #C7D2FE;
-      --ok: #15803D;
-      --ok-soft: #F0FDF4;
-      --warn: #B45309;
-      --danger: #BE123C;
-
-      --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --bg:#edf2f5; --surface:white; --surface-warm:#f5f8fa; --ink:#152938; --ink-2:#405564;
+      --border:#dce5ea; --border-strong:#c8d5dc; --twin:#006e73; --soft:#def4f1;
+      --real:#bf4b16; --ok:#007560; --warn:#a86500; --danger:#ca303a;
+      --vlm-soft:#f3f4ff; --vlm-border:#d9def6; --font-mono:ui-monospace,Menlo,monospace;
     }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-sans);
-      overflow: hidden;
+    * { box-sizing:border-box }
+    [hidden], .hidden { display:none!important }
+    body { margin:0; font:13px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif; color:var(--ink); background:var(--bg) }
+    button,select,input { font:inherit; color:inherit; accent-color:var(--twin); cursor:pointer; margin:0 }
+    button,select,.btn { display:inline-flex; justify-content:center; align-items:center; gap:6px; white-space:nowrap;
+      background:white; border:1px solid var(--border); border-radius:7px; height:30px; padding:0 10px;
+      font-size:12px; font-weight:550; text-decoration:none; transition:background .15s,color .15s }
+    select { min-width:0; padding:0 5px }
+    button:hover,select:hover,button.active,select.active { background:var(--soft); color:var(--twin) }
+    button:disabled, input:disabled { cursor:default; opacity:.55 }
+    :focus-visible { outline:3px solid #12b7c2; outline-offset:1px }
+    .primary { background:var(--twin); color:white; border-color:transparent }
+    .primary:hover { background:#00585b; color:white }
+    .topbar svg,.pane-title svg { flex:none; vertical-align:middle; width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+    .app-shell { height:100vh; height:100dvh; display:grid; grid-template-rows:60px minmax(395px,1fr) 108px }
+    .topbar,.brand-group,.top-actions,.modes,.pane-bar,.seg-group,.mission-row,.slider-row,.dock-label,.pane-title {
+      display:flex; align-items:center; gap:8px; min-width:0 }
+    .topbar { background:#102737; color:#f6fbff; justify-content:space-between; padding:0 20px; gap:12px }
+    .brand-link { color:white; text-decoration:none; font-size:15px; font-weight:750; letter-spacing:.045em; display:flex; align-items:center; gap:10px }
+    .brand-link svg { width:30px; height:30px; color:#65e1cf; stroke-width:1.6 }
+    .brand-group { gap:22px }
+    .topbar button,.topbar select { height:34px; color:inherit; background:transparent; border-color:transparent }
+    .topbar select { background:#203a4b; border-color:#ffffff24; color:#e6f2fb; padding-inline:10px; color-scheme:dark }
+    .topbar button:hover,.top-actions button.active { background:#ffffff18 }
+    .top-actions { gap:2px }
+    .modes { background:#081c2a; padding:4px; border-radius:10px; gap:2px }
+    .modes button { padding:0 20px; font-size:14px; color:#c3d3dc }
+    .modes button.active { background:#72e6d3; color:#062f34; font-weight:700 }
+    .workspace { display:grid; grid-template-columns:minmax(0,44fr) minmax(0,56fr); gap:2px; background:#bfcfd6 }
+    .pane { display:grid; grid-template-rows:48px minmax(0,1fr); min-width:0; background:white }
+    .pane-bar { padding:0 14px; justify-content:space-between; white-space:nowrap; border-bottom:1px solid var(--border); overflow:auto; scrollbar-width:thin }
+    .pane-title { font-weight:700; gap:6px; flex:none }
+    .pane-title svg { color:var(--twin) }
+    .seg-group { gap:3px; flex:none }
+    .seg-btn { border-color:transparent; color:var(--ink-2); padding-inline:8px }
+    .seg-btn.active { font-weight:700 }
+    #roomView { width:121px; border-color:var(--border); padding-inline:4px }
+    #travToggleBtn { border-color:var(--border); flex:none }
+    #travToggleBtn::before { content:""; border:1px solid currentColor; width:8px; height:8px; border-radius:3px }
+    #travToggleBtn.active::before { background:#14a787; border-color:#14a787 }
+    .viewport { position:relative; isolation:isolate; overflow:hidden; background:#e5edf1; container-type:inline-size }
+    .map-canvas,#leafletHost,#amapHost,#threeHost { position:absolute; inset:0; width:100%; height:100% }
+    .map-canvas,#threeHost canvas { display:block; touch-action:none; cursor:crosshair }
+    #leafletHost,#amapHost { display:none; z-index:0 }
+    .map-tools,#mapHint { z-index:2 }
+    .map-tools { position:absolute; left:14px; top:14px; display:grid; gap:2px; padding:4px; border-radius:10px; background:#fffffff5; box-shadow:0 3px 14px #142d4130 }
+    .map-tools button { background:transparent; border:none; padding:0 7px; height:32px }
+    .map-tools button:hover { background:var(--soft) }
+    .map-tools button:nth-child(-n+2) { font-size:19px }
+    #mapHint,.glb-loader-badge,#driveHint { position:absolute; bottom:42px; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 30px);
+      pointer-events:none; color:#fff; background:#102737e8; border:1px solid #ffffff29; border-radius:9px; padding:8px 13px; font-size:12px; box-shadow:0 3px 14px #142d4120 }
+    .glb-loader-badge { bottom:50%; z-index:1 }
+    #driveHint { bottom:10px; font-size:11px; padding:6px 10px }
+    #driveHint.warning { background:#993812 }
+    .drive-pad { position:absolute; bottom:53px; right:14px; padding:10px; background:#102737df; backdrop-filter:blur(14px); border:1px solid #ffffff48;
+      border-radius:14px; box-shadow:0 5px 24px #04192530; color:white; width:244px; user-select:none; -webkit-user-select:none }
+    .drive-pad .slider-row { font-size:11px; margin:0 2px 9px; white-space:nowrap }
+    .drive-pad input { accent-color:#77ebda }
+    .drive-grid { display:grid; grid-template-columns:repeat(3,1fr) 82px; gap:5px }
+    .drive-grid button { padding:0; background:#ffffff13; border-color:#ffffff27; font-size:11px; height:33px; touch-action:none }
+    .drive-grid button[data-key] { font:650 14px var(--font-mono) }
+    .drive-grid button:hover,.drive-grid [aria-pressed=true] { color:#8ff4e0; background:#2e5660 }
+    .drive-grid button.held { background:#75ead6; color:#112e38 }
+    #driveStop { color:#fff; background:#bb3b43; font-size:10px }
+    #driveFpv { grid-column:3 / 5; grid-row:3 }
+    #exitDrive { grid-column:1; grid-row:3 }
+    .dock { display:grid; grid-template-columns:minmax(0,40fr) minmax(0,24fr) minmax(0,36fr); padding:10px 16px; gap:16px; background:#fff; border-top:1px solid var(--border-strong) }
+    .dock-col { display:grid; align-content:space-between; min-width:0; gap:4px }
+    .dock-col + .dock-col { border-left:1px solid var(--border); padding-left:16px }
+    .dock-label { justify-content:space-between; font-size:12px; font-weight:700; white-space:nowrap }
+    .dock-label span { color:var(--twin); font:600 11px var(--font-mono); overflow:hidden; text-overflow:ellipsis }
+    .mission-row { gap:6px; white-space:nowrap }
+    .mission-row select { flex:1; width:0 }
+    .mission-row label { display:flex; align-items:center; font-size:12px; gap:5px }
+    .mission-row button { padding-inline:8px }
+    #playBtn { min-width:86px }
+    #speedBtn { min-width:46px }
+    #stairsToggleBtn { margin-left:auto }
+    .slider-row { font-size:12px; white-space:nowrap }
+    .slider-row input { flex:1; width:0; min-width:0 }
+    .mono-val { text-align:right; font:12px var(--font-mono); width:42px }
+    #relocBtn { height:24px; font-size:11px; padding:0 7px; color:var(--twin) }
+    .tele-grid { display:grid; grid-template-columns:1.12fr 1fr; gap:7px 10px; min-width:0 }
+    .tele-box { display:flex; align-items:baseline; gap:7px; min-width:0 }
+    .tele-k { font-size:11px; color:#5b717f; flex:none }
+    .tele-v { font:12px var(--font-mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .status-line { display:flex; gap:12px; color:var(--ink-2); align-items:center; font-size:11px }
+    #twinFloorBadge { background:var(--soft); color:var(--twin); font-weight:650; padding:2px 6px; border-radius:4px }
+    .status-line span:last-child { margin-left:auto }
+    .go2-icon { filter:drop-shadow(0 0 2px white) }
+    .amap-heading { display:block; width:22px; height:22px; background:#ef621d; clip-path:polygon(100% 50%,0 0,20% 50%,0 100%) }
+    @media(max-width:1350px) {
+      .pane-bar { padding-inline:10px; gap:5px }
+      .seg-btn { padding-inline:6px }
+      .topbar { padding-inline:14px }
+      .dock { padding-inline:12px; gap:12px }
+      .dock-col + .dock-col { padding-left:12px }
+      .tele-v { font-size:11px }
     }
-
-    .app-shell {
-      display: grid;
-      grid-template-rows: 52px 1fr 144px;
-      height: 100vh;
-      width: 100vw;
+    @media(max-width:1160px) {
+      .brand-group { gap:8px }
+      .top-actions button,.modes button { padding-inline:7px }
+      .pane-title { display:none }
+      .dock { grid-template-columns:42fr 22fr 36fr; gap:8px }
+      .dock-col + .dock-col { padding-left:8px }
+      .mission-row button { padding-inline:5px }
+      .tele-grid { grid-template-columns:1.1fr 1fr; gap:4px }
+      .tele-box { gap:3px }
     }
-
-    /* Topbar */
-    .topbar {
-      background: rgba(250, 249, 246, 0.96);
-      border-bottom: 1px solid var(--border);
-      padding: 0 0.95rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.7rem;
-      z-index: 500;
+    @media(max-width:1000px) {
+      .app-shell { height:auto; grid-template-rows:auto auto auto }
+      .topbar { padding:10px; flex-wrap:wrap; gap:8px }
+      .top-actions { flex-wrap:wrap }
+      .workspace { grid-template-columns:1fr; grid-template-rows:max(360px,45dvh) max(455px,58dvh) }
+      .dock { grid-template-columns:1fr; gap:16px }
+      .dock-col + .dock-col { padding:0; border:0 }
+      .mission-row { flex-wrap:wrap }
+      .mission-row select { min-width:130px }
+      .brand-link { font-size:12px; gap:4px }
+      .brand-group select { max-width:53vw; padding-inline:3px }
+      .dock-col { gap:8px }
+      .tele-box { flex-direction:column }
+      .tele-v { max-width:100% }
+      .pane-bar { padding-inline:6px }
     }
-
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      min-width: 0;
-    }
-
-    .brand-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      text-decoration: none;
-      color: var(--ink);
-      font-weight: 600;
-      font-size: 0.86rem;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-    }
-
-    .brand-mark {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: var(--ink);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .divider-v { width: 1px; height: 18px; background: var(--border-strong); }
-
-    .mode-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      font-weight: 600;
-      padding: 0.2rem 0.56rem;
-      border-radius: 999px;
-      background: var(--twin-soft);
-      color: var(--twin);
-      border: 1px solid var(--twin-border);
-      white-space: nowrap;
-    }
-    .mode-pill.sdk { background: var(--ok-soft); color: var(--ok); border-color: #BBF7D0; }
-
-    .top-actions { display: flex; align-items: center; gap: 0.45rem; flex-wrap: nowrap; }
-
-    .btn {
-      font-family: var(--font-sans);
-      font-size: 0.74rem;
-      font-weight: 500;
-      padding: 0.34rem 0.68rem;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--ink);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.32rem;
-      white-space: nowrap;
-      transition: all 0.14s ease;
-      text-decoration: none;
-    }
-    .btn:hover { background: var(--surface-warm); border-color: var(--ink-muted); }
-    .btn.primary { background: var(--ink); color: #FFF; border-color: var(--ink); }
-    .btn.primary:hover { background: #272930; }
-    .btn.amap-btn { background: var(--vlm-soft); color: var(--vlm); border-color: var(--vlm-border); font-weight: 600; }
-    .btn.active { background: var(--ok-soft); color: var(--ok); border-color: #86EFAC; font-weight: 600; }
-
-    /* Split Workspace */
-    .workspace {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      min-height: 0;
-      position: relative;
-    }
-
-    .pane {
-      position: relative;
-      min-width: 0;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      background: #DCE6F1;
-    }
-
-    .pane + .pane { border-left: 1px solid var(--border-strong); }
-
-    .pane-bar {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      z-index: 420;
-      pointer-events: none;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-    }
-
-    .pane-chip {
-      pointer-events: auto;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.32rem 0.52rem;
-      box-shadow: 0 4px 16px rgba(20, 21, 24, 0.08);
-      display: inline-flex;
-      align-items: center;
-      gap: 0.38rem;
-      font-size: 0.71rem;
-      white-space: nowrap;
-    }
-
-    .pane-title {
-      font-family: var(--font-mono);
-      font-weight: 600;
-      font-size: 0.69rem;
-      letter-spacing: 0.02em;
-      color: var(--ink);
-      white-space: nowrap;
-    }
-
-    .seg-group {
-      display: inline-flex;
-      background: var(--surface-warm);
-      border-radius: 6px;
-      padding: 2px;
-      gap: 2px;
-      flex-shrink: 0;
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--ink-muted);
-      font-family: var(--font-sans);
-      font-size: 0.68rem;
-      font-weight: 500;
-      padding: 0.18rem 0.42rem;
-      border-radius: 5px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .seg-btn.active {
-      background: var(--surface);
-      color: var(--ink);
-      font-weight: 600;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
-    }
-    .seg-btn.trav-on {
-      background: #D1FAE5;
-      color: #065F46;
-      font-weight: 600;
-    }
-
-    .twin-pane { container-type: inline-size; }
-    .twin-bar { flex-wrap: nowrap; align-items: center; gap: 5px; }
-    .twin-bar .pane-chip { padding: 3px 5px; }
-    .twin-bar .seg-btn { padding: 4px 5px; }
-    .camera-tools { min-width: 0; overflow-x: auto; }
-    #cutawayBtn { color: var(--twin); }
-    #cutawayBtn:disabled { opacity: 0.5; cursor: default; }
-    @container (max-width: 640px) {
-      .twin-bar .pane-title { display: none; }
-    }
-    @container (max-width: 470px) {
-      .twin-bar .twin-label { display: none; }
-      .twin-bar .seg-btn { padding-inline: 3px; font-size: 0.64rem; }
-    }
-
-    #amapHost, #leafletHost, #threeHost {
-      width: 100%;
-      height: 100%;
-      position: absolute;
-      inset: 0;
-    }
-    #amapHost { display: none; z-index: 10; }
-    #leafletHost { z-index: 5; }
-    #threeHost { z-index: 5; cursor: grab; }
-    #threeHost:active { cursor: grabbing; }
-
-    /* GLB Loading Indicator */
-    .glb-loader-badge {
-      position: absolute;
-      top: 56px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 430;
-      background: rgba(20, 21, 24, 0.88);
-      color: #FFFFFF;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      padding: 0.45rem 0.9rem;
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-      transition: opacity 0.3s ease;
-    }
-    .glb-loader-badge.hidden { opacity: 0; pointer-events: none; }
-
-    .spinner {
-      width: 12px;
-      height: 12px;
-      border: 2px solid rgba(255,255,255,0.3);
-      border-top-color: #67E8F9;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .pane-footer-overlay {
-      position: absolute;
-      bottom: 24px;
-      left: 10px;
-      right: 10px;
-      z-index: 420;
-      pointer-events: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 0.5rem;
-    }
-
-    .hint-pill {
-      pointer-events: auto;
-      background: rgba(20, 21, 24, 0.85);
-      color: #F8FAFC;
-      border-radius: 8px;
-      padding: 0.35rem 0.65rem;
-      font-size: 0.71rem;
-      line-height: 1.4;
-      backdrop-filter: blur(8px);
-      max-width: 68%;
-    }
-
-    .legend-pill {
-      pointer-events: auto;
-      background: rgba(255, 255, 255, 0.93);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.3rem 0.55rem;
-      display: inline-flex;
-      gap: 0.55rem;
-      font-size: 0.67rem;
-      color: var(--ink-2);
-      white-space: nowrap;
-    }
-    .dot-swatch {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      margin-right: 3px;
-      vertical-align: middle;
-    }
-
-    /* Bottom Control Dock */
-    .dock {
-      background: var(--surface);
-      border-top: 1px solid var(--border-strong);
-      padding: 0.62rem 0.95rem;
-      display: grid;
-      grid-template-columns: 1.35fr 1.25fr 1.15fr;
-      gap: 0.85rem;
-      z-index: 450;
-      overflow-x: auto;
-    }
-
-    .dock-col { display: flex; flex-direction: column; gap: 0.42rem; min-width: 240px; }
-    .dock-col + .dock-col { border-left: 1px solid var(--border); padding-left: 0.85rem; }
-
-    .dock-label {
-      font-family: var(--font-mono);
-      font-size: 0.64rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--ink-muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .mission-row { display: flex; gap: 0.38rem; align-items: center; }
-    .play-controls { gap: 4px; }
-    .play-controls .btn { padding-inline: 0.48rem; }
-    .dock-col:first-child { min-width: min(100%, 382px); }
-    @media (min-width: 981px) {
-      .dock { grid-template-columns: minmax(400px, 1.35fr) minmax(304px, 1.25fr) minmax(302px, 1.15fr); }
-    }
-
-    /* The pad and its hint share the space below the camera bar, even on short panes. */
-    .drive-overlay {
-      position: absolute; inset: 54px 10px 10px; z-index: 421;
-      display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end;
-      gap: 8px; pointer-events: none;
-    }
-    .drive-overlay[hidden], .driving .twin-pane .pane-footer-overlay { display: none; }
-    .drive-pad {
-      width: min(246px, 100%); min-height: 0; overflow-y: auto;
-      padding: 9px; border-radius: 15px; border: 1px solid #ffffff42;
-      color: white; background: rgba(17, 31, 43, .83);
-      backdrop-filter: blur(12px); box-shadow: 0 6px 20px #10243633;
-      pointer-events: auto; user-select: none; -webkit-user-select: none;
-    }
-    .drive-pad .slider-row { color: #e2f6fd; margin-bottom: 6px; }
-    .drive-pad input[type=range] { width: 0; margin: 0; accent-color: #67e8f9; }
-    .drive-pad output { font: 600 11px var(--font-mono); }
-    .drive-grid { display: grid; grid-template-columns: 1.15fr 1.15fr 1.15fr 1.95fr; gap: 5px; }
-    .drive-pad button {
-      padding: 0; height: 37px; border: 1px solid #ffffff30; border-radius: 8px;
-      background: #ffffff17; color: white; font: 600 11px var(--font-sans);
-      cursor: pointer; touch-action: manipulation; white-space: nowrap;
-    }
-    .drive-pad [data-key] { touch-action: none; font-size: 16px; -webkit-touch-callout: none; }
-    .drive-pad button:hover { background: #ffffff30; }
-    .drive-pad button:active, .drive-pad .held, .drive-pad [aria-pressed=true] {
-      background: #155e75; border-color: #67e8f9; color: #cffafe;
-    }
-    #driveStop { background: #be123c; border-color: #fda4af; touch-action: none; }
-    #guardBtn[aria-pressed=false] { background: #92400e; }
-    #driveFpv { font-size: 10px; }
-    #exitDrive { grid-column: 3 / 5; }
-    #driveHint {
-      align-self: center; max-width: 100%; flex: none; text-align: center;
-      pointer-events: none; font-size: 11px;
-    }
-    #driveHint.warning { background: #92400e; }
-    @container (max-width: 470px) {
-      .driving .twin-bar .twin-label { display: inline-flex; }
-      .driving .twin-bar .twin-label span { font-size: 9px !important; }
-    }
-    @container (max-width: 520px) {
-      .drive-pad { width: min(358px, 100%); padding: 6px; }
-      .drive-grid { grid-template-columns: repeat(3, 1fr) 1.2fr 1.75fr 1.75fr; gap: 3px; }
-      .drive-grid button { height: 34px; }
-      #driveStop { grid-area: 1 / 4; }
-      #floorBtn { grid-area: 1 / 5; }
-      #guardBtn { grid-area: 1 / 6; }
-      .drive-grid [data-key="KeyS"] { grid-area: 2 / 2; }
-      #driveFpv { grid-area: 2 / 4; }
-      #exitDrive { grid-area: 2 / 5 / 3 / 7; }
-    }
-
-    select.ctrl-select {
-      font-family: var(--font-sans);
-      font-size: 0.74rem;
-      padding: 0.32rem 0.48rem;
-      border-radius: 7px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg);
-      color: var(--ink);
-      flex: 1;
-      min-width: 0;
-    }
-
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.7rem;
-      color: var(--ink-2);
-      white-space: nowrap;
-    }
-    .slider-row input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--twin); cursor: pointer; }
-    .mono-val { font-family: var(--font-mono); font-size: 0.69rem; font-weight: 600; color: var(--ink); min-width: 34px; text-align: right; }
-
-    .trav-stats-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.4rem;
-      font-family: var(--font-mono);
-      font-size: 0.66rem;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 0.28rem 0.5rem;
-    }
-
-    .tele-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.38rem; }
-    .tele-box { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 0.3rem 0.52rem; }
-    .tele-k { font-family: var(--font-mono); font-size: 0.59rem; color: var(--ink-muted); text-transform: uppercase; }
-    .tele-v { font-family: var(--font-mono); font-size: 0.73rem; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -502,39 +178,14 @@
     .modal-foot { padding: 0.8rem 1.2rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 0.5rem; background: #FCFBF8; }
     .info-banner { background: var(--vlm-soft); border: 1px solid var(--vlm-border); color: #312E81; border-radius: 8px; padding: 0.58rem 0.72rem; font-size: 0.76rem; line-height: 1.55; }
 
-    @media (max-width: 980px) {
-      .topbar { overflow-x: auto; }
-      .brand-group { flex: none; }
-      .app-shell { grid-template-rows: 52px 1fr 196px; }
-      .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-      .app-shell.driving { grid-template-rows: 52px minmax(0, 1fr) min(134px, 18vh); }
-      .driving .workspace { grid-template-rows: minmax(0, 2fr) minmax(min(290px, 73%), 3fr); }
-      .driving .pane { overflow: hidden; }
-      .driving .workspace > :first-child .pane-footer-overlay { bottom: 5px; }
-      .driving .workspace > :first-child .legend-pill { display: none; }
-      .driving #mapHint { max-width: 100%; }
-      .play-controls .btn { padding-inline: 5px; font-size: 11px; }
-      .pane + .pane { border-left: none; border-top: 1px solid var(--border-strong); }
-      .dock { grid-template-columns: 1fr; gap: 0.55rem; }
-      .dock-col + .dock-col { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 0.45rem; }
-    }
-    .map-canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
-    .workspace > :first-child .pane-footer-overlay { bottom:36px; }
-    .workspace > :first-child .hint-pill { pointer-events:none; }
-    .map-tools { position:absolute; right:10px; top:28%; z-index:410; flex-direction:column; gap:4px; padding:4px; }
-    .map-tools[hidden], .legend-pill[hidden], #livePip[hidden] { display:none; }
-    .map-tools button { min-width:30px; padding:6px; }
-    .map-tools button:hover, .seg-btn:hover { color:var(--twin); background:#e2f5f5; }
-    .twin-bar .pane-title { font-size:.65rem; }
-    .camera-tools select { max-width:90px; }
-    #livePip { position:absolute; top:56px; right:10px; width:clamp(148px,32%,300px);
+    #livePip { position:absolute; top:12px; right:10px; width:clamp(148px,32%,300px);
       background:#12232dec; border-radius:10px; color:white; overflow:hidden; z-index:410;
       box-shadow:0 6px 22px #05132030; font-size:.73rem; }
     #livePip summary { cursor:pointer; padding:8px 10px; }
     #livePip img { width:100%; vertical-align:bottom; }
     #livePip span { padding:12px; display:block; color:#bae6ed; }
     #livePip img:not([hidden]) + span { display:none; }
-    .tb-sensors { position:absolute; left:10px; top:56px; z-index:408; width:min(307px,53%);
+    .tb-sensors { position:absolute; left:10px; top:12px; z-index:408; width:min(307px,53%);
       max-height:calc(100% - 126px); overflow:auto; background:#102734fa; color:#d2e6ee;
       border:1px solid #ffffff28; border-radius:12px; font:12px/1.35 system-ui; box-shadow:0 6px 20px #10242d29;
       scrollbar-width:thin; scrollbar-color:#416579 transparent; overscroll-behavior:contain; }
@@ -610,265 +261,160 @@
       .tb-cloud { font-size:11px; }
       .tb-tabs button { padding:4px; }
     }
-    @media(max-width:980px){.tb-sensors{top:49px;max-height:calc(100% - 90px)}}
     @media(max-width:540px){
       .tb-cloud-dialog .tb-cloud { padding:10px; gap:7px; font-size:12px; }
       .tb-cloud-dialog .tb-zoom button { width:33px; height:33px; }
     }
     .bridge-choices { display:flex; flex-wrap:wrap; gap:8px; }
     #wsStatus { color:var(--twin); font-size:.8rem; }
-    @media(max-width:660px) {
-      .pane-bar { top:5px; left:5px; right:5px; gap:3px; }
-      .pane-bar .pane-chip { padding:2px; }
-      .pane-bar .seg-btn { padding:4px; }
-      .map-tools { right:5px; top:33%; }
-      .pane-footer-overlay .legend-pill { display:none; }
-    }
+    .driving #livePip { max-height:calc(100% - 230px); overflow:auto }
+    .driving .tb-sensors { max-width:calc(100% - 274px); min-width:0; max-height:calc(100% - 70px) }
+    .modal-card { max-height:95dvh; overflow:auto }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Topbar -->
+  <div class="app-shell" inert>
     <header class="topbar">
       <div class="brand-group">
-        <a class="brand-link" href="index.html">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-              <rect x="2" y="2" width="5" height="5" rx="1" fill="#67E8F9"/>
-              <rect x="9" y="9" width="5" height="5" rx="1" fill="#FDBA74"/>
-              <path d="M7 4.5H11.5V9M9 11.5H4.5V7" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
-            </svg>
-          </span>
-          <span>TWIN AS POLICY</span>
+        <a class="brand-link" href="index.html" title="返回主页">
+          <svg viewBox="0 0 24 24"><path d="M12 2 22 7.5 12 13 2 7.5Z M2 12l10 5.5L22 12 M2 16.5 12 22l10-5.5 M12 13v9"/></svg>TWIN AS POLICY
         </a>
-        <span class="divider-v"></span>
-        <select class="ctrl-select" id="sceneSelect" aria-label="切换场景地图" onchange="switchScene(this.value)" style="flex:0 0 auto; max-width:210px; font-size:0.72rem; font-weight:600; padding:0.22rem 0.45rem; border-color:var(--twin-border); background:var(--twin-soft); color:var(--twin);">
-          <option value="harbor_360_v1">🌐 360° 全景高精版 (540K)</option>
-          <option value="legacy">📐 5cm 联调版 (TwinBridge)</option>
+        <select id="sceneSelect" aria-label="切换场景地图" onchange="switchScene(this.value)">
+          <option value="harbor_360_v1">360° 全景高精版 (540K)</option>
+          <option value="legacy">5cm 联调版 (TwinBridge)</option>
         </select>
-        <span class="mode-pill" id="amapModeBadge">园区正射 · GCJ-02</span>
       </div>
-
+      <nav class="modes" aria-label="控制模式">
+        <button id="navBtn" class="active" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>点导航</button>
+        <button id="manualBtn" aria-pressed="false" aria-controls="driveOverlay"><svg viewBox="0 0 24 24"><path d="M7 5h10q4 0 5 12c0 3-3 3-6-1H8c-3 4-6 4-6 1Q3 5 7 5Z M6 10.5h4m-2-2v4m7-1h.2m2-2h.2"/></svg>手动控制</button>
+      </nav>
       <div class="top-actions">
-        <button class="btn active" id="travToggleBtn" onclick="toggleTraversabilityOverlay()">
-          ✓ 可通行性图层
-        </button>
-        <button class="btn" id="stairsToggleBtn" onclick="toggleAllowStairs()">
-          台阶模式: 关
-        </button>
-        <button class="btn amap-btn" onclick="openModal('amapModal')">
-          🗺️ 高德 API
-        </button>
-        <button class="btn" id="wsBtn" onclick="openModal('wsModal')">
-          📡 Go2 实时桥接
-        </button>
-        <button class="btn" onclick="exportRouteGeoJSON()">
-          ↓ 导出 JSON
-        </button>
-        <a class="btn" href="index.html">← 主页</a>
+        <button onclick="openModal('amapModal')">高德 API</button>
+        <button id="wsBtn" onclick="openModal('wsModal')">Go2 实时桥接</button>
+        <button onclick="exportRouteGeoJSON()"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出 JSON</button>
       </div>
     </header>
-
-    <!-- Main Split Workspace -->
     <main class="workspace">
-      <!-- Left Pane: Amap GCJ-02 + Verified Traversability Overlay -->
-      <section class="pane" aria-label="Amap Live Geographic View">
+      <section class="pane" aria-label="俯瞰图">
         <div class="pane-bar">
-          <div class="pane-chip">
-            <div class="seg-group" id="mapLayers" aria-label="地图模式">
-              <button class="seg-btn" data-layer="floor" onclick="setAmapLayer('floor')">3F 平面</button>
-              <button class="seg-btn active" data-layer="ortho" onclick="setAmapLayer('ortho')">园区正射</button>
-              <button class="seg-btn" data-layer="satellite" id="layerSat" onclick="setAmapLayer('satellite')">高德卫星</button>
-              <button class="seg-btn" data-layer="vector" id="layerVec" onclick="setAmapLayer('vector')">高德矢量</button>
-            </div>
+          <div class="pane-title"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg>俯瞰图</div>
+          <div class="seg-group" id="mapLayers">
+            <button class="seg-btn active" data-layer="ortho" onclick="setAmapLayer('ortho')">园区正射</button>
+            <button class="seg-btn" data-layer="satellite" id="layerSat" onclick="setAmapLayer('satellite')">高德卫星</button>
+            <button class="seg-btn" data-layer="vector" id="layerVec" onclick="setAmapLayer('vector')">高德矢量</button>
+            <button class="seg-btn" data-layer="floor" onclick="setAmapLayer('floor')">3F 5cm</button>
           </div>
-
-          <div class="pane-chip">
-            <div class="seg-group">
-              <button class="seg-btn active" id="pickGoalBtn" onclick="setPickMode('goal')">设终点</button>
-              <button class="seg-btn" id="pickStartBtn" onclick="setPickMode('start')">设起点</button>
-            </div>
-            <button class="seg-btn" id="amapWalkBtn" onclick="queryAmapWalking()" title="需配置高德 JS API Key" style="color: var(--vlm); font-weight: 600;">步行对比</button>
-          </div>
+          <button id="travToggleBtn" aria-pressed="false" onclick="toggleTraversabilityOverlay()">可通行层</button>
         </div>
-
-        <canvas id="floorCanvas" class="map-canvas" aria-label="三楼 5 cm 平面" hidden></canvas>
-        <canvas id="orthoCanvas" class="map-canvas" aria-label="园区正射"></canvas>
-        <div class="pane-chip map-tools" id="mapTools">
-          <button class="seg-btn" onclick="mapView(1.4)" aria-label="放大">＋</button>
-          <button class="seg-btn" onclick="mapView(1/1.4)" aria-label="缩小">−</button>
-          <button class="seg-btn" onclick="mapView('all')">全图</button>
-          <button class="seg-btn" onclick="mapView('route')">路线</button>
-          <button class="seg-btn" id="labFocus" onclick="mapView('suite')" hidden>工位</button>
-        </div>
-        <div id="leafletHost" style="display:none"></div>
-        <div id="amapHost"></div>
-
-        <div class="pane-footer-overlay">
-          <div class="hint-pill" id="mapHint">
-            已加载 3D BVH 射线可通行性栅格（1m 精度）：绿色=可通行路面，琥珀=台阶/道牙，红色=建筑/草坪/禁行。点击任意绿色区域规划路径。
+        <div class="viewport">
+          <canvas id="floorCanvas" class="map-canvas" aria-label="三楼 5 cm 平面" hidden></canvas>
+          <canvas id="clearanceCanvas" class="map-canvas" aria-label="三楼 5 cm 净空层" hidden></canvas>
+          <canvas id="orthoCanvas" class="map-canvas" aria-label="园区正射"></canvas>
+          <div id="leafletHost"></div><div id="amapHost"></div>
+          <div class="map-tools" id="mapTools">
+            <button onclick="mapView(1.4)" aria-label="放大">＋</button>
+            <button onclick="mapView(1/1.4)" aria-label="缩小">−</button>
+            <button onclick="mapView('all')">全图</button>
+            <button onclick="mapView('route')">路线</button>
+            <button onclick="mapView('center')">定位 Go2</button>
+            <button id="amapWalkBtn" onclick="queryAmapWalking()" hidden>步行对比</button>
           </div>
-          <div class="legend-pill" id="floorLegend" hidden>
-            <span><i class="dot-swatch" style="background:#405b66"></i>墙</span>
-            <span><i class="dot-swatch" style="background:#809fa4"></i>设施</span>
-            <span><i class="dot-swatch" style="background:#faf7ed;border:1px solid #c6baa3"></i>45 cm 净空区</span>
-            <span><i class="dot-swatch" style="background:#c9ebde"></i>通行</span>
-          </div>
-          <div class="legend-pill" id="groundLegend">
-            <span><i class="dot-swatch" style="background:#10B981"></i>可通行</span>
-            <span><i class="dot-swatch" style="background:#F59E0B"></i>台阶</span>
-            <span><i class="dot-swatch" style="background:#E11D48"></i>禁行</span>
-          </div>
+          <div id="mapHint" role="status" hidden></div>
         </div>
       </section>
-
-      <!-- Right Pane: High-Precision Blender 3D GLB Digital Twin -->
-      <section class="pane twin-pane" aria-label="High-Precision 3D Digital Twin">
-        <div class="pane-bar twin-bar">
-          <div class="pane-chip twin-label">
-            <span class="pane-title">3D TWIN</span>
-            <span style="font-family: var(--font-mono); font-size: 0.67rem; color: var(--twin);" id="twinFloorBadge">1F CAMPUS</span>
-          </div>
-          <div class="pane-chip camera-tools">
-            <div class="seg-group">
-              <button class="seg-btn active" id="camOrbit" onclick="setCameraMode('orbit')">鸟瞰</button>
-              <button class="seg-btn" id="camResearch" onclick="setCameraMode('research')">科研楼</button>
-              <button class="seg-btn" id="camFollow" onclick="setCameraMode('follow')">跟随</button>
-              <button class="seg-btn" id="camFpv" onclick="setCameraMode('fpv')">第一视角</button>
-              <button class="seg-btn" id="camTop" onclick="setCameraMode('top')">正北</button>
-              <button class="seg-btn" id="cutawayBtn" aria-pressed="false" title="室内自动剖切，开启后室外也保持剖切" onclick="toggleCutaway()">室内剖切</button>
-              <select class="seg-btn" id="roomView" aria-label="室内机位" onchange="setCameraMode(this.value)">
-                <option value="">室内机位</option>
-                <option value="indoor_lab">工位</option><option value="indoor_corridor">走廊</option>
-                <option value="lift_hall">梯厅</option><option value="indoor_lobby">1F大堂</option>
-              </select>
-            </div>
+      <section class="pane twin-pane" aria-label="3D 数字孪生">
+        <div class="pane-bar">
+          <div class="pane-title"><svg viewBox="0 0 24 24"><path d="m12 2 10 5.5v10L12 23 2 17.5v-10ZM2 7.5 12 13l10-5.5M12 13v10"/></svg>3D 模型</div>
+          <div class="seg-group camera-tools">
+            <button class="seg-btn active" id="camOrbit" onclick="setCameraMode('orbit')">鸟瞰</button>
+            <button class="seg-btn" id="camFollow" onclick="setCameraMode('follow')">跟随 Go2</button>
+            <button class="seg-btn" id="camFpv" onclick="setCameraMode('fpv')">Go2 第一视角</button>
+            <button class="seg-btn" id="camResearch" onclick="setCameraMode('research')">科研楼</button>
+            <button class="seg-btn" id="camTop" onclick="setCameraMode('top')">正北</button>
+            <button class="seg-btn" id="cutawayBtn" aria-pressed="false" title="室内自动剖切，开启后室外也保持剖切" onclick="toggleCutaway()">室内剖切</button>
+            <select id="roomView" aria-label="室内机位" onchange="setCameraMode(this.value)">
+              <option value="">室内/地标机位</option>
+              <option value="indoor_lab">3F 工位</option><option value="indoor_corridor">3F 走廊</option>
+              <option value="lift_hall">电梯厅</option><option value="indoor_lobby">1F 大堂</option>
+            </select>
           </div>
         </div>
-
-        <div class="glb-loader-badge" id="glbLoaderBadge">
-          <span class="spinner"></span>
-          <span id="glbLoaderText">加载高精 Blender 3D 孪生模型 (6.3 MB Draco)...</span>
-        </div>
-
-        <div id="threeHost"></div>
-        <details id="livePip" open hidden>
-          <summary>Go2 实时画面</summary>
-          <img id="liveFrame" alt="Go2 相机" crossorigin="anonymous" hidden />
-          <span>等待相机画面…</span>
-        </details>
-
-        <div class="drive-overlay" id="driveOverlay" hidden>
-          <section class="drive-pad" aria-label="🎮 手动控制">
-            <label class="slider-row">速度
-              <input type="range" id="driveSpeed" min="0.5" max="4" step="0.1" value="1.8" />
-              <output id="driveSpeedLabel" for="driveSpeed">1.8 m/s</output>
-            </label>
-            <div class="drive-grid">
-              <button data-key="KeyQ" aria-label="向左平移 Q" title="左移 Q">Q</button>
-              <button data-key="KeyW" aria-label="前进 W" title="前进 W">↑</button>
-              <button data-key="KeyE" aria-label="向右平移 E" title="右移 E">E</button>
-              <button id="floorBtn" title="F · 1F 室内大厅 ⇄ 3F 实验室">🛗 1F ⇄ 3F</button>
-              <button data-key="KeyA" aria-label="左转 A" title="左转 A">←</button>
-              <button id="driveStop" title="空格 · 急停">STOP</button>
-              <button data-key="KeyD" aria-label="右转 D" title="右转 D">→</button>
-              <button id="guardBtn" aria-pressed="true" title="栅格碰撞检测">碰撞检测: 开</button>
-              <button id="driveFpv" aria-pressed="false">第一视角</button>
-              <button data-key="KeyS" aria-label="后退 S" title="后退 S">↓</button>
-              <button id="exitDrive">✕ 退出手动</button>
-            </div>
-          </section>
-          <div id="driveHint" class="hint-pill" role="status">W/S 前后 · A/D 转向 · Q/E 平移 · Shift 加速 · 空格急停 · F 换层</div>
-        </div>
-
-        <div class="pane-footer-overlay">
-          <div class="hint-pill">
-            Blender 5.3.1 高精 PBR 实景孪生 · 左键旋转 / 右键平移 / 滚轮缩放 · <strong>单击任意路面直接选点规划</strong>
+        <div class="viewport">
+          <div class="glb-loader-badge" id="glbLoaderBadge">
+            <span class="spinner"></span>
+            <span id="glbLoaderText">加载高精 Blender 3D 孪生模型 (6.3 MB Draco)...</span>
           </div>
-          <div class="legend-pill">
-            <span><i class="dot-swatch" style="background:#06B6D4"></i>Twin 规划</span>
-            <span><i class="dot-swatch" style="background:#C2410C"></i>Go2 真机</span>
-            <span><i class="dot-swatch" style="background:#4338CA"></i>GPT 校准</span>
+
+          <div id="threeHost"></div>
+          <details id="livePip" open hidden>
+            <summary>Go2 实时画面</summary>
+            <img id="liveFrame" alt="Go2 相机" crossorigin="anonymous" hidden />
+            <span>等待相机画面…</span>
+          </details>
+
+          <div class="drive-overlay" id="driveOverlay" hidden>
+            <section class="drive-pad" aria-label="🎮 手动控制">
+              <label class="slider-row">速度
+                <input type="range" id="driveSpeed" min="0.5" max="4" step="0.1" value="1.8" />
+                <output id="driveSpeedLabel" for="driveSpeed">1.8 m/s</output>
+              </label>
+              <div class="drive-grid">
+                <button data-key="KeyQ" aria-label="向左平移 Q" title="左移 Q">Q</button>
+                <button data-key="KeyW" aria-label="前进 W" title="前进 W">W</button>
+                <button data-key="KeyE" aria-label="向右平移 E" title="右移 E">E</button>
+                <button id="floorBtn" title="F · 1F 室内大厅 ⇄ 3F 实验室">1F ⇄ 3F</button>
+                <button data-key="KeyA" aria-label="左转 A" title="左转 A">A</button>
+                <button id="driveStop" title="空格 · 急停">STOP</button>
+                <button data-key="KeyD" aria-label="右转 D" title="右转 D">D</button>
+                <button id="guardBtn" aria-pressed="true" title="栅格碰撞检测">碰撞检测: 开</button>
+                <button id="driveFpv" aria-pressed="false">第一视角</button>
+                <button data-key="KeyS" aria-label="后退 S" title="后退 S">S</button>
+                <button id="exitDrive">退出</button>
+              </div>
+            </section>
+            <div id="driveHint" class="hint-pill" role="status">WASD / 方向键移动 · Q/E 平移 · Shift 加速 · 空格急停 · F 换层</div>
           </div>
+
         </div>
       </section>
     </main>
-
-    <!-- Bottom Control Dock -->
     <footer class="dock">
-      <!-- Column 1: Mission & Playback -->
-      <div class="dock-col">
-        <div class="dock-label">
-          <span>ROUTE PREVIEW</span>
-          <span id="routeDistTag" style="color: var(--twin);">117.3 m</span>
+      <section class="dock-col">
+        <div class="dock-label">路线预设<span id="routeDistTag"></span></div>
+        <div class="mission-row">
+          <select id="presetSelect" aria-label="路线预设" onchange="applyPreset(this.value)">
+            <option value="custom" disabled>自选路线</option>
+            <option value="planned" selected>园区步道 → 环岛 → 入口</option>
+            <option value="indoor_outdoor">3F 实验室 → 园区大门</option>
+            <option value="research_hall">科研楼西入口 → 展厅入口</option>
+            <option value="indoor">3F 工位 → 梯厅 · 5 cm</option>
+            <option value="walkthrough">7 分钟实拍全轨迹</option>
+          </select>
+          <label><input id="autoGo" type="checkbox" checked>选点自动出发</label>
         </div>
         <div class="mission-row">
-          <select class="ctrl-select" id="presetSelect" onchange="applyPreset(this.value)">
-            <option value="custom" disabled>自选起终点</option>
-            <option value="planned" selected>预设 1 · Go2 默认规划路线（园区步道 → 环岛 → 入口，117m）</option>
-            <option value="indoor_outdoor">预设 2 · 3F 实验室 → 园区大门（跨楼层室内外闭环）</option>
-            <option value="research_hall">预设 3 · 科研楼西入口 → 展厅入口（玻璃中庭连廊）</option>
-            <option value="indoor">预设 4 · 三楼工位 → 梯厅（5 cm 避障）</option>
-            <option value="walkthrough">预设 5 · 7 分钟实拍全轨迹回放（127 步时间戳同步）</option>
-          </select>
+          <button class="primary" id="playBtn" onclick="togglePlay()">▶ 开始运行</button>
+          <button onclick="resetPlayback()">↺ 重置</button>
+          <button id="speedBtn" onclick="cycleSpeed()">1×</button>
+          <button id="pickStartBtn" aria-pressed="false" onclick="setPickMode(this.getAttribute('aria-pressed')==='true'?'goal':'start')">设起点</button>
+          <button id="stairsToggleBtn" aria-pressed="false" onclick="toggleAllowStairs()" title="点击切换允许台阶或电梯优先">电梯优先 ⇄</button>
         </div>
-        <div class="mission-row play-controls">
-          <button class="btn primary" id="playBtn" onclick="togglePlay()">▶ 开始运行</button>
-          <button class="btn" id="manualBtn" aria-pressed="false" aria-controls="driveOverlay" title="WASD 或方向键直接驾驶 · Q/E 平移">🎮 手动驾驶</button>
-          <button class="btn" onclick="resetPlayback()">↺ 重置</button>
-          <button class="btn" id="speedBtn" onclick="cycleSpeed()">速度 1×</button>
-          <button class="btn" onclick="triggerGptReloc()" style="color: var(--vlm); border-color: var(--vlm-border);">◎ GPT 校准</button>
-        </div>
-      </div>
-
-      <!-- Column 2: Traversability Stats + Closed-Loop Drift Controls -->
-      <div class="dock-col">
-        <div class="dock-label">
-          <span>3D BVH TRAVERSABILITY &amp; DRIFT LOOP</span>
-          <span id="loopStateTag" style="color: var(--ok);">● 闭环开启</span>
-        </div>
-        <div class="trav-stats-bar" id="travStatsBar">
-          <span style="color:#059669; font-weight:600;">可通行 40,169 m²</span>
-          <span style="color:#D97706;">台阶 1,006 m²</span>
-          <span style="color:#E11D48;">禁行 83,434 m²</span>
-        </div>
-        <div class="slider-row">
-          <span>Go2 漂移</span>
-          <input type="range" id="driftRange" min="0" max="6" step="0.5" value="2.5" oninput="updateDriftRate(this.value)" />
-          <span class="mono-val" id="driftLabel">2.5%</span>
-        </div>
-        <div class="slider-row">
-          <span>GPT 校准</span>
-          <input type="range" id="relocRange" min="0" max="40" step="5" value="15" oninput="updateRelocInterval(this.value)" />
-          <span class="mono-val" id="relocLabel">15 m</span>
-        </div>
-      </div>
-
-      <!-- Column 3: Dual-Frame Telemetry -->
-      <div class="dock-col">
-        <div class="dock-label">
-          <span>LIVE DUAL-FRAME TELEMETRY (GCJ-02 ⇄ TWIN ENU)</span>
-          <span id="syncRateTag">50 Hz SIM</span>
-        </div>
+      </section>
+      <section class="dock-col">
+        <div class="dock-label">漂移与重定位 <button id="relocBtn" onclick="triggerGptReloc()">◎ GPT 校准</button></div>
+        <label class="slider-row">Go2 漂移<input type="range" id="driftRange" min="0" max="6" step="0.5" value="2.5" oninput="updateDriftRate(this.value)"><span class="mono-val" id="driftLabel">2.5%</span></label>
+        <label class="slider-row">校准间隔<input type="range" id="relocRange" min="0" max="40" step="5" value="15" oninput="updateRelocInterval(this.value)"><span class="mono-val" id="relocLabel">15 m</span></label>
+      </section>
+      <section class="dock-col">
+        <div class="dock-label">Go2 实时遥测 <span id="syncRateTag">● 模拟</span></div>
         <div class="tele-grid">
-          <div class="tele-box">
-            <div class="tele-k">AMAP GCJ-02 (LNG, LAT)</div>
-            <div class="tele-v" id="teleGcj">113.947100, 22.553000</div>
-          </div>
-          <div class="tele-box">
-            <div class="tele-k">TWIN ENU (E, N, U)</div>
-            <div class="tele-v" id="teleEnu">0.0, 0.0, 0.0 m</div>
-          </div>
-          <div class="tele-box">
-            <div class="tele-k">SURFACE / ZONE STATUS</div>
-            <div class="tele-v" id="teleNode">Go2 (✓ 可通行路面)</div>
-          </div>
-          <div class="tele-box">
-            <div class="tele-k">ODOM DRIFT / RE-ANCHORS</div>
-            <div class="tele-v" id="teleDrift" style="color: var(--ok);">0.00 m · 1 次</div>
-          </div>
+          <div class="tele-box"><span class="tele-k">GCJ-02</span><span class="tele-v" id="teleGcj"></span></div>
+          <div class="tele-box"><span class="tele-k">ENU</span><span class="tele-v" id="teleEnu"></span></div>
+          <div class="tele-box"><span class="tele-k">区域</span><span class="tele-v" id="teleNode"></span></div>
+          <div class="tele-box"><span class="tele-k">偏差 / 校准</span><span class="tele-v" id="teleDrift"></span></div>
         </div>
-      </div>
+        <div class="status-line"><span id="twinFloorBadge"></span><span id="amapModeBadge"></span><span id="loopStateTag">闭环开启</span></div>
+      </section>
     </footer>
   </div>
 
@@ -908,7 +454,7 @@
       </div>
       <div class="modal-body">
         <div class="info-banner">
-          TAP 连接后，每次成功选点都会提交当前终点。起点用于路线预览，机器人仍从定位处出发。
+          TAP 连接后，每次成功选择终点都会提交该目标。选点自动出发仅用于本地模拟。起点用于路线预览，机器人仍从定位处出发。
           TwinBridge 仅读取位姿和画面。手动驾驶只控制本地模型。
         </div>
         <div class="bridge-choices">
@@ -929,6 +475,7 @@
   </div>
 
   <script type="module">
+    import { buildGo2Mesh, updateGo2Gait } from './assets/go2_robot.js';
     import { campusRouting } from './TwinBridge/web/campus-routing.js';
     import { FloorGrid } from './TwinBridge/web/floor-grid.js';
     import { floorMap } from './TwinBridge/web/floor-map.js';
@@ -962,12 +509,13 @@
     window.switchScene = val => {
       const u = new URL(location.href);
       u.searchParams.set('scene', val);
+      if (val !== 'legacy' && u.searchParams.get('bridge') === 'twinbridge') u.searchParams.delete('bridge');
       location.href = u.toString();
     };
 
     let manifest = null;
     let travMeta = null;
-    let showTravOverlay = true;
+    let showTravOverlay = false;
     let allowStairs = false;
     let liftCarNode = null;
     let liftRestY = 0;
@@ -978,15 +526,22 @@
     let activePathPoints = [];
     let pathCumLen = [];
 
-    let pickMode = 'goal';
+    let pickMode = 'goal', chosenStart = null;
     let startPoint = null;
     let goalPoint = null;
     let startNode = 'Go2';
     let goalNode = 'boom bypass';
     let currentLayer = 'ortho';
-    let floorGrid, localMaps, leafletReady;
+    let floorGrid, localMaps, leafletReady, floorViews;
     const byId = id => document.getElementById(id);
-    const hint = text => { byId('mapHint').textContent = text; };
+    let noticeTimer;
+    function hint(text) {
+      const toast = byId('mapHint');
+      toast.textContent = text;
+      toast.hidden = false;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => { toast.hidden = true; }, 4300);
+    }
     let cameraMode = 'orbit';
     let manualCutaway = false;
     let cutawayActive = false;
@@ -1031,7 +586,7 @@
     let threeGo2Twin = null;
     let threeStartPin = null;
     let threeGoalPin = null;
-    let threeNodeMeshes = [];
+    let go2Halo;
     let threeRelocRings = [];
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
@@ -1085,11 +640,11 @@
       `;
       byId('presetSelect').innerHTML = `
         <option value="custom" disabled>自选起终点</option>
-        <option value="planned" selected>预设 1 · 360° 全景实拍闭环（3F→旋转楼梯→环岛→北2门→电梯返3F，505m）</option>
-        <option value="indoor_outdoor">预设 2 · 3F Velabot.AI 实验室 → 研发楼广场（乘电梯跨层闭环）</option>
-        <option value="research_hall">预设 3 · 科研楼西门 → 环岛 → 自强不息步道 → 汀步石（室外巡检）</option>
-        <option value="indoor">预设 4 · 3F 实验室 → 302A 走廊 → 1F 大堂（室内全览）</option>
-        <option value="walkthrough">预设 5 · 8m49s 360° 全轨迹回放（216 步时间戳同步）</option>
+        <option value="planned" selected>360° 全景闭环 · 505 m</option>
+        <option value="indoor_outdoor">3F 实验室 → 研发楼广场</option>
+        <option value="research_hall">科研楼西门 → 自强不息步道</option>
+        <option value="indoor">3F → 1F 室内全览</option>
+        <option value="walkthrough">360° 实拍全轨迹</option>
       `;
     }
 
@@ -1123,11 +678,7 @@
       ({ campusGrid, enuToGcj, gcjToEnu, getTravGcjBounds, enuToGrid, getTravCell,
       isCellPassable, snapToNearestWalkable, waypoint, computeGraphShortestPath, planAnyPointToAnyPoint } = campusRouting(manifest, travMeta, floorGrid, () => allowStairs));
       const st = travMeta.stats_m2;
-      document.getElementById('travStatsBar').innerHTML =
-        `<span style="color:#059669;font-weight:600;">可通行 ${st.walkable.toLocaleString()} m²</span>` +
-        `<span style="color:#D97706;">台阶 ${st.stairs_or_curb.toLocaleString()} m²</span>` +
-        `<span style="color:#E11D48;">禁行 ${st.non_traversable.toLocaleString()} m²</span>`;
-
+      byId('travToggleBtn').title = `可通行 ${st.walkable.toLocaleString()} m² · 台阶 ${st.stairs_or_curb.toLocaleString()} m² · 禁行 ${st.non_traversable.toLocaleString()} m²`;
       waypoints = manifest.navigation.waypoints_m;
       for (const e of manifest.navigation.edges) {
         const a = waypoints[e.start], b = waypoints[e.end];
@@ -1160,9 +711,10 @@
       initTeleop();
 
       setAmapLayer('ortho');
-      if (is360) mapView('route');
+      mapView('route');
+      document.querySelector('.app-shell').inert = false;
       requestAnimationFrame(animateLoop);
-      if (params.get('bridge') === 'twinbridge' &&
+      if (!is360 && !wsUrl && params.get('bridge') === 'twinbridge' &&
           ['http://127.0.0.1:8000', 'http://localhost:8000'].includes(location.origin)) {
         window.bridgePreset(8765);
       }
@@ -1186,46 +738,65 @@
       return '✕ 建筑/绿化/障碍';
     }
 
-    function nearestWaypointName(x, y, z, maxZDiff = 3.0) {
-      let best = null, bestD = Infinity;
-      for (const [name, [wx, wy, wz]] of Object.entries(waypoints)) {
-        if (Math.abs(wz - z) > maxZDiff) continue;
-        const d = Math.hypot(wx - x, wy - y);
-        if (d < bestD) { bestD = d; best = name; }
+    const gap = (a,b) => Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+    const distinct = (p,i,points) => !i || gap(p,points[i-1]) > .0001;
+    const liveStart = () => ({...realPose, label:'Go2'});
+
+    // Connect exact endpoints to the surveyed graph. The campus raster covers
+    // ground level only. Legacy has its own 5 cm search and elevator transfer.
+    function graphConnector(p) {
+      if (p.node && waypoints[p.node]) return [waypoint(p.node)];
+      const onGround = p.z < 1;
+      const candidates = Object.keys(waypoints)
+        .filter(n => allowStairs || !/^(spiral_|in_step|out_step)/.test(n))
+        .map(waypoint).filter(q => Math.abs(q.z-p.z) < 2.4)
+        .sort((a,b) => gap(p,a)-gap(p,b));
+      for (const q of candidates) {
+        const end = {...p,node:p.label};
+        if (gap(p,q) < .001) return [q];
+        if (!onGround) return gap(p,q) <= 9 ? [end,q] : [];
+        if (q.z >= 1) continue;
+        if (!campusGrid.open(campusGrid.index(p))) return [];
+        if (!campusGrid.open(campusGrid.index(q))) continue;
+        const leg = planAnyPointToAnyPoint(p,q);
+        if (leg.length) return [...leg.slice(0,-1),q];
+        if (gap(p,q) > 25) break;
       }
-      return best;
+      return [];
     }
 
     function planSceneRoute(a, b) {
-      if (!is360) return planAnyPointToAnyPoint(a, b);
-      const aUp = a.z > 4.5, bUp = b.z > 4.5;
-      // Outdoor ground-to-ground: use real 1m 3D BVH A* first
-      if (!aUp && !bUp && !insideHall(a.x, a.y) && !insideHall(b.x, b.y)) {
-        const pts = planAnyPointToAnyPoint(a, b);
-        if (pts.length >= 2) return pts;
+      if (gap(a,b)<.001) return [];
+      if (!is360) return planAnyPointToAnyPoint(a,b);
+      if (a.z < 1 && b.z < 1) {
+        const ground = planAnyPointToAnyPoint(a,b);
+        if (ground.length >= 2) return ground;
       }
-      // Cross-floor or indoor route on 360° 253-node verified graph + outdoor BVH bridge
-      const aNode = (a.node && waypoints[a.node]) ? a.node : nearestWaypointName(a.x, a.y, a.z, aUp ? 3.5 : 2.5);
-      const bNode = (b.node && waypoints[b.node]) ? b.node : nearestWaypointName(b.x, b.y, b.z, bUp ? 3.5 : 2.5);
-      if (!aNode || !bNode) return [];
-      const graphNodes = computeGraphShortestPath(aNode, bNode);
-      if (graphNodes.length < 2) return [];
-      let pts = graphNodes.map(waypoint);
-      // Smoothly connect arbitrary outdoor start/goal to nearest graph entry via 1m BVH A*
-      if (!aUp && !insideHall(a.x, a.y) && Math.hypot(a.x - pts[0].x, a.y - pts[0].y) > 1.5) {
-        const lead = planAnyPointToAnyPoint(a, pts[0]);
-        if (lead.length >= 2) pts = [...lead.slice(0, -1), ...pts];
-      }
-      if (!bUp && !insideHall(b.x, b.y) && Math.hypot(b.x - pts.at(-1).x, b.y - pts.at(-1).y) > 1.5) {
-        const tail = planAnyPointToAnyPoint(pts.at(-1), b);
-        if (tail.length >= 2) pts = [...pts, ...tail.slice(1)];
-      }
-      pts[0].node = a.label || pts[0].node;
-      pts.at(-1).node = b.label || pts.at(-1).node;
-      return pts;
+      const lead = graphConnector(a), tail = graphConnector(b);
+      if (!lead.length || !tail.length) return [];
+      const src = lead.at(-1).node, dst = tail.at(-1).node;
+      if (src === dst) return [...lead,...tail.reverse()].filter(distinct);
+      const nodes = computeGraphShortestPath(src,dst);
+      if (!nodes.length) return [];
+      return [...lead,...nodes.slice(1,-1).map(waypoint),...tail.reverse()].filter(distinct);
     }
 
-    function setActivePointPath(points, modeTag = '3D 可通行规划') {
+    function routeInfo(points) {
+      const floors = [];
+      for (const p of points) {
+        const floor = p.z > 7.8 ? '3F' : p.z < 1.5 ? '1F' : null;
+        if (floor && floor !== floors.at(-1)) floors.push(floor);
+      }
+      const lift = points.some(p => /^(car[123]|cab [13])$/.test(p.node));
+      const stairs = points.some(p => /^spiral/.test(p.node));
+      if (is360 && points[0].z >= 1.5 && points[0].z <= 7.8) floors.unshift('2F');
+      if (is360 && points.at(-1).z >= 1.5 && points.at(-1).z <= 7.8 && floors.at(-1) !== '2F') floors.push('2F');
+      const transfer = floors.length > 1 ? (lift && stairs ? '楼梯 + 电梯' : lift ? '电梯' : stairs ? '楼梯' : '跨层') : '';
+      return [floors.join(' → '),transfer,!is360 && transfer ? '需人工交接' : ''].filter(Boolean).join(' · ');
+    }
+
+    function setActivePointPath(points) {
+      points = points?.filter(distinct);
       if (!points || points.length < 2) return;
       activePathPoints = points;
       startPoint = { x: points[0].x, y: points[0].y, z: points[0].z, label: points[0].node || 'Start', node: waypoints[points[0].node] ? points[0].node : null };
@@ -1241,7 +812,7 @@
         pathCumLen.push(acc);
       }
       totalMeters = acc;
-      document.getElementById('routeDistTag').textContent = `${totalMeters.toFixed(1)} m (${modeTag})`;
+      byId('routeDistTag').textContent = `${totalMeters.toFixed(1)} m · ${routeInfo(points)}`;
 
       if (!wsConnected) resetPlayback();
       renderRouteOnMaps();
@@ -1257,16 +828,38 @@
         ortho: floorMap(byId('orthoCanvas'), campusGrid, p => handleAnyPointPick(p.x, p.y, 0, '园区正射'), ortho)
       };
       if (floorGrid) {
-        localMaps.floor = floorMap(byId('floorCanvas'), floorGrid, p => handleAnyPointPick(p.x, p.y, floorGrid.floor, '平面选点'));
+        // Cache both floor rasters once. Repainting 130k clearance cells for
+        // every animation frame would make manual steering sluggish.
+        const pick = p => handleAnyPointPick(p.x,p.y,floorGrid.floor,'平面选点');
+        const highlighted = Object.create(floorGrid);
+        highlighted.base = floorGrid.base.map(v => v === 3 ? 2 : v);
+        floorViews = [floorMap(byId('floorCanvas'),floorGrid,pick),
+          floorMap(byId('clearanceCanvas'),highlighted,pick)];
+        localMaps.floor = floorViews[0];
       }
       ortho.image.src = `${ASSET_DIR}/render_ortho_amap.png`;
       ortho.overlay.src = `${ASSET_DIR}/traversability_overlay.png`;
     }
 
     window.mapView = key => {
+      if (currentLayer === 'floor' && key === 'center' && realPose.z < 4.5) setAmapLayer('ortho');
       const map = localMaps[currentLayer];
-      if (typeof key === 'number') map.zoom(key);
-      else map.focus(key);
+      if (map) {
+        if (typeof key === 'number') map.zoom(key);
+        else map.focus(key);
+        return;
+      }
+      const center = enuToGcj(realPose.x, realPose.y);
+      const delta = key > 1 ? 1 : -1;
+      if (usingAmapSDK) {
+        if (typeof key === 'number') amapInstance.setZoom(amapInstance.getZoom()+delta);
+        else if (key === 'route') amapInstance.setFitView([amapOverlays.path]);
+        else amapInstance.setZoomAndCenter(key === 'center' ? 20 : 17, key === 'center' ? center : enuToGcj(...manifest.frame.ortho.center_m));
+      } else if (leafletMap) {
+        if (typeof key === 'number') leafletMap.setZoom(leafletMap.getZoom()+delta);
+        else if (key === 'center') leafletMap.setView(center.reverse(),20);
+        else leafletMap.fitBounds((key === 'route' ? leafletOverlays.path : leafletOverlays.travOverlay).getBounds(), {padding:[25,25]});
+      }
     };
 
     function paintMap() {
@@ -1274,14 +867,17 @@
       if (!map) return;
       const floor = currentLayer === 'floor';
       const onMap = p => !floor || (p.z > 4.5 && !p.node?.startsWith('spiral '));
-      const path = activePathPoints.filter(onMap);
+      const pending = awaitingGoal();
+      const path = pending ? (onMap(chosenStart) ? [chosenStart,chosenStart] : []) : activePathPoints.filter(onMap);
       const plan = path.length > 1 ? {
-        path, points: path, origin: path[0], goal: path.at(-1), blocked: [], showOrigin: true,
+        path, points: path, origin: path[0], goal: path.at(-1), blocked: [],
+        showOrigin: !pending && (!onMap(realPose) || gap(path[0],realPose) > .8),
         startLabel: path[0] !== activePathPoints[0] ? '上楼' : '起点',
-        goalLabel: path.at(-1) !== activePathPoints.at(-1) ? '下楼' : '终点'
+        goalLabel: pending ? '起点' : path.at(-1) !== activePathPoints.at(-1) ? '下楼' : '终点'
       } : null;
       const trail = realTrailENU.map(([x,y,z]) => ({x,y,z})).filter(onMap);
-      map.paint({ plan, showToolbar: true, pose: onMap(realPose) ? realPose : null, trail, overlay: showTravOverlay });
+      const pose = onMap(realPose) ? realPose : null;
+      map.paint({ plan, showToolbar:false, pose, trail, overlay:showTravOverlay });
     }
 
     function ensureLeaflet() {
@@ -1330,10 +926,11 @@
         { opacity: 0.56, interactive: false }
       );
 
-      // Subtle 124 calibrated waypoints
+      // Named 3F access points on the online map
       leafletOverlays.nodes = L.layerGroup().addTo(leafletMap);
       for (const [name, [e, n, u]] of Object.entries(waypoints)) {
         const [lng, lat] = enuToGcj(e, n);
+        if (!['lab','desks','lift landing','landing3'].includes(name)) continue;
         const is3F = u > 5;
         const m = L.circleMarker([lat, lng], {
           radius: 3.5, color: '#FFFFFF', weight: 1,
@@ -1353,7 +950,9 @@
       leafletOverlays.startPin = L.circleMarker([cLat, cLng], { radius: 8, color: '#FFFFFF', weight: 2.4, fillColor: '#16A34A', fillOpacity: 1 }).bindTooltip('起点 S').addTo(leafletMap);
       leafletOverlays.goalPin = L.circleMarker([cLat, cLng], { radius: 8.5, color: '#FFFFFF', weight: 2.4, fillColor: '#E11D48', fillOpacity: 1 }).bindTooltip('终点 G').addTo(leafletMap);
       leafletOverlays.go2Twin = L.circleMarker([cLat, cLng], { radius: 8, color: '#0E7490', weight: 2.4, fillColor: '#67E8F9', fillOpacity: 0.5 }).bindTooltip('Virtual Go2').addTo(leafletMap);
-      leafletOverlays.go2Real = L.circleMarker([cLat, cLng], { radius: 7, color: '#FFFFFF', weight: 2.2, fillColor: '#C2410C', fillOpacity: 1 }).bindTooltip('Real Go2').addTo(leafletMap);
+      leafletOverlays.go2Real = L.marker([cLat,cLng], {
+        interactive:false, icon:L.divIcon({className:'go2-icon',html:'<i class="amap-heading"></i>',iconSize:[22,22]})
+      }).addTo(leafletMap);
     }
 
     function loadAmapSDK(key, sec) {
@@ -1390,7 +989,7 @@
       });
 
       amapInstance = new AMap.Map('amapHost', {
-        viewMode: '3D', pitch: 28, zoom: 18, center: [cLng, cLat],
+        viewMode: '3D', pitch: 0, rotateEnable:false, zoom: 18, center: [cLng, cLat],
         layers: currentLayer === 'satellite'
           ? [amapLayers.sat, amapLayers.road, amapOverlays.travLayer]
           : [AMap.createDefaultLayer(), amapOverlays.travLayer]
@@ -1403,7 +1002,9 @@
       amapOverlays.startPin = new AMap.CircleMarker({ center: [cLng, cLat], radius: 8, strokeColor: '#FFFFFF', strokeWeight: 2.4, fillColor: '#16A34A', fillOpacity: 1 });
       amapOverlays.goalPin = new AMap.CircleMarker({ center: [cLng, cLat], radius: 8.5, strokeColor: '#FFFFFF', strokeWeight: 2.4, fillColor: '#E11D48', fillOpacity: 1 });
       amapOverlays.go2Twin = new AMap.CircleMarker({ center: [cLng, cLat], radius: 9, strokeColor: '#0E7490', strokeWeight: 2.5, fillColor: '#67E8F9', fillOpacity: 0.5 });
-      amapOverlays.go2Real = new AMap.CircleMarker({ center: [cLng, cLat], radius: 7, strokeColor: '#FFFFFF', strokeWeight: 2, fillColor: '#C2410C', fillOpacity: 1 });
+      amapOverlays.heading = document.createElement('i');
+      amapOverlays.heading.className = 'amap-heading';
+      amapOverlays.go2Real = new AMap.Marker({position:[cLng,cLat], content:amapOverlays.heading, anchor:'center'});
       amapInstance.add([amapOverlays.path, amapOverlays.trail, amapOverlays.startPin, amapOverlays.goalPin, amapOverlays.go2Twin, amapOverlays.go2Real]);
 
       amapInstance.on('click', (ev) => {
@@ -1553,6 +1154,9 @@
             const isStair = name === 'Atrium • Spiral stair' || name === 'Atrium • Spiral stone nosings' || name === 'Atrium • Helical balustrade' || name === 'Atrium • Helical soffit';
             const planes = isStair ? stairPlanes : sectionPlanes;
             sectionMeshes.push({ mesh, planes, liftLid: false });
+            if (!isStair && !/slab|carpet|runners|Ground north/i.test(name)) {
+              registerOccluder(mesh, false);
+            }
             return;
           }
           const galleryFloor = name === galleryNode && part === 'marble';
@@ -1565,15 +1169,17 @@
           // Preserve stair treads, runners, floor slabs and landscaping at full opacity.
           if (liftLid || part === 'mat' || part === 'marble' || /^(leaf|soil|bark)/.test(part)) return;
           if (name === labNode && ['mortar', 'portal', 'timber'].includes(part)) return;
-          occluders.set(mesh, {
-            bounds: new THREE.Box3().setFromObject(mesh),
-            tests: sightMeshes(mesh),
-            tread: stair && ['stone', 'black', 'trim'].includes(part),
-            opacity: material.opacity, transparent: material.transparent, depthWrite: material.depthWrite,
-            fade: 0, blocked: false
-          });
+          registerOccluder(mesh, stair && ['stone','black','trim'].includes(part));
         });
       }
+    }
+
+    function registerOccluder(mesh, tread) {
+      const { opacity,transparent,depthWrite } = mesh.material;
+      occluders.set(mesh, {
+        bounds:new THREE.Box3().setFromObject(mesh), tests:sightMeshes(mesh),
+        tread,opacity,transparent,depthWrite,fade:0,blocked:false
+      });
     }
 
     function setClipping(material, planes) {
@@ -1659,7 +1265,7 @@
         setClipping(mesh.material, active ? planes : null);
         if (liftLid) mesh.visible = !active;
       }
-      // Keep the horizontal route tube (top at +0.76 m) and cut the vertical lift segment.
+      // Keep the route near the floor and cut the vertical lift segment.
       routePlanes[0].constant = Math.min(sectionPlane.constant, z + 0.78);
       if (threePathLine) {
         const planes = cameraMode === 'follow' ? routePlanes : sectionPlanes;
@@ -1668,7 +1274,7 @@
       setClipping(threeTrail.material, active ? routePlanes : null);
 
       if (room) focus.copy(controls.target);
-      else focus.set(x, z + 0.85, -y);
+      else focus.set(x, z + .32, -y);
       forward.set(Math.cos(yaw), 0, -Math.sin(yaw));
       if (room) interiorFill.position.copy(camera.position);
       else interiorFill.position.set(x, z + 2.35, -y);
@@ -1679,18 +1285,19 @@
         camera.lookAt(controls.target);
       } else {
         if (cameraMode === 'follow') {
-          controls.target.copy(focus);
-          followPosition.set(x, z + (indoors ? 7 : 16), -y).addScaledVector(forward, indoors ? -7.5 : -20);
-          camera.position.lerp(followPosition, 1 - Math.exp(-6 * dt));
+          controls.target.copy(focus).addScaledVector(forward,.42);
+          followPosition.set(x, z + (indoors ? 1.26 : 1.65), -y).addScaledVector(forward, indoors ? -1.95 : -2.65);
+          camera.position.lerp(followPosition, 1 - Math.exp(-10 * dt));
         }
         controls.update();
       }
       // Keep the onboard lens clear of the robot, route tube and navigation markers.
       navigationVisuals.visible = !fpv;
       viewSegment.set(camera.position, focus);
-      for (const marker of threeNodeMeshes) marker.visible = showMarker(marker, 1.2);
-      threeStartPin.visible = showMarker(threeStartPin, 2.3);
-      threeGoalPin.visible = showMarker(threeGoalPin, 2.8);
+
+      threeStartPin.visible = showMarker(threeStartPin, .65) && threeStartPin.position.distanceTo(threeGo2Real.position) > .7;
+      if (threePathLine) threePathLine.visible = !awaitingGoal();
+      threeGoalPin.visible = !awaitingGoal() && showMarker(threeGoalPin, .28);
       for (const ring of threeRelocRings) ring.visible = !active || ring.position.y <= sectionPlane.constant;
       updateOcclusion(dt, fpv);
     }
@@ -1784,6 +1391,7 @@
           campusGlbGroup = gltf.scene;
           registerCampusMeshes(campusGlbGroup);
           scene.add(campusGlbGroup);
+          updateRobotVisuals();
           document.getElementById('glbLoaderBadge').classList.add('hidden');
         },
         (xhr) => {
@@ -1798,21 +1406,10 @@
         }
       );
 
-      // Subtle 124 Waypoint Spheres (clickable)
-      const nodeGeo = new THREE.SphereGeometry(0.42, 10, 10);
-      const mat1F = new THREE.MeshStandardMaterial({ color: 0x06B6D4, emissive: 0x0E7490, emissiveIntensity: 0.35 });
-      const mat3F = new THREE.MeshStandardMaterial({ color: 0x8B5CF6, emissive: 0x6D28D9, emissiveIntensity: 0.4 });
-      for (const [name, [e, n, u]] of Object.entries(waypoints)) {
-        const sp = new THREE.Mesh(nodeGeo, u > 5 ? mat3F : mat1F);
-        sp.position.set(e, u + 0.55, -n);
-        sp.userData.waypointName = name;
-        navigationVisuals.add(sp);
-        threeNodeMeshes.push(sp);
-      }
-
-      // Dynamic Go2 Robot + Start/Goal Beacons
-      threeGo2Real = buildGo2Mesh(0xC2410C, 0x1E293B, false);
-      threeGo2Twin = buildGo2Mesh(0x06B6D4, 0x0E7490, true);
+      threeGo2Real = buildGo2Mesh();
+      threeGo2Twin = buildGo2Mesh(true);
+      go2Halo = groundRing(0xff842f);
+      navigationVisuals.add(go2Halo);
       navigationVisuals.add(threeGo2Twin, threeGo2Real);
       const trailGeometry = new THREE.BufferGeometry();
       trailGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(trailLimit * 3), 3)
@@ -1822,72 +1419,86 @@
       threeTrail.frustumCulled = false;
       navigationVisuals.add(threeTrail);
 
-      threeStartPin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.75, 0.75, 3.0, 16),
-        new THREE.MeshStandardMaterial({ color: 0x16A34A, emissive: 0x15803D, emissiveIntensity: 0.45 })
-      );
-      threeGoalPin = new THREE.Mesh(
-        new THREE.ConeGeometry(1.3, 4.0, 16),
-        new THREE.MeshStandardMaterial({ color: 0xE11D48, emissive: 0xBE123C, emissiveIntensity: 0.5 })
-      );
-      threeGoalPin.rotation.x = Math.PI;
-      navigationVisuals.add(threeStartPin);
-      navigationVisuals.add(threeGoalPin);
+      threeStartPin = groundRing(0x1dc78e);
+      threeGoalPin = groundRing(0xff305b);
+      const beacon = new THREE.Mesh(new THREE.ConeGeometry(.46,1.1,24),
+        new THREE.MeshBasicMaterial({color:0xff305b, toneMapped:false}));
+      beacon.rotation.x = Math.PI;
+      beacon.position.y = .92;
+      threeGoalPin.add(beacon);
+      navigationVisuals.add(threeStartPin, threeGoalPin);
 
       // Click Picking directly on High-Res 3D Twin Meshes!
       let downPos = null;
-      renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
+      renderer.domElement.addEventListener('pointerdown', e => {
+        downPos = e.isPrimary && e.button === 0 ? { x:e.clientX, y:e.clientY, id:e.pointerId } : null;
+      });
+      renderer.domElement.addEventListener('pointercancel', () => { downPos = null; });
       renderer.domElement.addEventListener('pointerup', e => {
-        if (!downPos || Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+        if (!downPos || e.pointerId !== downPos.id || Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y)>5) return;
+        downPos = null;
         const rect = renderer.domElement.getBoundingClientRect();
         pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointerNDC, camera);
 
-        const nodeHit = navigationVisuals.visible && raycaster.intersectObjects(threeNodeMeshes).find(visibleHit);
         const targets = campusPickMeshes.length > 0 ? campusPickMeshes : [threeFallbackPlane];
         const hit = raycaster.intersectObjects(targets, false).find(h =>
           visibleHit(h) && !occluders.get(h.object)?.fade);
-        // A waypoint on the floor below must not steal a click on an exposed slab.
-        if (nodeHit && (!hit || nodeHit.distance < hit.distance)) {
-          handleWaypointPick(nodeHit.object.userData.waypointName);
-          return;
-        }
         if (!hit) return;
         const pt = hit.point; // Three (x=E, y=U, z=-N)
         // Exposed floors use the exact hit point. Avoid projecting roofs onto 3F.
         const upperZ = floorGrid ? floorGrid.floor : 9.42;
         const upper = Math.abs(pt.y - upperZ) < .25;
-        if (upper || pt.y < 1.2) {
-          handleAnyPointPick(pt.x, -pt.z, upper ? upperZ : 0, '3D 孪生');
+        const normal = hit.face?.normal.clone().transformDirection(hit.object.matrixWorld);
+        if (normal && Math.abs(normal.y) < .65) return hint('请选择水平路面或楼层地板');
+        const middle = is360 && Math.abs(pt.y - 4.92) < .25;
+        if (upper || middle || pt.y < 1.2) {
+          handleAnyPointPick(pt.x, -pt.z, upper ? upperZ : middle ? 4.92 : 0, '3D 孪生');
         } else hint('请选择地面，或用室内机位/剖切查看三楼。');
       });
 
       window.addEventListener('resize', onResize);
     }
 
-    function buildGo2Mesh(bodyColor, accentColor, ghost) {
-      const g = new THREE.Group();
-      const matBody = new THREE.MeshStandardMaterial({
-        color: bodyColor, roughness: 0.3, metalness: 0.35,
-        transparent: ghost, opacity: ghost ? 0.42 : 1.0, wireframe: ghost
-      });
-      const matAcc = new THREE.MeshStandardMaterial({
-        color: accentColor, roughness: 0.45, transparent: ghost, opacity: ghost ? 0.45 : 1.0
-      });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.42, 0.68), matBody);
-      body.position.y = 0.85;
-      body.castShadow = !ghost;
-      g.add(body);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.5), matAcc);
-      head.position.set(0.8, 0.9, 0);
-      g.add(head);
-      for (const [lx, lz] of [[0.5, 0.26], [0.5, -0.26], [-0.5, 0.26], [-0.5, -0.26]]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.72, 8), matAcc);
-        leg.position.set(lx, 0.38, lz);
-        g.add(leg);
-      }
-      return g;
+    function groundRing(color) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.74,1,48),
+        new THREE.MeshBasicMaterial({color, side:THREE.DoubleSide, transparent:true, depthWrite:false, toneMapped:false}));
+      ring.rotation.x = -Math.PI/2;
+      const group = new THREE.Group();
+      group.add(ring);
+      return group;
+    }
+
+    // Scale only the location rings at altitude. Keep the dog at physical scale.
+    let previousPose, gaitSpeed = 0, gaitTurn = 0;
+    function animateRobot(dt, time) {
+      const p = realPose;
+      const prev = previousPose || p;
+      const dx = p.x-prev.x, dy = p.y-prev.y;
+      const elapsed = Math.max(dt,.001);
+      const distance = Math.hypot(dx,dy);
+      const backwards = dx*Math.cos(p.yaw) + dy*Math.sin(p.yaw) < -.5*distance;
+      const velocity = distance > 1.5 ? 0 : Math.min(6,distance/elapsed)*(backwards ? -1 : 1);
+      const turn = Math.atan2(Math.sin(p.yaw-prev.yaw),Math.cos(p.yaw-prev.yaw))/elapsed;
+      gaitSpeed = THREE.MathUtils.damp(gaitSpeed,velocity,13,dt);
+      gaitTurn = THREE.MathUtils.damp(gaitTurn,THREE.MathUtils.clamp(turn,-4,4),13,dt);
+      previousPose = {...p};
+      for (const dog of [threeGo2Real,threeGo2Twin]) updateGo2Gait(dog,gaitSpeed,gaitTurn,dt,time);
+      go2Halo.position.copy(threeGo2Real.position);
+      go2Halo.position.y += .065;
+      const radius = marker => Math.max(.38,camera.position.distanceTo(marker.position)*.016);
+      go2Halo.scale.setScalar(radius(go2Halo));
+      // Keep the location visible through roofs in distant campus views.
+      const aerial = camera.position.distanceTo(go2Halo.position) > 30;
+      go2Halo.children[0].material.depthTest = !aerial;
+      go2Halo.children[0].renderOrder = 5;
+      go2Halo.children[0].material.opacity = cameraMode === 'follow' ? .26 : .92;
+      const pulse = .5+.5*Math.sin(time*4);
+      threeGoalPin.scale.setScalar(radius(threeGoalPin));
+      threeGoalPin.children[0].scale.setScalar(1+pulse*.45);
+      threeGoalPin.children[0].material.opacity = 1-pulse*.55;
+      threeStartPin.scale.setScalar(radius(threeStartPin)*.72);
     }
 
     function renderRouteOnThree() {
@@ -1896,24 +1507,24 @@
         threePathLine.geometry.dispose();
         threePathLine.material.dispose();
       }
-      threeRelocRings.forEach(r => navigationVisuals.remove(r));
+      threeRelocRings.forEach(r => { navigationVisuals.remove(r); r.geometry.dispose(); r.material.dispose(); });
       threeRelocRings = [];
 
-      const pts = activePathPoints.map(p => new THREE.Vector3(p.x, p.z + 0.42, -p.y));
+      const pts = activePathPoints.map(p => new THREE.Vector3(p.x, p.z + .09, -p.y));
       if (pts.length >= 2) {
         // Preserve A* bends exactly, including tight turns around desks.
         const curve = new THREE.CurvePath();
         for (let i = 1; i < pts.length; i++) curve.add(new THREE.LineCurve3(pts[i-1], pts[i]));
         const indoor = activePathPoints.some(p => p.z > 4.5);
-        const tube = new THREE.TubeGeometry(curve, Math.max(32, Math.ceil(totalMeters * 5)), indoor ? .07 : .34, 8, false);
+        const tube = new THREE.TubeGeometry(curve, Math.max(32, Math.ceil(totalMeters * 5)), indoor ? .035 : .075, 8, false);
         threePathLine = new THREE.Mesh(
           tube,
           new THREE.MeshBasicMaterial({ color: 0x06B6D4, transparent: true, opacity: 0.92 })
         );
         navigationVisuals.add(threePathLine);
         if (threeStartPin && threeGoalPin) {
-          threeStartPin.position.set(pts[0].x, pts[0].y + 1.5, pts[0].z);
-          threeGoalPin.position.set(pts[pts.length - 1].x, pts[pts.length - 1].y + 2.4, pts[pts.length - 1].z);
+          threeStartPin.position.set(pts[0].x, pts[0].y, pts[0].z);
+          threeGoalPin.position.set(pts[pts.length - 1].x, pts[pts.length - 1].y, pts[pts.length - 1].z);
         }
       }
     }
@@ -1959,7 +1570,7 @@
         x: p0.x + (p1.x - p0.x) * t,
         y: p0.y + (p1.y - p0.y) * t,
         z: p0.z + (p1.z - p0.z) * t,
-        yaw: Math.atan2(p1.y - p0.y, p1.x - p0.x),
+        yaw: p1.x === p0.x && p1.y === p0.y ? realPose.yaw : Math.atan2(p1.y - p0.y, p1.x - p0.x),
         node: t < 0.5 ? p0.node : p1.node
       };
     }
@@ -2052,7 +1663,15 @@
 
     function updateDriveTag() {
       document.getElementById('syncRateTag').textContent = drive.manual
-        ? (drive.local ? '● 手动控制' : '● WS 驾驶') : wsConnected ? '● LIVE WS' : '50 Hz SIM';
+        ? (drive.local ? '● 本地手动' : '● WS 驾驶') : wsConnected ? '● LIVE WS' : '● 模拟';
+      const auto = byId('autoGo');
+      if (wsConnected && !auto.disabled) {
+        auto.dataset.preference = String(auto.checked);
+        auto.checked = false;
+      } else if (!wsConnected && auto.disabled) auto.checked = auto.dataset.preference !== 'false';
+      auto.disabled = wsConnected;
+      byId('playBtn').disabled = wsConnected;
+      byId('relocBtn').disabled = wsConnected;
     }
 
     function stopMotion() {
@@ -2070,6 +1689,10 @@
       if (drive.manual === manual && (!manual || drive.local === local)) return;
       stopMotion();
       drive.manual = manual;
+      clearChosenStart();
+      setPickMode('goal');
+      byId('navBtn').classList.toggle('active', !manual);
+      byId('navBtn').setAttribute('aria-pressed', String(!manual));
       drive.local = manual && local;
       playing = false;
       document.getElementById('playBtn').textContent = progressMeters ? '▶ 继续运行' : '▶ 开始运行';
@@ -2079,8 +1702,9 @@
       document.querySelector('.app-shell').classList.toggle('driving', manual);
       updateDriveTag();
       if (manual) {
-        if (cameraMode !== 'fpv') setCameraMode('follow');
+        setCameraMode('follow');
         syncDrivePose();
+        mapView('center');
       }
       onResize();
       if (usingAmapSDK) amapInstance.resize?.();
@@ -2155,6 +1779,7 @@
       clearTrail();
       realPose = { x, y, z, yaw };
       syncDrivePose();
+      mapView('center');
     }
     function teleportGcj(lng, lat, z, yaw) {
       finiteArgs(lng, lat);
@@ -2175,18 +1800,20 @@
     let lastFrameTime = performance.now();
     function animateLoop(now) {
       requestAnimationFrame(animateLoop);
-      const dt = Math.min(0.08, (now - lastFrameTime) / 1000);
+      const dt = THREE.MathUtils.clamp((now - lastFrameTime) / 1000,0,.08);
       lastFrameTime = now;
 
       if (drive.manual) {
         integrateDrive(dt, now);
       } else if (playing && !wsConnected && totalMeters > 0) {
-        const stepM = (twinPose.z > 4.5 ? .6 : 3.2) * speedMult * dt;
+        const stepM = Math.min(totalMeters-progressMeters, (isIndoors(twinPose) ? 1.1 : 2.4) * speedMult * dt);
         progressMeters += stepM;
         distSinceReloc += stepM;
 
         const s = sampleRoute(progressMeters);
-        const driftScale = stepM * driftRate;
+        const angle = s.yaw-realPose.yaw;
+        s.yaw = realPose.yaw + Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-12*dt));
+        const driftScale = Math.hypot(s.x-twinPose.x,s.y-twinPose.y)*driftRate;
         driftVec.x += Math.cos(s.yaw + Math.PI / 2) * driftScale * 0.85;
         driftVec.y += Math.sin(s.yaw + Math.PI / 2) * driftScale * 0.85;
 
@@ -2198,6 +1825,13 @@
           spawnRelocRing(s.x, s.y, s.z);
         }
 
+        // Settle onto the clicked endpoint even when drift simulation is on.
+        const remaining = totalMeters-progressMeters;
+        if (remaining < 1) {
+          const decay = remaining/(remaining+stepM || 1);
+          driftVec.x *= decay;
+          driftVec.y *= decay;
+        }
         twinPose = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
         realPose = { x: s.x + driftVec.x, y: s.y + driftVec.y, z: s.z, yaw: s.yaw };
         appendTrail();
@@ -2206,18 +1840,28 @@
           progressMeters = totalMeters;
           playing = false;
           document.getElementById('playBtn').textContent = '▶ 重新运行';
+          hint('Go2 已到达终点 · ' + byId('routeDistTag').textContent);
         }
-        updateRobotVisuals(s.node);
+        updateRobotVisuals();
       }
 
-      for (const ring of threeRelocRings) {
+      for (let i = threeRelocRings.length - 1; i >= 0; i--) {
+        const ring = threeRelocRings[i];
         const age = (now - ring.userData.born) / 1000;
-        const pulse = 1 + 0.25 * Math.sin(age * 3.5);
-        ring.scale.set(pulse, pulse, 1);
+        if (age > 2) {
+          navigationVisuals.remove(ring);
+          ring.geometry.dispose();
+          ring.material.dispose();
+          threeRelocRings.splice(i,1);
+          continue;
+        }
+        ring.scale.setScalar(.4 + age*.45);
+        ring.material.opacity = 1 - age/2;
       }
 
       if (renderer) {
         updateCameraAndSection(dt);
+        animateRobot(dt,now/1000);
         renderer.render(scene, camera);
       }
     }
@@ -2244,7 +1888,7 @@
         positions?.array.copyWithin(0, 3);
       }
       if (positions) {
-        positions.setXYZ(realTrailENU.length, x, z + 0.32, -y);
+        positions.setXYZ(realTrailENU.length, x, z + .06, -y);
         positions.needsUpdate = true;
       }
       realTrailENU.push([x, y, z]);
@@ -2255,9 +1899,10 @@
       refreshMapTrails();
     }
 
-    function updateRobotVisuals(nodeName = startNode) {
+    function updateRobotVisuals() {
       paintMap();
       if (threeGo2Twin) {
+        threeGo2Twin.visible = gap(realPose,twinPose) >= .08;
         threeGo2Twin.position.set(twinPose.x, twinPose.z, -twinPose.y);
         threeGo2Twin.rotation.y = twinPose.yaw;
       }
@@ -2276,11 +1921,16 @@
       const [rLng, rLat] = enuToGcj(realPose.x, realPose.y);
       if (leafletOverlays.go2Twin) {
         leafletOverlays.go2Twin.setLatLng([tLat, tLng]);
-        leafletOverlays.go2Real.setLatLng([rLat, rLng]);
+        leafletOverlays.go2Real.setLatLng([rLat,rLng]);
+        const arrow = leafletOverlays.go2Real.getElement()?.firstElementChild;
+        if (arrow) arrow.style.transform = `rotate(${-realPose.yaw}rad)`;
+        if (drive.manual && !localMaps[currentLayer] && !usingAmapSDK) leafletMap.panTo([rLat,rLng],{animate:false});
       }
       if (usingAmapSDK && amapOverlays.go2Twin) {
         amapOverlays.go2Twin.setCenter([tLng, tLat]);
-        amapOverlays.go2Real.setCenter([rLng, rLat]);
+        amapOverlays.go2Real.setPosition([rLng,rLat]);
+        amapOverlays.heading.style.transform = `rotate(${-realPose.yaw}rad)`;
+        if (drive.manual && !localMaps[currentLayer]) amapInstance.setCenter([rLng,rLat],true);
       }
 
       const driftM = Math.hypot(realPose.x - twinPose.x, realPose.y - twinPose.y);
@@ -2302,7 +1952,9 @@
     }
 
     function initTeleop() {
-      byId('manualBtn').onclick = () => setMode(drive.manual ? 'auto' : 'manual');
+      byId('manualBtn').onclick = () => setMode('manual');
+      byId('navBtn').onclick = () => setMode('auto');
+      for (const el of document.querySelectorAll('select, #autoGo')) el.addEventListener('change', () => el.blur());
       byId('exitDrive').onclick = () => setMode('auto');
       byId('floorBtn').onclick = switchFloor;
       byId('driveFpv').onclick = () => setCameraMode(cameraMode === 'fpv' ? 'follow' : 'fpv');
@@ -2336,9 +1988,10 @@
       }
 
       // Capture before Leaflet's arrow-key panning. Never drive while typing.
-      const editing = el => el.isContentEditable || el.matches?.('textarea, select, input:not([type=range])');
+      const editing = el => el.isContentEditable || el.matches?.('textarea, select, input:not([type=range]):not([type=checkbox])');
       const keyCode = e => e.code || (e.key === ' ' ? 'Space' : e.key.length === 1 ? 'Key' + e.key.toUpperCase() : e.key);
       window.addEventListener('keydown', e => {
+        if (e.key === 'Escape') document.querySelector('.modal-backdrop.open')?.classList.remove('open');
         if (e.target.closest?.('.tb-cloud') || document.querySelector('.tb-cloud-dialog[open]') ||
             editing(e.target) || editing(document.activeElement) || e.isComposing ||
             e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.modal-backdrop.open')) return;
@@ -2396,6 +2049,7 @@
        7. Interactive Event Handlers
     ===================================================================== */
     function handleAnyPointPick(e, n, z = 0, source = 'Map') {
+      if (is360 && z === 4.92) return selectPoint({x:e,y:n,z,label:'2F 选点'},source);
       if (z > 4.5) {
         if (floorGrid) {
           if (!floorGrid.open(floorGrid.index({x:e, y:n}))) {
@@ -2404,16 +2058,14 @@
           }
           return selectPoint({x:e, y:n, z, label:`3F (${e.toFixed(2)}, ${n.toFixed(2)})`}, source);
         }
-        const near = nearestWaypointName(e, n, z, 3.0);
-        if (!near) return hint('该位置附近暂无 3F 室内路径点，请点击走廊或工位附近。');
-        return selectPoint(waypoint(near), `${source} · ${near}`);
+        return selectPoint({x:e,y:n,z,label:'3F 选点'},source);
       }
       if (campusGrid.index({x:e, y:n}) < 0) return hint('请选择园区正射范围内的点。');
-      if (is360 && insideHall(e, n)) {
-        const near = nearestWaypointName(e, n, 0.42, 2.0);
-        if (near) return selectPoint(waypoint(near), `${source} · ${near}`);
+      if (is360 && insideHall(e,n) && campusGrid.open(campusGrid.index({x:e,y:n}))) {
+        return selectPoint({x:e,y:n,z:.42,label:'1F 选点'},source);
       }
       const snap = snapToNearestWalkable(e, n);
+      if (snap.distM > 3) return hint('此处离通行区较远，请选择路面或开启可通行层');
       const picked = {x:snap.e, y:snap.n, z:0, label:`1F (${snap.e.toFixed(1)}, ${snap.n.toFixed(1)})`};
       selectPoint(picked, snap.snapped ? `已吸附至 ${snap.distM.toFixed(1)} m 外的路面` : source);
     }
@@ -2422,29 +2074,60 @@
       selectPoint(waypoint(name), name);
     }
 
+    function awaitingGoal() {
+      return chosenStart && gap(chosenStart,startPoint) > .001;
+    }
+
+    function clearChosenStart() {
+      if (awaitingGoal()) {
+        byId('routeDistTag').textContent = `${totalMeters.toFixed(1)} m · ${routeInfo(activePathPoints)}`;
+        if (threeStartPin) threeStartPin.position.set(startPoint.x,startPoint.z+.09,-startPoint.y);
+      }
+      chosenStart = null;
+    }
+
     function selectPoint(point, source) {
-      const a = pickMode === 'start' ? point : startPoint;
-      const b = pickMode === 'goal' ? point : goalPoint;
-      const pts = planSceneRoute(a, b);
-      if (pts.length < 2) return hint('当前起终点不连通，保留原路线。请换点或检查台阶模式。');
-      const cross = (a.z > 4.5) !== (b.z > 4.5);
-      const mode = cross
-        ? (is360 ? (allowStairs ? '3F ↔ 1F · 旋转楼梯/电梯' : '3F ↔ 1F · 电梯跨层') : '跨层预览 · 需人工交接')
-        : a.z > 4.5 ? (floorGrid ? '3F · 5 cm A*' : '3F 室内图规划') : '园区 · 1 m A*';
-      setActivePointPath(pts, mode);
-      const note = `${source} · ${mode} · ${totalMeters.toFixed(2)} m`;
-      hint(note);
+      if (drive.manual) return driveNotice('当前为手动控制 · 请先切换至点导航');
+      const settingStart = pickMode === 'start';
+      const a = settingStart ? point : chosenStart || liveStart();
+      const b = settingStart ? goalPoint : point;
+      const pts = planSceneRoute(a,b).filter(distinct);
+      if (settingStart && pts.length < 2) {
+        // A disconnected or identical old destination must not prevent
+        // picking a fresh pair. Keep the last valid route until the next pick.
+        chosenStart = point;
+        setPickMode('goal');
+        byId('routeDistTag').textContent = '起点已选 · 等待终点';
+        if (threeStartPin) threeStartPin.position.set(point.x,point.z+.09,-point.y);
+        paintMap();
+        return hint('已设起点 · 请选择新终点');
+      }
+      if (pts.length < 2) return hint(gap(a,b)<.01 ? '起终点重合，请重新选点' : '未找到连通路线，已保留原路径。可尝试允许台阶。');
+      chosenStart = null;
+      setActivePointPath(pts);
       byId('presetSelect').value = 'custom';
-      if (pickMode === 'start') setPickMode('goal');
-      submitGoal(b, note);
+      chosenStart = settingStart ? point : null;
+      if (settingStart) {
+        setPickMode('goal');
+        return hint('已设起点 · 请在地图或 3D 路面选择终点');
+      }
+      const note = `${source} · ${byId('routeDistTag').textContent}`;
+      if (byId('autoGo').checked && !wsConnected) togglePlay();
+      hint(note);
+      submitGoal(b,note);
     }
 
     window.toggleTraversabilityOverlay = function() {
       showTravOverlay = !showTravOverlay;
-      paintMap();
+      if (floorViews) localMaps.floor = floorViews[Number(showTravOverlay)];
+      if (currentLayer === 'floor') {
+        setAmapLayer('floor');
+        if (!drive.manual && activePathPoints.some(p => p.z>4.5)) mapView('route');
+      } else paintMap();
       const btn = document.getElementById('travToggleBtn');
       btn.classList.toggle('active', showTravOverlay);
-      btn.textContent = showTravOverlay ? '✓ 可通行性图层' : '○ 可通行性图层';
+      btn.setAttribute('aria-pressed',String(showTravOverlay));
+      hint(showTravOverlay ? (currentLayer === 'floor' ? '浅绿可通行 · 灰色为障碍和净空缓冲区' : '绿色可通行 · 琥珀色台阶 · 红色禁行') : '已隐藏可通行层');
       if (leafletOverlays.travOverlay) {
         if (showTravOverlay) leafletOverlays.travOverlay.addTo(leafletMap);
         else leafletMap.removeLayer(leafletOverlays.travOverlay);
@@ -2459,59 +2142,57 @@
       allowStairs = !allowStairs;
       const btn = document.getElementById('stairsToggleBtn');
       btn.classList.toggle('active', allowStairs);
-      btn.textContent = allowStairs ? '台阶模式: 开 (Go2爬梯)' : '台阶模式: 关';
-      if (!drive.manual && startPoint && goalPoint) {
-        const pts = planSceneRoute(startPoint, goalPoint);
-        if (pts.length >= 2) {
-          setActivePointPath(pts, allowStairs ? '3D 可通行+台阶 A*' : '3D 无台阶 A*');
-          document.getElementById('mapHint').textContent = `已切换为「${allowStairs ? '允许台阶爬行' : '仅平坦/坡道通行'}」，路径已重算 (${totalMeters.toFixed(1)} m)`;
-        }
-      }
+      btn.setAttribute('aria-pressed',String(allowStairs));
+      btn.textContent = allowStairs ? '允许台阶 ⇄' : '电梯优先 ⇄';
+      if (drive.manual || awaitingGoal()) return;
+      const key = byId('presetSelect').value;
+      if (key === 'planned' || key === 'walkthrough') return hint('已更新选点偏好 · 实拍轨迹保持原路线');
+      const resume = playing;
+      const pts = planSceneRoute(chosenStart || liveStart(),goalPoint).filter(distinct);
+      if (pts.length < 2) return hint('该偏好下没有新路线，保留原路线');
+      setActivePointPath(pts);
+      if (resume && !wsConnected) togglePlay();
+      hint('已重新规划 · ' + byId('routeDistTag').textContent);
     };
 
     window.applyPreset = function(key) {
-      if (is360) {
-        if (key === 'planned') {
-          const pts = manifest.navigation.planned_path.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
-          setActivePointPath(pts, '360° 全景实拍闭环');
-        } else if (key === 'indoor_outdoor') {
-          setActivePointPath(planSceneRoute(waypoint('lab'), waypoint('rd_plaza')), '3F 实验室 ↔ 研发楼 (电梯跨层)');
-        } else if (key === 'research_hall') {
-          const nodes = computeGraphShortestPath('west_door', 'stone_9');
-          setActivePointPath(nodes.map(waypoint), '科研楼西门 → 自强不息步道');
-        } else if (key === 'indoor') {
-          const nodes = computeGraphShortestPath('lab', 'reception');
-          setActivePointPath(nodes.map(waypoint), '3F 实验室 → 1F 大堂');
-          setCameraMode('follow');
-        } else if (key === 'walkthrough') {
-          const wt = manifest.navigation.walkthrough || [];
-          setActivePointPath(wt.map(w => { const [x, y, z] = waypoints[w.node]; return { x, y, z, node: w.node, video_s: w.video_s }; }), '8m49s 360° 全轨迹');
-        }
-        return;
+      const {planned_path, walkthrough} = manifest.navigation;
+      let pts;
+      if (key === 'planned') pts = planned_path.map(waypoint);
+      if (key === 'walkthrough') pts = walkthrough.map(w => ({...waypoint(w.node),video_s:w.video_s}));
+      if (key === 'research_hall') {
+        pts = is360 ? computeGraphShortestPath('west_door','motto_west').map(waypoint)
+          : planSceneRoute(waypoint('glass doors'),waypoint('oval hall view'));
       }
-      if (key === 'planned') {
-        const pts = manifest.navigation.planned_path.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; });
-        setActivePointPath(pts, '实测校验主路径');
-      } else if (key === 'indoor') {
-        setActivePointPath(planAnyPointToAnyPoint(waypoint('lab'), waypoint('lift landing')), '3F · 5 cm A*');
-        setAmapLayer('floor');
-        mapView('route');
-        setCameraMode('follow');
-      } else if (key === 'indoor_outdoor') {
-        setActivePointPath(planAnyPointToAnyPoint(waypoint('lab'), waypoint('gate view')), '3F ↔ 园区 · 需人工交接');
-      } else if (key === 'research_hall') {
-        const nodes = computeGraphShortestPath('glass doors', 'oval hall view');
-        setActivePointPath(nodes.map(n => { const [x, y, z] = waypoints[n]; return { x, y, z, node: n }; }), '科研楼→展厅');
-      } else if (key === 'walkthrough') {
-        const wt = manifest.navigation.walkthrough || [];
-        setActivePointPath(wt.map(w => { const [x, y, z] = waypoints[w.node]; return { x, y, z, node: w.node, video_s: w.video_s }; }), '7分钟实拍回放');
+      if (key === 'indoor' || key === 'indoor_outdoor') {
+        const target = key === 'indoor' ? (is360 ? 'reception' : 'lift landing') : (is360 ? 'rd_plaza' : 'gate view');
+        pts = planSceneRoute(waypoint('lab'),waypoint(target));
       }
+      if (!pts || pts.length < 2) return hint('预设路线暂不可用，请检查台阶设置');
+      chosenStart = null;
+      setMode('auto');
+      setPickMode('goal');
+      byId('presetSelect').value = key;
+      setActivePointPath(pts);
+      if (key === 'indoor' && floorGrid) setAmapLayer('floor');
+      else if (currentLayer === 'floor') setAmapLayer('ortho');
+      mapView('route');
+      if (key === 'indoor') setCameraMode('follow');
+      else if (cameraMode !== 'orbit') setCameraMode('orbit');
     };
 
     window.togglePlay = function() {
       if (wsConnected) return hint('请先断开实时桥接，再播放模拟路线。');
       setMode('auto');
-      if (offRoute) { clearTrail(); offRoute = false; }
+      if (awaitingGoal()) return hint('请先选择新终点');
+      if (offRoute) {
+        const points = planSceneRoute(liveStart(),goalPoint).filter(distinct);
+        if (points.length < 2) return hint('当前位置无法接入原路线，请重新选点或重置');
+        setActivePointPath(points);
+        byId('presetSelect').value = 'custom';
+      }
+      chosenStart = null;
+      setPickMode('goal');
       if (progressMeters >= totalMeters) resetPlayback();
       playing = !playing;
       document.getElementById('playBtn').textContent = playing ? '⏸ 暂停' : '▶ 继续运行';
@@ -2520,6 +2201,8 @@
     window.resetPlayback = function() {
       if (wsConnected) return hint('实时连接期间保留定位与轨迹。');
       setMode('auto');
+      clearChosenStart();
+      setPickMode('goal');
       offRoute = false;
       playing = false;
       progressMeters = 0;
@@ -2531,20 +2214,21 @@
       twinPose = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
       realPose = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
       document.getElementById('playBtn').textContent = '▶ 开始运行';
-      updateRobotVisuals(s.node);
+      updateRobotVisuals();
     };
 
     window.cycleSpeed = function() {
       speedMult = speedMult === 1 ? 2 : (speedMult === 2 ? 5 : 1);
-      document.getElementById('speedBtn').textContent = `速度 ${speedMult}×`;
+      document.getElementById('speedBtn').textContent = `${speedMult}×`;
     };
 
     window.triggerGptReloc = function() {
+      if (wsConnected) return;
       if (drive.manual) { stopMotion(); driftVec = { x: 0, y: 0 }; }
       driftVec.x *= 0.05; driftVec.y *= 0.05; distSinceReloc = 0; relocCount++;
       realPose.x = twinPose.x + driftVec.x; realPose.y = twinPose.y + driftVec.y;
       spawnRelocRing(twinPose.x, twinPose.y, twinPose.z);
-      updateRobotVisuals(sampleRoute(progressMeters).node);
+      updateRobotVisuals();
     };
 
     window.updateDriftRate = v => { driftRate = parseFloat(v) / 100; document.getElementById('driftLabel').textContent = `${parseFloat(v).toFixed(1)}%`; };
@@ -2557,9 +2241,15 @@
     };
 
     window.setPickMode = mode => {
+      if (mode === 'start') {
+        setMode('auto');
+        if (playing) togglePlay();
+        hint('单击地图或 3D 路面设起点 · 再点按钮取消');
+      }
       pickMode = mode;
-      document.getElementById('pickGoalBtn').classList.toggle('active', mode === 'goal');
-      document.getElementById('pickStartBtn').classList.toggle('active', mode === 'start');
+      byId('pickStartBtn').classList.toggle('active', mode === 'start');
+      byId('pickStartBtn').setAttribute('aria-pressed',String(mode === 'start'));
+      byId('pickStartBtn').textContent = mode === 'start' ? '取消设点' : '设起点';
     };
 
     window.setAmapLayer = async layer => {
@@ -2570,12 +2260,10 @@
         btn.classList.toggle('active', active);
         btn.setAttribute('aria-pressed', active);
       }
-      byId('floorCanvas').hidden = !floor;
+      byId('floorCanvas').hidden = !floor || showTravOverlay;
+      byId('clearanceCanvas').hidden = !floor || !showTravOverlay;
       byId('orthoCanvas').hidden = layer !== 'ortho';
-      byId('mapTools').hidden = !local;
-      byId('labFocus').hidden = !floor;
-      byId('floorLegend').hidden = !floor;
-      byId('groundLegend').hidden = floor;
+      byId('mapTools').hidden = false;
       byId('amapWalkBtn').hidden = local;
       byId('leafletHost').style.display = !local && !usingAmapSDK ? 'block' : 'none';
       byId('amapHost').style.display = !local && usingAmapSDK ? 'block' : 'none';
@@ -2583,13 +2271,18 @@
       badge.classList.toggle('sdk', !local && usingAmapSDK);
       badge.textContent = floor ? '3F · 5 cm · ENU' : local ? '园区正射 · GCJ-02'
         : usingAmapSDK ? 'AMAP JS API v2.0' : '高德 · GCJ-02';
-      hint(floor ? '点击浅绿色通行区规划，滚轮缩放，拖动平移。' : '点击路面设点。绿色可通行，琥珀色为台阶，红色禁行。');
-      if (local) return paintMap();
+      hint(floor ? '点击浅绿色区域规划三楼路线' : drive.manual ? '手动控制 · 橙色箭头指向 Go2 前方' : '单击地图或 3D 路面设终点 · 拖动平移地图');
+      if (local) {
+        paintMap();
+        if (drive.manual && (!floor || realPose.z > 4.5)) mapView('center');
+        return;
+      }
       if (usingAmapSDK) {
         amapInstance.resize?.();
         amapInstance.setLayers(layer === 'satellite'
           ? [amapLayers.sat, amapLayers.road, amapOverlays.travLayer]
           : [AMap.createDefaultLayer(), amapOverlays.travLayer]);
+        if (drive.manual) mapView('center');
         return;
       }
       const key = byId('amapKeyInput').value.trim();
@@ -2602,6 +2295,7 @@
         leafletMap.removeLayer(leafletLayers[layer === 'satellite' ? 'vector' : 'satellite']);
         leafletLayers[layer].addTo(leafletMap);
         if (showTravOverlay) leafletOverlays.travOverlay.addTo(leafletMap).bringToFront();
+        if (drive.manual) mapView('center');
         renderRouteOnMaps();
         updateRobotVisuals();
       } catch (err) {
@@ -2644,9 +2338,10 @@
       const fpv = mode === 'fpv';
       document.getElementById('driveFpv').setAttribute('aria-pressed', String(fpv));
       document.getElementById('cutawayBtn').disabled = fpv;
-      controls.enabled = !fpv;
+      controls.enabled = !fpv && mode !== 'follow';
+      byId('driveFpv').textContent = fpv ? '跟随 Go2' : 'Go2 第一视角';
       camera.fov = room ? roomFov(room) : fpv ? 62 : 45;
-      camera.near = room ? .05 : fpv ? 0.08 : 0.3;
+      camera.near = room || mode === 'follow' ? .05 : fpv ? 0.08 : 0.3;
       controls.maxPolarAngle = Math.PI * (room ? .55 : .492);
       if (room) {
         const [x,y,z] = room.eye, [a,b,c] = room.target;
@@ -2674,14 +2369,17 @@
       const walking = new AMap.Walking({ map: amapInstance, hideMarkers: true });
       walking.search(enuToGcj(p0.x, p0.y), enuToGcj(p1.x, p1.y), (status, res) => {
         if (status === 'complete' && res.routes?.length) {
-          document.getElementById('mapHint').textContent = `高德步行规划：${res.routes[0].distance} m vs Twin 3D 可通行路径：${totalMeters.toFixed(1)} m`;
+          hint(`高德步行 ${res.routes[0].distance} m · 孪生规划 ${totalMeters.toFixed(1)} m`);
         } else {
-          document.getElementById('mapHint').textContent = '高德步行 API 无园区内部细粒度路网，体现 Twin as Policy 3D 可通行建图优势。';
+          hint('高德步行 API 未返回园区内路线。');
         }
       });
     };
 
     window.openModal = id => { stopMotion(); document.getElementById(id).classList.add('open'); };
+    for (const modal of document.querySelectorAll('.modal-backdrop')) {
+      modal.addEventListener('click', e => { if (e.target === modal) closeModal(modal.id); });
+    }
     window.closeModal = id => document.getElementById(id).classList.remove('open');
     window.saveAndLoadAmapSDK = () => {
       const key = document.getElementById('amapKeyInput').value.trim();
@@ -2763,7 +2461,7 @@
       realPose = { x, y, z, yaw };
       offRoute = true;
       if (drive.manual) syncDrivePose();
-      else { twinPose = {...realPose}; appendTrail(); updateRobotVisuals('LIVE WS'); }
+      else { twinPose = {...realPose}; appendTrail(); updateRobotVisuals(); }
     }
 
     function endWS() {
@@ -2774,7 +2472,7 @@
       pip.hidden = true;
       refreshFrame();
       byId('wsStatus').textContent = '已断开';
-      byId('wsBtn').textContent = '📡 Go2 实时桥接';
+      byId('wsBtn').textContent = 'Go2 实时桥接';
       updateDriveTag();
       document.getElementById('wsBtn').classList.remove('active');
     }
@@ -2799,6 +2497,9 @@
         socket.onopen = () => {
           if (ws !== socket) return;
           wsConnected = true;
+          playing = false;
+          clearChosenStart();
+          byId('playBtn').textContent = '▶ 开始运行';
           clearTrail();
           pip.hidden = !bridge;
           if (bridge?.name === 'TwinBridge' && ['http://127.0.0.1:8000','http://localhost:8000'].includes(location.origin)) {

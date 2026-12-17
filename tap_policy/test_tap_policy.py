@@ -20,7 +20,9 @@ from tap_policy.mock_go2_loop import advance, demo_jpeg, local_service
 from tap_policy.planner import NoRoute, Planner, next_action
 from tap_policy.policy import Policy
 from tap_policy.protocol import GoalRequest, ObstaclePatch, OdomSample, Pose
-from tap_policy.relocalizer import GptAstraRelocalizer, MockRelocalizer, RelocError
+from tap_policy.relocalizer import (RESULT, CodexAstraRelocalizer, GptAstraRelocalizer,
+                                    MockRelocalizer, RelocError)
+from tap_policy.server import Server, parse_step
 from tap_policy.world import World
 
 
@@ -231,6 +233,58 @@ class FixTests(unittest.TestCase):
         self.assertTrue(cmd.relocalized)
         self.assertAlmostEqual(cmd.twin_pose.x, 10)
 
+    def test_codex_missing_binary(self):
+        with patch.dict(os.environ, CODEX_BIN="/missing/codex"), self.assertRaises(RelocError):
+            CodexAstraRelocalizer()
+
+    def test_codex_request_and_strict_result(self):
+        with patch.dict(os.environ, CODEX_BIN=sys.executable):
+            reloc = CodexAstraRelocalizer("test-model", use_atlas=False)
+        self.assertTrue(reloc.background_refresh)
+        world = World()
+        hint = Pose(*world.nodes["Go2"], 0)
+        fix = dict(asdict(hint), confidence=.8, note="ok", obstacle_patches=[])
+
+        def run(args, **kwargs):
+            image, schema, output = (Path(args[args.index(k) + 1])
+                                     for k in ("-i", "--output-schema", "-o"))
+            self.assertEqual(args, [sys.executable, "exec", "-m", "test-model", "-c",
+                                    'model_reasoning_effort="low"', "--ephemeral",
+                                    "--skip-git-repo-check", "-s", "read-only", "-i", str(image),
+                                    "--output-schema", str(schema), "-o", str(output), "-"])
+            self.assertEqual(image.parent, schema.parent)
+            self.assertEqual(image.parent, output.parent)
+            self.assertEqual(image.read_bytes(), b"abc")
+            self.assertEqual(json.loads(schema.read_text()), RESULT)
+            self.assertEqual(kwargs["timeout"], 60)
+            self.assertTrue(kwargs["check"])
+            context = json.loads(kwargs["input"].split("\n", 1)[1])
+            self.assertEqual(context["hint"], asdict(hint))
+            self.assertEqual(context["frame_source"], "camera")
+            self.assertIn("Go2", context["nearby_waypoints"])
+            self.assertTrue(context["landmarks"])
+            output.write_text(json.dumps(payload))
+
+        with patch("subprocess.run", side_effect=run) as cli:
+            payload = fix
+            self.assertEqual(reloc.relocalize(b"abc", hint, world, "camera").note, "ok")
+            self.assertFalse(Path(cli.call_args.args[0][-2]).parent.exists())
+            for payload in (dict(fix, extra=1), dict(fix, confidence=1.1), dict(fix, yaw=True),
+                            dict(fix, obstacle_patches=[{"e": 1}]), None):
+                with self.subTest(payload=payload), self.assertRaises(RelocError):
+                    reloc.relocalize(b"abc", hint, world, "camera")
+        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired("codex", 60)):
+            with self.assertRaisesRegex(RelocError, "timed out"):
+                reloc.relocalize(b"abc", hint, world)
+
+    def test_openai_base_url(self):
+        with patch.dict(os.environ, OPENAI_API_KEY="test", OPENAI_BASE_URL="https://proxy.test/v1/"):
+            reloc = GptAstraRelocalizer()
+        with patch("urllib.request.urlopen", side_effect=OSError) as send:
+            with self.assertRaises(RelocError):
+                reloc.relocalize(b"abc", Pose(0, 0, 0, 0), World())
+            self.assertEqual(send.call_args.args[0].full_url, "https://proxy.test/v1/responses")
+
     def test_gpt_request_and_strict_result(self):
         with patch.dict(os.environ, OPENAI_API_KEY=""):
             with self.assertRaisesRegex(RelocError, "OPENAI_API_KEY"):
@@ -278,6 +332,32 @@ class HTTPTests(unittest.TestCase):
             headers = {"Content-Type": "application/json"}
             data = json.dumps(data).encode()
         return client.request(self.url, path, data, headers, self.connect)
+
+    def test_health_relocalizer(self):
+        self.assertEqual(self.api("/health")["reloc"], "mock")
+        with patch.dict(os.environ, CODEX_BIN=sys.executable, OPENAI_API_KEY="test"):
+            for name, reloc in (("codex", CodexAstraRelocalizer()), ("gpt", GptAstraRelocalizer())):
+                self.p.reloc = reloc
+                self.assertEqual(self.api("/health")["reloc"], name)
+
+    def test_legacy_pillow(self):
+        from email.message import Message
+        from PIL import Image
+        headers = Message()
+        headers["Content-Type"] = "image/jpeg"
+        png = io.BytesIO()
+        Image.new("RGB", (1, 1)).save(png, "PNG")
+        original = Image.open
+        with patch.object(Image, "open", lambda stream: original(stream)):
+            self.assertEqual(parse_step(headers, self.jpeg)[0], self.jpeg)
+            with self.assertRaisesRegex(ValueError, "invalid JPEG"):
+                parse_step(headers, png.getvalue() + b"\xff\xd9")
+
+    def test_legacy_shutdown(self):
+        policy = Mock()
+        policy.worker.shutdown.side_effect = [TypeError, None]
+        Server(("127.0.0.1", 0), policy, bind_and_activate=False).server_close()
+        policy.worker.shutdown.assert_called_with(wait=False)
 
     def test_console_cors_is_limited_to_goals_and_camera(self):
         local = "http://127.0.0.1:8000"
@@ -454,13 +534,15 @@ class HTTPTests(unittest.TestCase):
                 client.main(args, self.connect)
             adapter = Mock()
             adapter.move_to.return_value = True
-            health = {"reloc": "gpt", "stopped": False}
-            move = dict(action="move_to", mode="pure_image", dx=6, dy=8, dtheta=2)
-            with patch.dict(sys.modules, fake_operator=adapter), redirect_stdout(io.StringIO()):
-                with patch.object(client, "request", side_effect=[health, move, health]):
-                    client.main(args)
-            adapter.move_to.assert_called_once_with(1.5, 2., .75)
-            adapter.stop.assert_called_once_with()
+            for name in ("gpt", "codex"):
+                adapter.reset_mock()
+                health = {"reloc": name, "stopped": False}
+                move = dict(action="move_to", mode="pure_image", dx=6, dy=8, dtheta=2)
+                with patch.dict(sys.modules, fake_operator=adapter), redirect_stdout(io.StringIO()):
+                    with patch.object(client, "request", side_effect=[health, move, health]):
+                        client.main(args)
+                adapter.move_to.assert_called_once_with(1.5, 2., .75)
+                adapter.stop.assert_called_once_with()
 
     def test_bridge_odom_and_clamps(self):
         corrected = dict(x=1, y=2, z=3, yaw=.1, stamp=42)
@@ -471,6 +553,105 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual((x, y, yaw), (1.5, 2., -.75))
         with self.assertRaises(ValueError):
             client.bounded(dict(dx=float("inf"), dy=0, dtheta=0))
+
+
+class BenchmarkTests(unittest.TestCase):
+    def test_reference_sheets(self):
+        from PIL import Image
+        from tap_policy.ref_atlas import reference_jpegs
+        w = World()
+        hint = Pose(*w.nodes["lab"], 0)
+        sheets = reference_jpegs(w, hint, include_both=True)
+        self.assertEqual([k for k, _ in sheets], ["indoor_atlas.jpg", "outdoor_atlas.jpg"])
+        for index, (_, data) in enumerate(sheets):
+            with Image.open(io.BytesIO(data)) as im:
+                self.assertEqual(im.format, "JPEG")
+                self.assertGreater(im.width, im.height)
+                im.verify()
+            self.assertLess(len(data), 400000)
+            query = Pose(*w.nodes[("lab", "Go2")[index]], 0)
+            self.assertIs(reference_jpegs(w, query)[0][1], data)
+        with tempfile.TemporaryDirectory() as tmp, patch("tap_policy.ref_atlas.CAMPUS", Path(tmp)):
+            self.assertEqual(reference_jpegs(World(), hint), [])
+
+    def test_image_order_and_ablation(self):
+        world = World()
+        hint = Pose(*world.nodes["lab"], 0)
+        fix = json.dumps(dict(asdict(hint), confidence=.9, note="ok", obstacle_patches=[]))
+        response = {"status": "completed", "output": [{"type": "message", "content": [
+            {"type": "output_text", "text": fix}]}]}
+        with patch.dict(os.environ, OPENAI_API_KEY="test", CODEX_BIN=sys.executable), \
+                patch("tap_policy.relocalizer.reference_jpegs", return_value=[("indoor_atlas.jpg", b"ref")]) as refs:
+            for options in ({}, {"use_atlas": False}):
+                expected = [b"query"] if options else [b"query", b"ref"]
+
+                def run(args, **kwargs):
+                    self.assertIn("Image 1", kwargs["input"])
+                    images = [Path(args[i+1]).read_bytes() for i, s in enumerate(args) if s == "-i"]
+                    self.assertEqual(images, expected)
+                    Path(args[args.index("-o")+1]).write_text(fix)
+
+                with patch("subprocess.run", side_effect=run):
+                    CodexAstraRelocalizer(**options).relocalize(b"query", hint, world)
+                with patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(response).encode())) as send:
+                    GptAstraRelocalizer(**options).relocalize(b"query", hint, world)
+                    body = json.loads(send.call_args.args[0].data)
+                    self.assertIn("Image 1", body["instructions"])
+                    images = [base64.b64decode(item["image_url"].split(",")[1])
+                              for item in body["input"][0]["content"] if item["type"] == "input_image"]
+                    self.assertEqual(images, expected)
+            self.assertEqual(refs.call_count, 2)
+
+    def test_closed_loop_bench(self):
+        from tap_policy.closed_loop_bench import run
+        rows = run()
+        self.assertEqual(len(rows), 5)
+        self.assertTrue(all(r["passed"] for r in rows), rows)
+        drift = next(r for r in rows if "drift" in r["scenario"])
+        self.assertGreater(drift["raw_drift_m"], 3)
+        self.assertLessEqual(drift["goal_m"], .05)
+        self.assertLess(drift["fixes"], drift["steps"])
+
+    def test_reloc_bench_mock(self):
+        from tap_policy.reloc_bench import main
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()), \
+                patch("tap_policy.reloc_bench.CodexAstraRelocalizer") as codex:
+            path = Path(tmp) / "results.json"
+            self.assertEqual(main(["--mode", "mock", "--ablate", "--live-loop", "--json-out", str(path)]), 0)
+            codex.assert_not_called()
+            report = json.loads(path.read_text())
+            self.assertTrue(report["live_loop"]["passed"])
+            rows = report["cases"]
+            self.assertEqual([r["use_atlas"] for r in rows], [False]*6+[True]*6)
+            for row in rows:
+                self.assertTrue(row["floor_ok"])
+                self.assertGreater(row["hint_err_m"], 3)
+                self.assertEqual(row["pred_err_3d_m"], 0)
+                self.assertEqual(row["yaw_err_deg"], 0)
+            self.assertAlmostEqual(rows[2]["gt"]["x"], World().nodes["lift landing"][0])
+            self.assertAlmostEqual(rows[5]["gt"]["y"], World().nodes["gate view"][1])
+
+
+class EntryPointTests(unittest.TestCase):
+    def test_server_and_deploy(self):
+        root = Path(__file__).resolve().parents[1]
+        help_text = subprocess.check_output(
+            [sys.executable, "-m", "server.run", "--help"], cwd=root, text=True)
+        self.assertIn("--reloc", help_text)
+        with tempfile.TemporaryDirectory() as home:
+            units = subprocess.check_output(
+                [sys.executable, "deploy/a100-2/services.py", "--dry-run", "--repo", root],
+                cwd=root, text=True, env=dict(os.environ, HOME=home, PATH=""))
+            self.assertFalse((Path(home) / ".config/systemd").exists())
+            self.assertFalse((Path(home) / ".local/share/tap").exists())
+        for name in ("console", "policy", "bridge", "preview"):
+            self.assertIn(f"tap-{name}.service", units)
+        self.assertIn("-m server.run", units)
+        self.assertIn("--reloc mock --start lab", units)
+        for script in (root / "deploy").rglob("*.sh"):
+            with self.subTest(script=script):
+                self.assertTrue(os.access(script, os.X_OK))
+                subprocess.run(["bash", "-n", script], check=True)
 
 
 if __name__ == "__main__":

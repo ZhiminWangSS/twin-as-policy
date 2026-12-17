@@ -4,6 +4,7 @@ import base64
 import hashlib
 import io
 import json
+import os
 import socket
 import struct
 import threading
@@ -17,7 +18,7 @@ from PIL import Image
 
 from .policy import Policy
 from .protocol import GoalRequest, ObstaclePatch, OdomSample
-from .relocalizer import GptAstraRelocalizer, MockRelocalizer, RelocError
+from .relocalizer import CodexAstraRelocalizer, GptAstraRelocalizer, MockRelocalizer, RelocError
 
 MAX_BODY = 12 * 1024 * 1024
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -61,7 +62,13 @@ def parse_step(headers, body):
     if not jpeg or not jpeg.endswith(b"\xff\xd9"):
         raise ValueError("missing or truncated JPEG")
     try:
-        with Image.open(io.BytesIO(jpeg), formats=["JPEG"]) as image:
+        try:
+            image = Image.open(io.BytesIO(jpeg), formats=["JPEG"])
+        except TypeError:  # Older Pillow
+            image = Image.open(io.BytesIO(jpeg))
+        with image:
+            if image.format != "JPEG":
+                raise ValueError("invalid JPEG")
             if image.width * image.height > 20000000:
                 raise ValueError("JPEG too large")
             image.load()
@@ -100,7 +107,10 @@ class Server(ThreadingHTTPServer):
                     peer.connection.shutdown(2)
                 except OSError:
                     pass
-        self.policy.worker.shutdown(wait=False, cancel_futures=True)
+        try:
+            self.policy.worker.shutdown(wait=False, cancel_futures=True)
+        except TypeError:  # Python 3.8
+            self.policy.worker.shutdown(wait=False)
         super().server_close()
 
 
@@ -145,7 +155,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/health":
             with p.lock:
                 self.reply(dict(ok=True, stopped=p.stopped, goal=p.goal,
-                                reloc="mock" if isinstance(p.reloc, MockRelocalizer) else "gpt",
+                                reloc=("codex" if isinstance(p.reloc, CodexAstraRelocalizer)
+                                       else "gpt" if isinstance(p.reloc, GptAstraRelocalizer)
+                                       else "mock"),
                                 patches=len(p.world.patches)))
         elif path == "/api/latest.jpg" and p.world.latest_jpeg:
             self.reply(p.world.latest_jpeg)
@@ -256,7 +268,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8780)
-    parser.add_argument("--reloc", choices=("mock", "gpt"), default="mock")
+    parser.add_argument("--reloc", choices=("mock", "gpt", "codex"), default="mock")
     parser.add_argument("--model", default="gpt-6.3-astra")
     parser.add_argument("--start", default="Go2", help="initial waypoint hint")
     parser.add_argument("--pages", action="store_true", help="allow project Pages origin to submit goals and read JPEGs")
@@ -265,12 +277,19 @@ def main():
     parser.add_argument("--reloc-interval-m", type=float, default=5.)
     args = parser.parse_args()
     try:
-        reloc = MockRelocalizer() if args.reloc == "mock" else GptAstraRelocalizer(args.model)
+        if args.reloc == "mock":
+            reloc = MockRelocalizer()
+        elif args.reloc == "codex":
+            reloc = CodexAstraRelocalizer(args.model)
+        else:
+            reloc = GptAstraRelocalizer(args.model)
         policy = Policy(reloc, args.reloc_interval_s, args.reloc_interval_m,
                         args.allow_stairs, args.start)
     except (KeyError, ValueError, RelocError) as exc:
         parser.error(str(exc))
     with Server((args.host, args.port), policy, pages=args.pages) as service:
+        console_port = int(os.environ.get("CONSOLE_PORT", "8000"))
+        service.console_origins.add(f"http://127.0.0.1:{console_port}")
         print(f"TAP ({args.reloc}) http://{args.host}:{service.server_port}", flush=True)
         try:
             service.serve_forever()

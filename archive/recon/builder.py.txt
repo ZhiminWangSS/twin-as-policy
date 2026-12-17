@@ -1,0 +1,100 @@
+"""Import this module from scene_detail.py or run directly in Blender."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+import bpy
+from mathutils import Vector
+
+ROOT = Path(__file__).resolve().parent
+
+
+def box(name, center, size, color):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=center)
+    obj = bpy.context.object
+    obj.name = name
+    obj.dimensions = size
+    material = bpy.data.materials.new(name)
+    material.diffuse_color = (*color, 1)
+    material.use_nodes = True
+    shader = material.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Base Color'].default_value = (*color, 1)
+    obj.data.materials.append(material)
+    return obj
+
+
+def build_whitebox(spec_path=None, include_proxies=True):
+    spec = json.loads(Path(spec_path or ROOT/'whitebox_spec.json').read_text())
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    a, b, c, d = spec['bounds_m']
+    x, y = (a+b)/2, (c+d)/2
+    floor, ceil = spec['floor_z'], spec['ceiling_z']
+    white = (.84, .83, .8)
+    box('Shell_Floor', (x, y, floor-.04), (b-a, d-c, .08), (.58, .57, .54))
+    box('Shell_Ceiling', (x, y, ceil+.04), (b-a, d-c, .08), white)
+    for i, wall in enumerate(spec['walls'] + spec['openings']):
+        z = floor + wall.get('height', 0) if i >= len(spec['walls']) else floor
+        if z >= ceil:
+            continue
+        u, v = wall['start']
+        s, t = wall['end']
+        # Wall thickness extends outwards from the scanned inner surface.
+        cx = (u+s)/2 + ((-.04 if u < x else .04) if u == s else 0)
+        cy = (v+t)/2 + ((-.04 if v < y else .04) if v == t else 0)
+        box(f'Shell_Wall_{i:02}', (cx, cy, (ceil+z)/2),
+            (abs(u-s) or .08, abs(v-t) or .08, ceil-z), white)
+    if include_proxies:
+        for proxy in spec['proxies']:
+            box(proxy['id'], proxy['center'], proxy['size'], (.36, .46, .55))
+    bpy.context.view_layer.update()
+    return spec
+
+
+def export_scene(spec, out_dir=ROOT, prefix='scene', render_prefix='render', add_light=True):
+    out = Path(out_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
+    scene.view_settings.view_transform = 'AgX'
+    scene.render.resolution_x = 960
+    scene.render.resolution_y = 720
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = 'PNG'
+    a, b, c, d = spec['bounds_m']
+    x, y = (a+b)/2, (c+d)/2
+    z, h = spec['floor_z'], spec['ceiling_z']
+    if add_light:
+        bpy.ops.object.light_add(type='AREA', location=(x, y, h-.1))
+        light = bpy.context.object.data
+        light.energy = 10*(b-a)*(d-c)
+        light.size = .7*min(b-a, d-c)
+    cams = spec.get('cameras', {})
+    bpy.ops.object.camera_add(location=cams.get('persp', [a+.3, c+.3, z+1.55]))
+    cam = scene.camera = bpy.context.object
+    cam.data.lens = 19
+    cam.rotation_euler = (Vector((x, y, z+1))-cam.location).to_track_quat('-Z', 'Y').to_euler()
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/f'{prefix}.blend'))
+    bpy.ops.export_scene.gltf(filepath=str(out/f'{prefix}.glb'), export_format='GLB',
+                              export_draco_mesh_compression_enable=False)
+    scene.render.filepath = str(out/f'{render_prefix}_persp.png')
+    bpy.ops.render.render(write_still=True)
+    ceiling = bpy.data.objects['Shell_Ceiling']
+    ceiling.hide_render = True
+    cam.location = cams.get('topdown', [x, y, h+max(b-a, d-c)])
+    cam.rotation_euler = (0, 0, 0)
+    cam.data.type = 'ORTHO'
+    cam.data.ortho_scale = 1.1*max(b-a, (d-c)*4/3)
+    scene.render.filepath = str(out/f'{render_prefix}_topdown.png')
+    bpy.ops.render.render(write_still=True)
+    ceiling.hide_render = False
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--out-dir', type=Path, default=ROOT)
+    args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+    export_scene(build_whitebox(), args.out_dir, 'whitebox', 'whitebox')

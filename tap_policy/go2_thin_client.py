@@ -18,7 +18,7 @@ def connect(url):
     if parts.scheme not in ("http", "https") or not parts.hostname or parts.path.strip("/"):
         raise ValueError("expected a server URL without a path")
     kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
-    return kind(parts.hostname, parts.port, timeout=40)
+    return kind(parts.hostname, parts.port, timeout=70)
 
 
 def request(server, path, data=None, headers=None, connection=connect):
@@ -80,7 +80,7 @@ def main(argv=None, connection=connect):
     last_frame = None
     try:
         if args.live:
-            if api("/health")["reloc"] != "gpt":
+            if api("/health")["reloc"] not in ("gpt", "codex"):
                 raise RuntimeError("refusing live execution with synthetic localization")
             module = importlib.import_module(args.executor)
             if not all(callable(getattr(module, k, None)) for k in ("move_to", "stop")):
@@ -115,7 +115,7 @@ def main(argv=None, connection=connect):
                   f"move_to({dx:.3f}, {dy:.3f}, {yaw:.3f})", flush=True)
             if adapter:
                 health = api("/health")
-                if health["stopped"] or health["reloc"] != "gpt":
+                if health["stopped"] or health["reloc"] not in ("gpt", "codex"):
                     raise RuntimeError("policy stopped or changed")
                 # The site operator owns clearance, watchdog, takeover and acknowledgement.
                 if adapter.move_to(dx, dy, yaw) is not True:
