@@ -6,20 +6,16 @@
   <title>Twin as Policy</title>
   <meta name="description" content="Twin as Policy: 基于 GPT-6.3 Astra Coding 重建与低频视觉校准的 Real2Sim2Real 导航方案。" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-
   <style>
     :root {
-      --bg: #FAF9F6;
+      --bg: #fff;
       --surface: #FFFFFF;
-      --surface-warm: #F3F1EB;
+      --surface-warm: #f2f6fd;
       --ink: #141518;
       --ink-2: #3A3F4B;
       --ink-muted: #666C7A;
       --border: #E5E2D9;
-      --border-strong: #D1CDC0;
+      --border-strong: #cbd7eb;
 
       --twin: #0E7490;
       --twin-soft: #ECFEFF;
@@ -31,16 +27,11 @@
       --vlm-soft: #EEF2FF;
       --vlm-border: #C7D2FE;
 
-      --font-serif: "Newsreader", "Noto Serif SC", Georgia, "Songti SC", serif;
-      --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-
       --radius-md: 12px;
       --radius-lg: 16px;
       --shadow-sm: 0 1px 2px rgba(20, 21, 24, 0.04), 0 1px 3px rgba(20, 21, 24, 0.03);
       --shadow-md: 0 10px 30px -10px rgba(20, 21, 24, 0.08), 0 2px 6px rgba(20, 21, 24, 0.03);
 
-      --col-prose: 820px;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -53,63 +44,6 @@
       font-family: var(--font-sans);
       line-height: 1.78;
     }
-
-    /* Sticky Topbar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: rgba(250, 249, 246, 0.9);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .topbar-inner {
-      max-width: var(--col-prose);
-      margin: 0 auto;
-      padding: 0.72rem 1.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      text-decoration: none;
-      color: var(--ink);
-      font-weight: 600;
-      font-size: 0.88rem;
-      letter-spacing: 0.03em;
-    }
-
-    .brand-mark {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: var(--ink);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 1.35rem;
-    }
-
-    .nav-links a {
-      text-decoration: none;
-      color: var(--ink-muted);
-      font-size: 0.82rem;
-      font-weight: 500;
-      transition: color 0.15s ease;
-    }
-    .nav-links a:hover { color: var(--ink); }
 
     .lang-toggle {
       display: inline-flex;
@@ -136,62 +70,11 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
 
-    .wrap {
-      max-width: var(--col-prose);
-      margin: 0 auto;
-      padding: 0 1.5rem;
-    }
-
-    /* Hero */
-    .hero {
-      padding: 4.2rem 0 2.8rem;
-      border-bottom: 1px solid var(--border);
-      background:
-        radial-gradient(820px 380px at 12% 0%, rgba(14, 116, 144, 0.055), transparent 65%),
-        radial-gradient(720px 360px at 90% 5%, rgba(67, 56, 202, 0.05), transparent 65%),
-        var(--bg);
-    }
-
-    .kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--vlm);
-      background: var(--vlm-soft);
-      border: 1px solid var(--vlm-border);
-      padding: 0.26rem 0.72rem;
-      border-radius: 999px;
-      margin-bottom: 1.25rem;
-    }
-
-    .hero h1 {
-      font-family: var(--font-serif);
-      font-size: clamp(2.7rem, 5.5vw, 4rem);
-      font-weight: 500;
-      line-height: 1.06;
-      letter-spacing: -0.025em;
-      margin: 0 0 1rem;
-    }
-
-    .hero-sub {
-      font-family: var(--font-serif);
-      font-size: clamp(1.12rem, 2vw, 1.38rem);
-      line-height: 1.52;
-      color: var(--ink-2);
-      margin: 0 0 1.8rem;
-      max-width: 720px;
-    }
-
     .meta-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 1rem;
       padding: 1rem 0;
-      border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
     }
 
@@ -232,13 +115,13 @@
       line-height: 1.6;
       color: var(--ink-muted);
       border-top: 1px solid var(--border);
-      background: #FCFBF8;
+      background: #f6f9ff;
     }
     .hero-figure-cap strong { color: var(--ink); }
 
     /* Sections */
     section {
-      padding: 3.1rem 0;
+      padding: 2.4rem 0;
     }
     section + section {
       border-top: 1px solid var(--border);
@@ -266,7 +149,7 @@
     p {
       margin: 0 0 1.05rem;
       color: var(--ink-2);
-      font-size: 0.98rem;
+      font-size: inherit;
     }
     strong { color: var(--ink); font-weight: 600; }
 
@@ -366,7 +249,7 @@
       line-height: 1.6;
       color: var(--ink-muted);
       border-top: 1px solid var(--border);
-      background: #FCFBF8;
+      background: #f6f9ff;
     }
 
     /* Three-Stage Method Cards */
@@ -427,7 +310,7 @@
       margin: 0;
       padding-left: 1.15rem;
       color: var(--ink-2);
-      font-size: 0.91rem;
+      font-size: 0.875rem;
       line-height: 1.68;
       display: flex;
       flex-direction: column;
@@ -437,14 +320,14 @@
     .stage-card h3 {
       margin: 0;
       font-family: var(--font-serif);
-      font-size: 1.28rem;
+      font-size: 1.12rem;
       font-weight: 500;
       color: var(--ink);
     }
 
     .stage-card p {
       margin: 0;
-      font-size: 0.91rem;
+      font-size: 0.875rem;
       line-height: 1.68;
       color: var(--ink-2);
     }
@@ -494,7 +377,7 @@
       font-family: var(--font-mono);
       font-size: 0.72rem;
       color: var(--ink-muted);
-      background: #FCFBF8;
+      background: #f6f9ff;
       border-top: 1px solid var(--border);
     }
 
@@ -648,63 +531,28 @@
       opacity: 0.72;
     }
 
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 2rem 0 2.6rem;
-      background: var(--surface-warm);
-      color: var(--ink-muted);
-      font-size: 0.8rem;
-    }
-
-    .footer-inner {
-      max-width: var(--col-prose);
-      margin: 0 auto;
-      padding: 0 1.5rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-    }
-
     body[data-lang="zh"] .en-only { display: none !important; }
     body[data-lang="en"] .zh-only { display: none !important; }
 
-    @media (max-width: 720px) {
-      .nav-links { display: none; }
+    @container article (max-width: 760px) {
+      .stage-grid { grid-template-columns: 1fr; }
+    }
+    @container article (max-width: 630px) {
       .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .problem-grid, .stage-grid, .twin-gallery, .deploy-grid { grid-template-columns: 1fr; }
-      .hero { padding: 3rem 0 2.2rem; }
+      .problem-grid, .twin-gallery, .deploy-grid { grid-template-columns: 1fr; }
     }
   </style>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/reader.css?v=20261217">
 </head>
-
-<body data-lang="zh">
-  <!-- Navigation -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="#top">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-            <rect x="2" y="2" width="5" height="5" rx="1" fill="#67E8F9"/>
-            <rect x="9" y="9" width="5" height="5" rx="1" fill="#FDBA74"/>
-            <path d="M7 4.5H11.5V9M9 11.5H4.5V7" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span>TWIN AS POLICY</span>
+<body class="reader" data-lang="zh" id="top">
+  <header class="reading-bar">
+    <div class="reading-column">
+      <a class="reading-brand" href="/" aria-label="Zhimin Wang, home">
+        <img src="/assets/zw.svg" width="56" height="34" alt="ZW">
+        <span>Zhimin Wang</span>
       </a>
-
-      <nav class="nav-links" aria-label="Section navigation">
-        <a href="#motivation"><span class="zh-only">研究动机</span><span class="en-only">Motivation</span></a>
-        <a href="#method"><span class="zh-only">实施方案</span><span class="en-only">Method</span></a>
-        <a href="#deploy-arch"><span class="zh-only">实时部署</span><span class="en-only">Deployment</span></a>
-        <a href="#plan"><span class="zh-only">明日计划</span><span class="en-only">Next Steps</span></a>
-        <a href="interactive.html" style="color: var(--twin); font-weight: 600; background: var(--twin-soft); border: 1px solid var(--twin-border); padding: 0.2rem 0.6rem; border-radius: 999px;">
-          <span class="zh-only">🗺️ 园区与三楼 · 3D 控制台</span>
-          <span class="en-only">🗺️ Campus &amp; 3F Console</span>
-        </a>
-      </nav>
-
+      <a class="reading-back" href="/#blogs">← All blogs</a>
       <div class="lang-toggle" role="group" aria-label="Language switcher">
         <button class="lang-btn active" id="btn-zh" onclick="setLang('zh')">中文</button>
         <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
@@ -712,16 +560,31 @@
     </div>
   </header>
 
-  <!-- Hero -->
-  <div class="hero" id="top">
-    <div class="wrap">
-      <div class="kicker">RESEARCH NOTE · SELF-BOOTSTRAPPING &amp; AUTO-UPDATING TWIN NAVIGATION</div>
-      <h1>Twin as Policy</h1>
-      <p class="hero-sub">
+  <main class="reading-column">
+    <header class="reading-intro">
+      <div class="reading-heading">
+        <div>
+          <div class="reading-meta"><span>Robotics</span><time datetime="2026-12-15">Dec 15, 2026</time></div>
+          <h1>Twin as Policy</h1>
+        </div>
+        <img src="/assets/images/twin-as-policy.webp" alt="Robotics illustration" width="864" height="360">
+      </div>
+      <p class="reading-lead">
         <span class="zh-only">先由 <strong>GeoNav</strong> 等强零样本策略自主完成未知场景冷启动扫描，再依托 <strong>GPT-6.3 Astra</strong> 结合卫星地图进行 Coding 几何重建；在仿真孪生中以传统控制器高效规划执行，并依据每次真实运行反馈<strong>自动更新与持续精修地图精度</strong>。</span>
         <span class="en-only">Bootstrapping unseen environments zero-shot via an exploratory navigation policy (e.g., <strong>GeoNav</strong>), lifting observations + satellite maps into a geometry-consistent coded Digital Twin with <strong>GPT-6.3 Astra</strong>, executing with classical planners, and <strong>auto-updating the map continuously</strong> from real-world execution feedback.</span>
       </p>
-
+      <nav class="reading-nav" aria-label="Section navigation">
+        <a href="#motivation"><span class="zh-only">研究动机</span><span class="en-only">Motivation</span></a>
+        <a href="#method"><span class="zh-only">实施方案</span><span class="en-only">Method</span></a>
+        <a href="#deploy-arch"><span class="zh-only">实时部署</span><span class="en-only">Deployment</span></a>
+        <a href="#plan"><span class="zh-only">明日计划</span><span class="en-only">Next Steps</span></a>
+        <a href="interactive.html" class="reading-action">
+          <span class="zh-only">园区与三楼 · 3D 控制台</span>
+          <span class="en-only">Campus &amp; 3F Console</span>
+        </a>
+      </nav>
+    </header>
+    <div>
       <div class="meta-strip">
         <div>
           <div class="meta-k"><span class="zh-only">冷启动策略</span><span class="en-only">Cold-Start Policy</span></div>
@@ -750,7 +613,6 @@
         </figcaption>
       </figure>
     </div>
-  </div>
 
   <!-- 01. Motivation -->
   <section id="motivation">
@@ -869,7 +731,7 @@
             <line x1="178" y1="98" x2="194" y2="98" stroke="#3A3F4B" stroke-width="1.8" marker-end="url(#arr-dark)"/>
 
             <!-- Node 1: GPT-6.3 Astra Coding Recon -->
-            <rect x="196" y="52" width="176" height="92" rx="10" fill="#FAF9F6" stroke="#0E7490" stroke-width="1.8"/>
+            <rect x="196" y="52" width="176" height="92" rx="10" fill="#fff" stroke="#0E7490" stroke-width="1.8"/>
             <text x="284" y="74" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#0E7490">GPT-6.3 ASTRA</text>
             <text x="284" y="96" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#141518">Coding 场景重建</text>
             <text x="284" y="115" text-anchor="middle" font-family="Inter, Noto Sans SC, sans-serif" font-size="10" fill="#0E7490">空间 &amp; 几何一致 · 可编辑</text>
@@ -1051,7 +913,7 @@
           <span>FIG 3. REAL-TIME DUAL-RATE DEPLOYMENT ARCHITECTURE</span>
           <span style="color: var(--vlm);">FAST LOOP 10–50 Hz · SLOW GPT CALIBRATION ~5 s</span>
         </div>
-        <div style="background: #FAF9F6;">
+        <div style="background: #fff;">
           <img src="assets/realtime_deploy_arch.png" alt="Twin as Policy Real-Time Dual-Rate Deployment Architecture connecting Onboard Unitree Go2 (yxgn-go2), GPT-6.3 Astra 5-second visual relocalization loop, and Host Workstation Digital Twin World with classical planner." style="display: block; width: 100%; height: auto;" />
         </div>
         <div class="figure-cap">
@@ -1165,11 +1027,10 @@
     </div>
   </section>
 
-  <footer>
-    <div class="footer-inner">
-      <div><strong style="color: var(--ink);">Twin as Policy</strong> · Tsinghua Information Harbor</div>
-      <div style="font-family: var(--font-mono); font-size: 0.72rem;">GPT-6.3 Astra · Unitree Go2 · GitHub Pages</div>
-    </div>
+  </main>
+  <footer class="reading-column reading-end">
+    <a class="reading-back" href="/#blogs">← All blogs</a>
+    <a href="#top">Back to top ↑</a>
   </footer>
 
   <script>
